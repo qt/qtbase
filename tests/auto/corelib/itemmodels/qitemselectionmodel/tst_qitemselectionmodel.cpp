@@ -2234,7 +2234,7 @@ void tst_QItemSelectionModel::isColumnSelectedManyRanges()
         timer.restart();
     };
     timer.start();
-    constexpr int numRows = 50000;
+    constexpr int numRows = 200'000;
     QStandardItemModel model(numRows, 3);
     QItemSelection sel;
     sel.reserve(numRows);
