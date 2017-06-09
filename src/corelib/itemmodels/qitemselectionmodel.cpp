@@ -1553,6 +1553,11 @@ bool QItemSelectionModel::isRowSelected(int row, const QModelIndex &parent) cons
         static auto contains(int column) noexcept {
             return [column](LeftAndRight e) { return e.left <= column && column <= e.right; };
         }
+
+        struct ByLeft {
+            constexpr bool operator()(LeftAndRight lhs, LeftAndRight rhs) const noexcept
+            { return lhs.left < rhs.left; }
+        };
     };
 
     QVarLengthArray<LeftAndRight, 192> cache;
@@ -1565,19 +1570,27 @@ bool QItemSelectionModel::isRowSelected(int row, const QModelIndex &parent) cons
                           &LeftAndRight::fromItemSelectionRange);
     }
 
+    // sort to allow linear scanning:
+    std::sort(cache.begin(), cache.end(), LeftAndRight::ByLeft{});
+
     // each cell in the row must be either unselectable or selected:
     bool foundSelectedCell = false;
+    auto it = cache.cbegin();
     const auto end = cache.cend();
+    // Loop Invariants:
+    // - [0, column[ is already checked, [column, colCount[ left
+    // - ∀ jt ∈ [cache.begin(), it[ : jt->right < column
     for (int column = 0; column < colCount; ++column) {
         // cheap check first: if unselectable, we don't need to scan the cache
         if (!isSelectable(row, column))
             continue;
         // cell selectable, so must be selected:
-        const auto it = std::find_if(cache.cbegin(), end, LeftAndRight::contains(column));
+        it = std::find_if(it, end, LeftAndRight::contains(column));
         if (it == end)
             return false; // no range contains this cell, so it's not selected
         foundSelectedCell = true; // 'column' was selectable and is selected
         column = it->right;
+        ++it;
     }
     // row is selected if not all cells were unselectable:
     return foundSelectedCell;
@@ -1655,6 +1668,11 @@ bool QItemSelectionModel::isColumnSelected(int column, const QModelIndex &parent
         static auto contains(int row) noexcept {
             return [row](TopAndBottom e) { return e.top <= row && row <= e.bottom; };
         }
+
+        struct ByTop {
+            constexpr bool operator()(TopAndBottom lhs, TopAndBottom rhs) const noexcept
+            { return lhs.top < rhs.top; }
+        };
     };
 
     QVarLengthArray<TopAndBottom, 192> cache;
@@ -1667,19 +1685,27 @@ bool QItemSelectionModel::isColumnSelected(int column, const QModelIndex &parent
                           &TopAndBottom::fromItemSelectionRange);
     }
 
+    // sort to allow linear scanning:
+    std::sort(cache.begin(), cache.end(), TopAndBottom::ByTop{});
+
     // each cell in the column must be either unselectable or selected:
     bool foundSelectedCell = false;
+    auto it = cache.cbegin();
     const auto end = cache.cend();
+    // Loop Invariants:
+    // - [0, row[ is already checked, [row, rowCount[ left
+    // - ∀ jt ∈ [cache.begin(), it[ : jt->bottom < row
     for (int row = 0; row < rowCount; ++row) {
         // cheap check first: if unselectable, we don't need to scan the cache
         if (!isSelectable(row, column))
             continue;
         // cell selectable, so must be selected:
-        const auto it = std::find_if(cache.cbegin(), end, TopAndBottom::contains(row));
+        it = std::find_if(it, end, TopAndBottom::contains(row));
         if (it == end)
             return false; // no range contains this cell, so it's not selected
         foundSelectedCell = true; // 'row' was selectable and is selected
         row = it->bottom;
+        ++it;
     }
     // column is selected if not all cells were unselectable:
     return foundSelectedCell;
