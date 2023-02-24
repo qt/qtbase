@@ -326,7 +326,7 @@ QHostAddress QNativeSocketEnginePrivate::adjustAddressProtocol(const QHostAddres
     return address;
 }
 
-bool QNativeSocketEnginePrivate::checkProxy(const QHostAddress &address)
+bool QNativeSocketEnginePrivate::checkProxy(const QHostAddress &address, quint16 peerPort)
 {
     if (address.isLoopback())
         return true;
@@ -335,8 +335,10 @@ bool QNativeSocketEnginePrivate::checkProxy(const QHostAddress &address)
     QObject *parent = q_func()->parent();
     QNetworkProxy proxy;
     QNetworkProxyQuery::QueryType queryType = QNetworkProxyQuery::TcpSocket;
+    QString peerName;
     if (QAbstractSocket *socket = qobject_cast<QAbstractSocket *>(parent)) {
         proxy = socket->proxy();
+        peerName = socket->peerName();
         switch (socket->socketType()) {
         case QAbstractSocket::UdpSocket:
             queryType = QNetworkProxyQuery::UdpSocket;
@@ -367,6 +369,14 @@ bool QNativeSocketEnginePrivate::checkProxy(const QHostAddress &address)
         // QNetworkProxyQuery).
         QNetworkProxyQuery query;
         query.setQueryType(queryType);
+        // QAbstractSocket only picks this engine if its own lookup, which named
+        // the peer, resulted in NoProxy, but it does not tell us. Name the peer
+        // here too, or a bypass list cannot match and we reach another answer.
+        if (!peerName.isEmpty()) {
+            query.setPeerHostName(peerName);
+            if (peerPort)
+                query.setPeerPort(peerPort);
+        }
         proxy = QNetworkProxyFactory::proxyForQuery(query).constFirst();
     }
 
@@ -577,7 +587,7 @@ bool QNativeSocketEngine::connectToHost(const QHostAddress &address, quint16 por
     Q_D(QNativeSocketEngine);
     Q_CHECK_VALID_SOCKETLAYER(QNativeSocketEngine::connectToHost(), false);
 
-    if (!d->checkProxy(address))
+    if (!d->checkProxy(address, port))
         return false;
 
     Q_CHECK_STATES3(QNativeSocketEngine::connectToHost(), QAbstractSocket::BoundState,

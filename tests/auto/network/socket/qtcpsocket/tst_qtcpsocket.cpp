@@ -31,6 +31,7 @@
 #endif
 #include <QRandomGenerator>
 #include <QStringList>
+#include <QScopeGuard>
 #include <QTcpServer>
 #include <QTcpSocket>
 #ifndef QT_NO_SSL
@@ -166,6 +167,7 @@ private slots:
     void invalidProxy();
     void proxyFactory_data();
     void proxyFactory();
+    void proxyFactoryBypass();
 #endif // !QT_NO_NETWORKPROXY
 
     void qtbug14268_peek();
@@ -3038,6 +3040,66 @@ void tst_QTcpSocket::proxyFactory()
     QTEST(int(socket->error()), "expectedError");
 
     delete socket;
+}
+
+// Emulates a system proxy configuration with a bypass list: only queries naming
+// the bypassed peer skip the proxy, a query without a peer name gets the proxy.
+class BypassProxyFactory : public QNetworkProxyFactory
+{
+public:
+    QString bypassed;
+    QList<QNetworkProxyQuery> queries;
+
+    QList<QNetworkProxy> queryProxy(const QNetworkProxyQuery &query) override
+    {
+        queries.append(query);
+        if (query.peerHostName() == bypassed)
+            return { QNetworkProxy::NoProxy };
+        return { QNetworkProxy(QNetworkProxy::HttpProxy, u"proxy.invalid"_s, 3128) };
+    }
+};
+
+void tst_QTcpSocket::proxyFactoryBypass()
+{
+    QFETCH_GLOBAL(bool, setProxy);
+    if (setProxy)
+        return;
+
+    // Loopback addresses never use a proxy, so we need a different local address.
+    QHostAddress local;
+    const QList<QHostAddress> addresses = QNetworkInterface::allAddresses();
+    for (const QHostAddress &addr : addresses) {
+        if (addr.protocol() == QAbstractSocket::IPv4Protocol && !addr.isLoopback()
+            && !addr.isLinkLocal()) {
+            local = addr;
+            break;
+        }
+    }
+    if (local.isNull())
+        QSKIP("No non-loopback IPv4 address available");
+
+    QTcpServer server;
+    QVERIFY2(server.listen(QHostAddress::AnyIPv4), qPrintable(server.errorString()));
+
+    auto *factory = new BypassProxyFactory;
+    factory->bypassed = local.toString();
+    QNetworkProxyFactory::setApplicationProxyFactory(factory); // takes ownership
+    const auto resetFactory = qScopeGuard([] {
+        QNetworkProxyFactory::setApplicationProxyFactory(nullptr);
+    });
+
+    QTcpSocket socket;
+    socket.connectToHost(local, server.serverPort());
+    QVERIFY2(socket.waitForConnected(5000), qPrintable(socket.errorString()));
+    QVERIFY(server.waitForNewConnection(5000));
+
+    // Every lookup, including the one done by the socket engine, has to name the
+    // peer, otherwise a bypass list cannot match.
+    QVERIFY(!factory->queries.isEmpty());
+    for (const QNetworkProxyQuery &query : std::as_const(factory->queries)) {
+        QCOMPARE(query.peerHostName(), local.toString());
+        QCOMPARE(query.peerPort(), int(server.serverPort()));
+    }
 }
 #endif // !QT_NO_NETWORKPROXY
 
