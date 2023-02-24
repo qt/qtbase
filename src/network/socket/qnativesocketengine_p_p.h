@@ -154,7 +154,7 @@ public:
 
     void nativeClose();
 
-    bool checkProxy(const QHostAddress &address);
+    bool checkProxy(const QHostAddress &address, quint16 peerPort = 0);
     bool fetchConnectionParameters();
 
     /*! \internal
