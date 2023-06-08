@@ -3609,6 +3609,7 @@ void tst_QSslSocket::dhServer()
 
     loop.exec();
     QCOMPARE(client.state(), QAbstractSocket::ConnectedState);
+    QVERIFY2(server.ciphers.contains(client.sessionCipher()), qPrintable(client.sessionCipher().name()));
 }
 
 #if QT_CONFIG(openssl)
@@ -3736,6 +3737,7 @@ void tst_QSslSocket::ecdhServer()
 
     loop.exec();
     QCOMPARE(client.state(), QAbstractSocket::ConnectedState);
+    QCOMPARE(client.sessionCipher(), cipher);
 }
 
 void tst_QSslSocket::verifyClientCertificate_data()
