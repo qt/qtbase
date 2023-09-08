@@ -228,6 +228,7 @@ private slots:
     void update();
     void update2_data();
     void update2();
+    void update_repaintWhileDirtyItemsPending();
     void update_ancestorClipsChildrenToShape();
     void update_ancestorClipsChildrenToShape2();
     void inputMethodSensitivity();
@@ -5402,6 +5403,60 @@ void tst_QGraphicsView::update2()
     QCOMPARE(view.lastUpdateRegions.size(), 1);
     QCOMPARE(view.lastUpdateRegions.at(0), expectedUpdateRegion);
 #endif
+}
+
+void tst_QGraphicsView::update_repaintWhileDirtyItemsPending()
+{
+    if (isPlatformEGLFS())
+        QSKIP("Resizing does not work on EGLFS on top level window");
+
+    // A paint event that gets delivered after an item has moved, but before
+    // the scene has processed its dirty items, must not make the scene lose
+    // track of where the item was painted last. Otherwise the area the item
+    // moved away from never gets repainted. This happens e.g. when a sibling
+    // widget overlapping the viewport follows an item around.
+    QGraphicsScene scene(0, 0, 200, 200);
+    CountPaintItem *rect = new CountPaintItem(QRectF(0, 0, 20, 20));
+    rect->setPen(Qt::NoPen);
+    rect->setBrush(Qt::red);
+    rect->setPos(10, 10);
+    scene.addItem(rect);
+
+    CustomView view(&scene);
+    QCOMPARE(view.viewportUpdateMode(), QGraphicsView::MinimalViewportUpdate);
+    view.setFrameStyle(0);
+    view.setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    view.setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    view.resize(200, 200);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    QTRY_VERIFY(rect->numPaints > 0);
+    // Make sure that nothing is pending anymore.
+    QCoreApplication::processEvents();
+
+    const QRect oldItemRect = view.mapFromScene(rect->sceneBoundingRect()).boundingRect();
+    rect->setPos(150, 150);
+    const QRect newItemRect = view.mapFromScene(rect->sceneBoundingRect()).boundingRect();
+    QVERIFY(!oldItemRect.intersects(newItemRect));
+
+    // Repaint the area the item has moved to, while the scene has not
+    // processed the item's move yet.
+    const QRect repaintRect = newItemRect.adjusted(-5, -5, 5, 5);
+    QVERIFY(!repaintRect.intersects(oldItemRect));
+    view.lastUpdateRegions.clear();
+    view.viewport()->repaint(repaintRect);
+    QCOMPARE(view.lastUpdateRegions.size(), 1);
+
+    // Once the scene processes the dirty items, the position the item has
+    // moved away from has to be repainted as well.
+    const auto repainted = [&view](const QRect &area) {
+        QRegion region;
+        for (const QRegion &updateRegion : std::as_const(view.lastUpdateRegions))
+            region += updateRegion;
+        return QRegion(area).subtracted(region).isEmpty();
+    };
+    QVERIFY(repainted(newItemRect));
+    QTRY_VERIFY(repainted(oldItemRect));
 }
 
 void tst_QGraphicsView::update_ancestorClipsChildrenToShape()

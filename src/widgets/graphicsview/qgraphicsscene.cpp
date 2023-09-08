@@ -4701,7 +4701,7 @@ void QGraphicsScenePrivate::drawSubtreeRecursive(QGraphicsItem *item, QPainter *
         if (drawItem) {
             QRect viewBoundingRect = preciseViewBoundingRect.toAlignedRect();
             viewBoundingRect.adjust(-int(rectAdjust), -int(rectAdjust), rectAdjust, rectAdjust);
-            if (widget)
+            if (widget && !processDirtyItemsEmitted)
                 item->d_ptr->paintedViewBoundingRects.insert(widget, viewBoundingRect);
             drawItem = exposedRegion ? exposedRegion->intersects(viewBoundingRect)
                                      : !viewBoundingRect.normalized().isEmpty();
