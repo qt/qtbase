@@ -10,6 +10,16 @@
 #include <qmath.h>
 
 QT_BEGIN_NAMESPACE
+
+namespace {
+template <QColorTrc::Type T, typename Data>
+static constexpr bool typeMatches = std::is_same_v<std::variant_alternative_t<size_t(T), QColorTrc::DataVariant>, Data>;
+static_assert(typeMatches<QColorTrc::Type::Uninitialized, std::monostate>);
+static_assert(typeMatches<QColorTrc::Type::ParameterizedFunction, QColorTransferFunction>);
+static_assert(typeMatches<QColorTrc::Type::GenericFunction, QColorTransferGenericFunction>);
+static_assert(typeMatches<QColorTrc::Type::Table, QColorTransferTable>);
+}
+
 std::shared_ptr<QColorTrcLut> QColorTrcLut::create()
 {
     struct Access : QColorTrcLut {};
@@ -121,7 +131,7 @@ void QColorTrcLut::setFromTransferTable(const QColorTransferTable &table, Direct
 
 void QColorTrcLut::setFromTrc(const QColorTrc &trc, Direction dir)
 {
-    switch (trc.m_type) {
+    switch (trc.type()) {
     case QColorTrc::Type::ParameterizedFunction:
         return setFromTransferFunction(trc.fun(), dir);
     case QColorTrc::Type::Table:
