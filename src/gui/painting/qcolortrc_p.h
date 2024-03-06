@@ -21,21 +21,24 @@
 #include "qcolortransfergeneric_p.h"
 #include "qcolortransfertable_p.h"
 
+#include <variant>
+
 QT_BEGIN_NAMESPACE
 
 // Defines a TRC (Tone Reproduction Curve)
 class Q_GUI_EXPORT QColorTrc
 {
 public:
-    QColorTrc() noexcept : m_type(Type::Uninitialized) { }
-    QColorTrc(const QColorTransferFunction &fun) : m_type(Type::ParameterizedFunction), m_fun(fun) { }
-    QColorTrc(const QColorTransferTable &table) : m_type(Type::Table), m_table(table) { }
-    QColorTrc(const QColorTransferGenericFunction &hdr) : m_type(Type::GenericFunction), m_hdr(hdr) { }
-    QColorTrc(QColorTransferFunction &&fun) noexcept : m_type(Type::ParameterizedFunction), m_fun(std::move(fun)) { }
-    QColorTrc(QColorTransferTable &&table) noexcept : m_type(Type::Table), m_table(std::move(table)) { }
-    QColorTrc(QColorTransferGenericFunction &&hdr) noexcept : m_type(Type::GenericFunction), m_hdr(std::move(hdr)) { }
+    QColorTrc() = default;
+    Q_IMPLICIT QColorTrc(const QColorTransferFunction &fun) : m_data(fun) { }
+    Q_IMPLICIT QColorTrc(const QColorTransferTable &table) : m_data(table) { }
+    Q_IMPLICIT QColorTrc(const QColorTransferGenericFunction &hdr) : m_data(hdr) { }
+    Q_IMPLICIT QColorTrc(QColorTransferFunction &&fun) noexcept : m_data(std::move(fun)) { }
+    Q_IMPLICIT QColorTrc(QColorTransferTable &&table) noexcept : m_data(std::move(table)) { }
+    Q_IMPLICIT QColorTrc(QColorTransferGenericFunction &&hdr) noexcept : m_data(std::move(hdr)) { }
 
-    enum class Type {
+    // Must match the order of alternatives in m_data
+    enum class Type : uint8_t {
         Uninitialized,
         ParameterizedFunction,
         GenericFunction,
@@ -44,97 +47,105 @@ public:
 
     bool isIdentity() const
     {
-        return (m_type == Type::ParameterizedFunction && m_fun.isIdentity())
-            || (m_type == Type::Table && m_table.isIdentity());
+        switch (type()) {
+        case Type::ParameterizedFunction:
+            return fun().isIdentity();
+        case Type::Table:
+            return table().isIdentity();
+        case Type::GenericFunction:
+        case Type::Uninitialized:
+            break;
+        }
+        return false;
     }
-    bool isValid() const
+    bool isValid() const noexcept
     {
-        return m_type != Type::Uninitialized;
+        return type() != Type::Uninitialized;
     }
     float apply(float x) const
     {
-        switch (m_type) {
+        switch (type()) {
         case Type::ParameterizedFunction:
             return fun().apply(x);
         case Type::GenericFunction:
             return hdr().apply(x);
         case Type::Table:
             return table().apply(x);
-        default:
+        case Type::Uninitialized:
             break;
         }
         return x;
     }
     float applyExtended(float x) const
     {
-        switch (m_type) {
+        switch (type()) {
         case Type::ParameterizedFunction:
             return std::copysign(fun().apply(std::abs(x)), x);
         case Type::GenericFunction:
             return hdr().apply(x);
         case Type::Table:
             return table().apply(x);
-        default:
+        case Type::Uninitialized:
             break;
         }
         return x;
     }
     float applyInverse(float x) const
     {
-        switch (m_type) {
+        switch (type()) {
         case Type::ParameterizedFunction:
             return fun().inverted().apply(x);
         case Type::GenericFunction:
             return hdr().applyInverse(x);
         case Type::Table:
             return table().applyInverse(x);
-        default:
+        case Type::Uninitialized:
             break;
         }
         return x;
     }
     float applyInverseExtended(float x) const
     {
-        switch (m_type) {
+        switch (type()) {
         case Type::ParameterizedFunction:
             return std::copysign(applyInverse(std::abs(x)), x);
         case Type::GenericFunction:
             return hdr().applyInverse(x);
         case Type::Table:
             return table().applyInverse(x);
-        default:
+        case Type::Uninitialized:
             break;
         }
         return x;
     }
 
-    const QColorTransferTable &table() const { return m_table; }
-    const QColorTransferFunction &fun() const{ return m_fun; }
-    const QColorTransferGenericFunction &hdr() const { return m_hdr; }
-    Type type() const noexcept { return m_type; }
+    const QColorTransferTable &table() const
+    {
+        Q_ASSERT(type() == Type::Table);
+        return *std::get_if<QColorTransferTable>(&m_data);
+    }
+    const QColorTransferFunction &fun() const
+    {
+        Q_ASSERT(type() == Type::ParameterizedFunction);
+        return *std::get_if<QColorTransferFunction>(&m_data);
+    }
+    const QColorTransferGenericFunction &hdr() const
+    {
+        Q_ASSERT(type() == Type::GenericFunction);
+        return *std::get_if<QColorTransferGenericFunction>(&m_data);
+    }
+    Type type() const noexcept { return Type(m_data.index()); }
 
-    Type m_type;
+    using DataVariant = std::variant<std::monostate, QColorTransferFunction, QColorTransferGenericFunction, QColorTransferTable>;
+private:
+    DataVariant m_data;
 
-    friend inline bool comparesEqual(const QColorTrc &lhs, const QColorTrc &rhs);
+    friend bool comparesEqual(const QColorTrc &lhs, const QColorTrc &rhs)
+    {
+        return lhs.m_data == rhs.m_data;
+    }
     Q_DECLARE_EQUALITY_COMPARABLE_NON_NOEXCEPT(QColorTrc)
-
-    QColorTransferFunction m_fun;
-    QColorTransferTable m_table;
-    QColorTransferGenericFunction m_hdr;
 };
-
-inline bool comparesEqual(const QColorTrc &o1, const QColorTrc &o2)
-{
-    if (o1.m_type != o2.m_type)
-        return false;
-    if (o1.m_type == QColorTrc::Type::ParameterizedFunction)
-        return o1.m_fun == o2.m_fun;
-    if (o1.m_type == QColorTrc::Type::Table)
-        return o1.m_table == o2.m_table;
-    if (o1.m_type == QColorTrc::Type::GenericFunction)
-        return o1.m_hdr == o2.m_hdr;
-    return true;
-}
 
 QT_END_NAMESPACE
 

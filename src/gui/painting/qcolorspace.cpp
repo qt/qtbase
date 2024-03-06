@@ -370,7 +370,7 @@ void QColorSpacePrivate::setTransferFunctionTable(const QList<uint16_t> &transfe
     QColorTransferTable table(transferFunctionTable.size(), transferFunctionTable);
     if (!table.isEmpty() && !table.checkValidity()) {
         qWarning() << "Invalid transfer function table given to QColorSpace";
-        trc[0].m_type = QColorTrc::Type::Uninitialized;
+        trc[0] = {};
         return;
     }
     transferFunction = QColorSpace::TransferFunction::Custom;
@@ -383,11 +383,9 @@ void QColorSpacePrivate::setTransferFunctionTable(const QList<uint16_t> &transfe
         } else if (curve.isSRgb()) {
             transferFunction = QColorSpace::TransferFunction::SRgb;
         }
-        trc[0].m_type = QColorTrc::Type::ParameterizedFunction;
-        trc[0].m_fun = curve;
+        trc[0] = std::move(curve);
     } else {
-        trc[0].m_type = QColorTrc::Type::Table;
-        trc[0].m_table = table;
+        trc[0] = std::move(table);
     }
 }
 
@@ -401,33 +399,29 @@ void QColorSpacePrivate::setTransferFunctionTables(const QList<uint16_t> &redTra
     if (!redTable.isEmpty() && !greenTable.isEmpty() && !blueTable.isEmpty() &&
         !redTable.checkValidity() && !greenTable.checkValidity() && !blueTable.checkValidity()) {
         qWarning() << "Invalid transfer function table given to QColorSpace";
-        trc[0].m_type = QColorTrc::Type::Uninitialized;
-        trc[1].m_type = QColorTrc::Type::Uninitialized;
-        trc[2].m_type = QColorTrc::Type::Uninitialized;
+        trc[0] = {};
+        trc[1] = {};
+        trc[2] = {};
         return;
     }
     transferFunction = QColorSpace::TransferFunction::Custom;
-    QColorTransferFunction curve;
-    if (redTable.asColorTransferFunction(&curve)) {
-        trc[0].m_type = QColorTrc::Type::ParameterizedFunction;
-        trc[0].m_fun = curve;
+    QColorTransferFunction rCurve;
+    if (redTable.asColorTransferFunction(&rCurve)) {
+        trc[0] = std::move(rCurve);
     } else {
-        trc[0].m_type = QColorTrc::Type::Table;
-        trc[0].m_table = redTable;
+        trc[0] = std::move(redTable);
     }
-    if (greenTable.asColorTransferFunction(&curve)) {
-        trc[1].m_type = QColorTrc::Type::ParameterizedFunction;
-        trc[1].m_fun = curve;
+    QColorTransferFunction gCurve;
+    if (greenTable.asColorTransferFunction(&gCurve)) {
+        trc[0] = std::move(gCurve);
     } else {
-        trc[1].m_type = QColorTrc::Type::Table;
-        trc[1].m_table = greenTable;
+        trc[1] = std::move(greenTable);
     }
-    if (blueTable.asColorTransferFunction(&curve)) {
-        trc[2].m_type = QColorTrc::Type::ParameterizedFunction;
-        trc[2].m_fun = curve;
+    QColorTransferFunction bCurve;
+    if (blueTable.asColorTransferFunction(&bCurve)) {
+        trc[2] = std::move(bCurve);
     } else {
-        trc[2].m_type = QColorTrc::Type::Table;
-        trc[2].m_table = blueTable;
+        trc[2] = std::move(blueTable);
     }
     lut.generated.storeRelease(0);
 }

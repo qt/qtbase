@@ -335,8 +335,8 @@ static int writeColorTrc(QDataStream &stream, const QColorTrc &trc)
         return 12;
     }
 
-    if (trc.m_type == QColorTrc::Type::ParameterizedFunction) {
-        const QColorTransferFunction &fun = trc.m_fun;
+    if (trc.type() == QColorTrc::Type::ParameterizedFunction) {
+        const QColorTransferFunction &fun = trc.fun();
         stream << uint(Tag::para) << uint(0);
         if (fun.isGamma()) {
             stream << ushort(0) << ushort(0);
@@ -356,7 +356,7 @@ static int writeColorTrc(QDataStream &stream, const QColorTrc &trc)
         stream << toFixedS1516(fun.m_f);
         return 12 + 7 * 4;
     }
-    if (trc.m_type != QColorTrc::Type::Table) {
+    if (trc.type() != QColorTrc::Type::Table) {
         stream << uint(Tag::curv) << uint(0);
         stream << uint(16);
         for (uint i = 0; i < 16; ++i) {
@@ -365,23 +365,24 @@ static int writeColorTrc(QDataStream &stream, const QColorTrc &trc)
         return 12 + 16 * 2;
     }
 
-    Q_ASSERT(trc.m_type == QColorTrc::Type::Table);
+    Q_ASSERT(trc.type() == QColorTrc::Type::Table);
+    const QColorTransferTable &table = trc.table();
     stream << uint(Tag::curv) << uint(0);
-    stream << uint(trc.m_table.m_tableSize);
-    if (!trc.m_table.m_table16.isEmpty()) {
-        for (uint i = 0; i < trc.m_table.m_tableSize; ++i) {
-            stream << ushort(trc.m_table.m_table16[i]);
+    stream << uint(table.m_tableSize);
+    if (!table.m_table16.isEmpty()) {
+        for (uint i = 0; i < table.m_tableSize; ++i) {
+            stream << ushort(table.m_table16[i]);
         }
     } else {
-        for (uint i = 0; i < trc.m_table.m_tableSize; ++i) {
-            stream << ushort(trc.m_table.m_table8[i] * 257U);
+        for (uint i = 0; i < table.m_tableSize; ++i) {
+            stream << ushort(table.m_table8[i] * 257U);
         }
     }
-    if (trc.m_table.m_tableSize & 1) {
+    if (table.m_tableSize & 1) {
         stream << ushort(0);
-        return 12 + 2 * trc.m_table.m_tableSize + 2;
+        return 12 + 2 * table.m_tableSize + 2;
     }
-    return 12 + 2 * trc.m_table.m_tableSize;
+    return 12 + 2 * table.m_tableSize;
 }
 
 // very simple version for small values (<=4) of exp.
@@ -439,7 +440,7 @@ static bool isTableTrc(const QColorSpacePrivate::TransferElement *transfer)
 {
     int i = 0;
     while (i < 4 && transfer->trc[i].isValid()) {
-        if (transfer->trc[i].m_type != QColorTrc::Type::Table)
+        if (transfer->trc[i].type() != QColorTrc::Type::Table)
             return false;
         i++;
     }
@@ -448,7 +449,7 @@ static bool isTableTrc(const QColorSpacePrivate::TransferElement *transfer)
 
 static bool isTableTrcSingleSize(const QColorSpacePrivate::TransferElement *transfer)
 {
-    Q_ASSERT(transfer->trc[0].m_type == QColorTrc::Type::Table);
+    Q_ASSERT(transfer->trc[0].type() == QColorTrc::Type::Table);
     int i = 1;
     const uint32_t size = transfer->trc[0].table().m_tableSize;
     while (i < 4 && transfer->trc[i].isValid()) {
@@ -1101,12 +1102,10 @@ static quint32 parseTRC(const QByteArrayView &tagData, QColorTrc &gamma, QColorT
         }
         const auto valueOffset = sizeof(CurvTagData);
         if (curv.valueCount == 0) {
-            gamma.m_type = QColorTrc::Type::ParameterizedFunction;
-            gamma.m_fun = QColorTransferFunction(); // Linear
+            gamma = QColorTransferFunction(); // Linear
         } else if (curv.valueCount == 1) {
             const quint16 v = qFromBigEndian<quint16>(tagData.constData() + valueOffset);
-            gamma.m_type = QColorTrc::Type::ParameterizedFunction;
-            gamma.m_fun = QColorTransferFunction::fromGamma(v * (1.0f / 256.0f));
+            gamma = QColorTransferFunction::fromGamma(v * (1.0f / 256.0f));
         } else {
             QList<quint16> tabl;
             tabl.resize(curv.valueCount);
@@ -1119,12 +1118,10 @@ static quint32 parseTRC(const QByteArrayView &tagData, QColorTrc &gamma, QColorT
                 qCWarning(lcIcc) << "Invalid curv table";
                 return 0;
             } else if (!table.asColorTransferFunction(&curve)) {
-                gamma.m_type = QColorTrc::Type::Table;
-                gamma.m_table = table;
+                gamma = std::move(table);
             } else {
                 qCDebug(lcIcc) << "Detected curv table as function";
-                gamma.m_type = QColorTrc::Type::ParameterizedFunction;
-                gamma.m_fun = curve;
+                gamma = std::move(curve);
             }
         }
         return 12 + 2 * curv.valueCount;
@@ -1140,8 +1137,7 @@ static quint32 parseTRC(const QByteArrayView &tagData, QColorTrc &gamma, QColorT
                 return 0;
             qFromBigEndian<quint32>(tagData.constData() + parametersOffset, 1, parameters);
             float g = fromFixedS1516(parameters[0]);
-            gamma.m_type = QColorTrc::Type::ParameterizedFunction;
-            gamma.m_fun = QColorTransferFunction::fromGamma(g);
+            gamma = QColorTransferFunction::fromGamma(g);
             return 12 + 1 * 4;
         }
         case 1: {
@@ -1154,8 +1150,7 @@ static quint32 parseTRC(const QByteArrayView &tagData, QColorTrc &gamma, QColorT
             float a = fromFixedS1516(parameters[1]);
             float b = fromFixedS1516(parameters[2]);
             float d = -b / a;
-            gamma.m_type = QColorTrc::Type::ParameterizedFunction;
-            gamma.m_fun = QColorTransferFunction(a, b, 0.0f, d, 0.0f, 0.0f, g);
+            gamma = QColorTransferFunction(a, b, 0.0f, d, 0.0f, 0.0f, g);
             return 12 + 3 * 4;
         }
         case 2: {
@@ -1169,8 +1164,7 @@ static quint32 parseTRC(const QByteArrayView &tagData, QColorTrc &gamma, QColorT
             float b = fromFixedS1516(parameters[2]);
             float c = fromFixedS1516(parameters[3]);
             float d = -b / a;
-            gamma.m_type = QColorTrc::Type::ParameterizedFunction;
-            gamma.m_fun = QColorTransferFunction(a, b, 0.0f, d, c, c, g);
+            gamma = QColorTransferFunction(a, b, 0.0f, d, c, c, g);
             return 12 + 4 * 4;
         }
         case 3: {
@@ -1182,8 +1176,7 @@ static quint32 parseTRC(const QByteArrayView &tagData, QColorTrc &gamma, QColorT
             float b = fromFixedS1516(parameters[2]);
             float c = fromFixedS1516(parameters[3]);
             float d = fromFixedS1516(parameters[4]);
-            gamma.m_type = QColorTrc::Type::ParameterizedFunction;
-            gamma.m_fun = QColorTransferFunction(a, b, c, d, 0.0f, 0.0f, g);
+            gamma = QColorTransferFunction(a, b, c, d, 0.0f, 0.0f, g);
             return 12 + 5 * 4;
         }
         case 4: {
@@ -1197,8 +1190,7 @@ static quint32 parseTRC(const QByteArrayView &tagData, QColorTrc &gamma, QColorT
             float d = fromFixedS1516(parameters[4]);
             float e = fromFixedS1516(parameters[5]);
             float f = fromFixedS1516(parameters[6]);
-            gamma.m_type = QColorTrc::Type::ParameterizedFunction;
-            gamma.m_fun = QColorTransferFunction(a, b, c, d, e, f, g);
+            gamma = QColorTransferFunction(a, b, c, d, e, f, g);
             return 12 + 7 * 4;
         }
         default:
@@ -1761,12 +1753,12 @@ static bool parseTRCs(const QByteArray &data, const QHash<Tag, TagEntry> &tagInd
             colorspaceDPtr->trc[0] = QColorTransferFunction();
             colorspaceDPtr->transferFunction = QColorSpace::TransferFunction::Linear;
             colorspaceDPtr->gamma = 1.0f;
-        } else if (rCurve.m_type == QColorTrc::Type::ParameterizedFunction && rCurve.m_fun.isGamma()) {
+        } else if (rCurve.type() == QColorTrc::Type::ParameterizedFunction && rCurve.fun().isGamma()) {
             qCDebug(lcIcc) << "fromIccProfile: Simple gamma detected";
-            colorspaceDPtr->trc[0] = QColorTransferFunction::fromGamma(rCurve.m_fun.m_g);
+            colorspaceDPtr->trc[0] = QColorTransferFunction::fromGamma(rCurve.fun().m_g);
             colorspaceDPtr->transferFunction = QColorSpace::TransferFunction::Gamma;
-            colorspaceDPtr->gamma = rCurve.m_fun.m_g;
-        } else if (rCurve.m_type == QColorTrc::Type::ParameterizedFunction && rCurve.m_fun.isSRgb()) {
+            colorspaceDPtr->gamma = rCurve.fun().m_g;
+        } else if (rCurve.type() == QColorTrc::Type::ParameterizedFunction && rCurve.fun().isSRgb()) {
             qCDebug(lcIcc) << "fromIccProfile: sRGB gamma detected";
             colorspaceDPtr->trc[0] = QColorTransferFunction::fromSRgb();
             colorspaceDPtr->transferFunction = QColorSpace::TransferFunction::SRgb;
