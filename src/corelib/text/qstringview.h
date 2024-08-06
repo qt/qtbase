@@ -210,7 +210,7 @@ public:
     [[nodiscard]] QByteArray toLocal8Bit() const { return QtPrivate::convertToLocal8Bit(*this); }
     [[nodiscard]] inline QList<uint> toUcs4() const; // defined in qlist.h ### Qt 7 char32_t
 
-    [[nodiscard]] constexpr QChar at(qsizetype n) const noexcept { return (*this)[n]; }
+    [[nodiscard]] constexpr QChar at(qsizetype n) const QT6_ONLY(noexcept) { return (*this)[n]; }
 
     [[nodiscard]] constexpr QStringView mid(qsizetype pos, qsizetype n = -1) const noexcept
     {
@@ -231,20 +231,20 @@ public:
         return QStringView(m_data + m_size - n, n);
     }
 
-    [[nodiscard]] constexpr QStringView first(qsizetype n) const noexcept
+    [[nodiscard]] constexpr QStringView first(qsizetype n) const QT6_ONLY(noexcept)
     { verify(0, n); return sliced(0, n); }
-    [[nodiscard]] constexpr QStringView last(qsizetype n) const noexcept
+    [[nodiscard]] constexpr QStringView last(qsizetype n) const QT6_ONLY(noexcept)
     { verify(0, n); return sliced(size() - n, n); }
-    [[nodiscard]] constexpr QStringView sliced(qsizetype pos) const noexcept
+    [[nodiscard]] constexpr QStringView sliced(qsizetype pos) const QT6_ONLY(noexcept)
     { verify(pos, 0); return QStringView(m_data + pos, size() - pos); }
-    [[nodiscard]] constexpr QStringView sliced(qsizetype pos, qsizetype n) const noexcept
+    [[nodiscard]] constexpr QStringView sliced(qsizetype pos, qsizetype n) const QT6_ONLY(noexcept)
     { verify(pos, n); return QStringView(m_data + pos, n); }
-    [[nodiscard]] constexpr QStringView chopped(qsizetype n) const noexcept
+    [[nodiscard]] constexpr QStringView chopped(qsizetype n) const QT6_ONLY(noexcept)
     { verify(0, n); return sliced(0, m_size - n); }
 
-    constexpr void truncate(qsizetype n) noexcept
+    constexpr void truncate(qsizetype n) QT6_ONLY(noexcept)
     { verify(0, n); ; m_size = n; }
-    constexpr void chop(qsizetype n) noexcept
+    constexpr void chop(qsizetype n) QT6_ONLY(noexcept)
     { verify(0, n); m_size -= n; }
 
     [[nodiscard]] QStringView trimmed() const noexcept { return QtPrivate::trimmed(*this); }
