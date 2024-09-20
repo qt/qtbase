@@ -20,6 +20,9 @@ qt_internal_add_test(tst_qlocalsocket
     LIBRARIES
         Qt::Network
         Qt::TestPrivate
+    # Many functions listen on the same fixed server names, so entries conflict when run in
+    # parallel. Fixing that means touching most of the test; to be done in a follow-up.
+    DISABLE_TESTCASE_DISCOVERY
 )
 if(QT_FEATURE_process)
     add_dependencies(tst_qlocalsocket socketprocess)

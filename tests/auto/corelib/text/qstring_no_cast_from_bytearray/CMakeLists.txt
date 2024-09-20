@@ -16,4 +16,6 @@ qt_internal_add_test(tst_qstring_no_cast_from_bytearray
         tst_qstring_no_cast_from_bytearray.cpp
     DEFINES
         QT_NO_CAST_FROM_BYTEARRAY
+    # No test functions besides init/cleanup, so there is nothing to discover.
+    DISABLE_TESTCASE_DISCOVERY
 )

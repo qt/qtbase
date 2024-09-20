@@ -13,5 +13,7 @@ qt_internal_add_test(tst_qxp_is_detected
         tst_is_detected.cpp
     LIBRARIES
         Qt::Core
+    # No test functions besides init/cleanup, so there is nothing to discover.
+    DISABLE_TESTCASE_DISCOVERY
 )
 

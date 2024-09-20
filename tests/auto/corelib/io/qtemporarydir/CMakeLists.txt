@@ -16,6 +16,8 @@ qt_internal_add_test(tst_qtemporarydir
         tst_qtemporarydir.cpp
     LIBRARIES
         Qt::TestPrivate
+    # Shares a fixed-name directory, which breaks when entries run in parallel.
+    DISABLE_TESTCASE_DISCOVERY
 )
 
 qt_internal_extend_target(tst_qtemporarydir CONDITION WIN32

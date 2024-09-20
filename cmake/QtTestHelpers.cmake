@@ -253,6 +253,7 @@ function(qt_internal_get_test_arg_definitions optional_args single_value_args mu
         GUI
         QMLTEST
         CATCH
+        DISABLE_TESTCASE_DISCOVERY
         LOWDPI
         NO_WRAPPER
         BUILTIN_TESTDATA
@@ -534,6 +535,92 @@ function(_qt_internal_set_test_data_directory)
     else()
         target_compile_definitions("${arg_TARGET}" PRIVATE ${definitions})
     endif()
+endfunction()
+
+function(qt_internal_discover_testcases)
+    set(opt_args "")
+    set(single_args
+            NAME
+            WORKING_DIRECTORY
+            TEST_PROPERTIES_VAR
+            SCRIPT
+    )
+    set(multi_args "")
+    cmake_parse_arguments(PARSE_ARGV 0 arg
+                          "${opt_args}"
+                          "${single_args}"
+                          "${multi_args}"
+    )
+    _qt_internal_validate_all_args_are_parsed(arg)
+
+    # Need a target to tie the first creation to, qmltests do not get built explicitly and have no
+    # targets, so when do we discover their test cases? They must be discovered _before_ `ctest` is
+    # run or it will not know about them. So currently we don't support it.
+    # In the future we can discover them with a PRE_TEST mode, which would also cover cross builds,
+    # but we don't have this supported yet.
+    if(NOT TARGET ${arg_NAME})
+        string(CONCAT error_string
+            "Test-case discovery currently requires "
+            "a concrete target to hook POST_BUILD onto.")
+        message(FATAL_ERROR ${error_string})
+    endif()
+
+    get_cmake_property(is_multi_config GENERATOR_IS_MULTI_CONFIG)
+    set(config_type_text "")
+    set(config_type_genex "")
+    set(no_config_specified_branch "")
+    set(multi_config_preamble "")
+    if(is_multi_config)
+        set(multi_config_preamble "string(TOLOWER \"\${CTEST_CONFIGURATION_TYPE}\" qt_ctest_config)\n")
+        set(config_type_text "_\${qt_ctest_config}")
+        set(config_type_genex "_$<LOWER_CASE:$<CONFIG>>")
+        # Give users a hint that they didn't specify a configuration:
+        set(no_config_specified_branch
+"elseif(NOT CTEST_CONFIGURATION_TYPE)
+    add_test([=[${arg_NAME}_MISSING_CONFIGURATION]=] NOT_AVAILABLE)
+")
+    endif()
+    # Used here in .cmake file:
+    set(ctest_genex_filename "CTestTestfile_${arg_NAME}${config_type_genex}.cmake")
+    # Printed inside ctest files:
+    set(ctest_text_filename "CTestTestfile_${arg_NAME}${config_type_text}.cmake")
+    set(ctest_proxy_include_filename "CTestTestfile_${arg_NAME}_proxy.cmake")
+    set(ctest_file_path "${CMAKE_CURRENT_BINARY_DIR}/${ctest_genex_filename}")
+    set(ctest_proxy_file_path "${CMAKE_CURRENT_BINARY_DIR}/${ctest_proxy_include_filename}")
+    set(discovery_script_path "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/QtTestDiscovery.cmake")
+    string(REPLACE ";" "$<SEMICOLON>" props "${${arg_TEST_PROPERTIES_VAR}}")
+
+    file(WRITE "${ctest_proxy_file_path}"
+"${multi_config_preamble}
+if (EXISTS \"${ctest_text_filename}\")
+    include(\"${ctest_text_filename}\")
+${no_config_specified_branch}
+else()
+    add_test([=[${arg_NAME}_NOT_BUILT]=]
+        \"${arg_NAME}_NOT_BUILT\"
+    )
+endif()"
+    )
+
+    add_custom_command( # Discover tests on build:
+        TARGET ${arg_NAME}
+        POST_BUILD
+        COMMAND "${CMAKE_COMMAND}"
+                    "-DTEST_NAME=${arg_NAME}"
+                    "-DTEST_SCRIPT=${arg_SCRIPT}"
+                    "-DWORKING_DIRECTORY=${arg_WORKING_DIRECTORY}"
+                    "-DTEST_PROPERTIES=${props}"
+                    "-DTEST_CONFIG=${config_type_genex}"
+                    -P ${discovery_script_path}
+        COMMENT "Discovering test cases for ${arg_NAME}"
+        BYPRODUCTS "${ctest_file_path}"
+        VERBATIM
+    )
+    set_property(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+                    APPEND PROPERTY TEST_INCLUDE_FILES "${ctest_proxy_include_filename}")
+    # Add the script as a dependency to the TARGET, to force POST_BUILD to run again if the script
+    # is updated:
+    set_property(TARGET ${arg_NAME} APPEND PROPERTY LINK_DEPENDS "${discovery_script_path}")
 endfunction()
 
 # This function creates a CMake test target with the specified name for use with CTest.
@@ -928,6 +1015,19 @@ function(qt_internal_add_test name)
         endif()
     endif()
 
+    if(arg_CATCH)
+        set(arg_DISABLE_TESTCASE_DISCOVERY ON)
+    endif()
+    if(CMAKE_CROSSCOMPILING OR CMAKE_GENERATOR STREQUAL "Xcode"
+        OR (arg_QT_TEST_SERVER_LIST AND (CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")))
+        # Docker-backed tests still attach fixtures to the aggregate CTest test name.
+        # And we don't support crosscompiling yet: we execute the test at build-time which is
+        # hard to do when we need to deploy tests.
+        # Xcode is excluded because of signing reasons - the tests are not signed when we try to
+        # inspect their -functions output
+        set(arg_DISABLE_TESTCASE_DISCOVERY ON)
+    endif()
+
     if(NOT arg_MANUAL)
         if(batch_current_test)
             qt_internal_get_batched_test_arguments(batched_test_args ${testname})
@@ -943,20 +1043,51 @@ function(qt_internal_add_test name)
             list(APPEND add_test_args WORKING_DIRECTORY "${test_working_dir}")
         endif()
 
+        set(extra_test_properties "")
+        if(arg_RUN_SERIAL)
+            list(APPEND extra_test_properties RUN_SERIAL ON)
+        endif()
+        if(arg_TIMEOUT)
+            list(APPEND extra_test_properties TIMEOUT ${arg_TIMEOUT})
+        endif()
+        if(ANDROID AND NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+            # Set timeout signal and some time for androidtestrunner to do cleanup
+            list(APPEND extra_test_properties
+                TIMEOUT_SIGNAL_NAME "SIGINT"
+                TIMEOUT_SIGNAL_GRACE_PERIOD 10.0
+            )
+        endif()
+        if(HARMONYOS_HDC)
+            list(APPEND extra_test_properties
+                FIXTURES_REQUIRED HarmonyOSTestBundle
+            )
+        endif()
+        if(APPLE AND NOT MACOS)
+            # Require the install/uninstall fixtures set up in the Apple branch
+            # above, and take the run lock so no two test apps run at the same
+            # time, even under `ctest --parallel`. The run lock is distinct from
+            # the install lock, so the next test can install while this one runs.
+            list(APPEND extra_test_properties
+                FIXTURES_REQUIRED "${testname}-app"
+                RESOURCE_LOCK "run_app"
+            )
+        endif()
+        list(APPEND extra_test_properties LABELS "${label}")
+
         if(arg_NO_WRAPPER OR QT_NO_TEST_WRAPPERS)
             if(QT_BUILD_TESTS_BATCHED)
                 message(FATAL_ERROR "Wrapperless tests are unspupported with test batching")
             endif()
 
-
-
             add_test(NAME "${testname}"
                 COMMAND ${test_executable} ${extra_test_args}
                 ${add_test_args}
             )
-            if(arg_TEST_PROPERTIES)
-                set_tests_properties("${testname}" PROPERTIES ${arg_TEST_PROPERTIES})
-            endif()
+            set_tests_properties("${testname}"
+                PROPERTIES
+                    ${extra_test_properties}
+                    ${arg_TEST_PROPERTIES}
+            )
             # After TEST_PROPERTIES, so a caller-provided ENVIRONMENT is appended to, not overwritten.
             set_property(TEST "${testname}" APPEND PROPERTY
                          ENVIRONMENT "PATH=${test_env_path}"
@@ -968,7 +1099,11 @@ function(qt_internal_add_test name)
             # We will pass this by name so it can be more easily passed around without
             # accidentally getting content interpreted as a parameter (eg ENVIRONMENT).
             # That's why it also needs a fairly unique name:
-            set(__qt_test_properties ${arg_TEST_PROPERTIES})
+            set(__qt_test_properties ${extra_test_properties} ${arg_TEST_PROPERTIES})
+            set(disable_testcase_discovery OFF)
+            if(arg_DISABLE_TESTCASE_DISCOVERY)
+                set(disable_testcase_discovery ${arg_DISABLE_TESTCASE_DISCOVERY})
+            endif()
             qt_internal_create_test_script(NAME "${testname}"
                                    COMMAND "${test_executable}"
                                    ARGS "${extra_test_args}"
@@ -978,41 +1113,12 @@ function(qt_internal_add_test name)
                                                "PATH" "${test_env_path}"
                                                "QT_PLUGIN_PATH" "${test_env_plugin_path}"
                                    TEST_PROPERTIES_VAR __qt_test_properties
+                                   DISABLE_TESTCASE_DISCOVERY "${disable_testcase_discovery}"
             )
         endif()
 
         if(arg_QT_TEST_SERVER_LIST AND NOT ANDROID AND NOT OHOS)
             qt_internal_setup_docker_test_fixture(${testname} ${arg_QT_TEST_SERVER_LIST})
-        endif()
-
-        set_tests_properties("${testname}" PROPERTIES RUN_SERIAL "${arg_RUN_SERIAL}" LABELS "${label}")
-        if(arg_TIMEOUT)
-            set_tests_properties(${testname} PROPERTIES TIMEOUT ${arg_TIMEOUT})
-        endif()
-
-        if(ANDROID AND NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
-            # Set timeout signal and some time for androidtestrunner to do cleanup
-            set_tests_properties(${testname} PROPERTIES
-                TIMEOUT_SIGNAL_NAME "SIGINT"
-                TIMEOUT_SIGNAL_GRACE_PERIOD 10.0
-            )
-        endif()
-
-        if(HARMONYOS_HDC)
-            set_tests_properties(${testname} PROPERTIES
-                FIXTURES_REQUIRED HarmonyOSTestBundle
-            )
-        endif()
-
-        if(APPLE AND NOT MACOS)
-            # Require the install/uninstall fixtures set up in the Apple branch
-            # above, and take the run lock so no two test apps run at the same
-            # time, even under `ctest --parallel`. The run lock is distinct from
-            # the install lock, so the next test can install while this one runs.
-            set_tests_properties("${testname}" PROPERTIES
-                FIXTURES_REQUIRED "${testname}-app"
-                RESOURCE_LOCK "run_app"
-            )
         endif()
 
         # Add a ${target}_check makefile target, to more easily test one test.
@@ -1213,11 +1319,27 @@ endfunction()
 # See also _qt_internal_create_command_script for details.
 function(qt_internal_create_test_script)
     #This style of parsing keeps ';' in ENVIRONMENT variables
-    cmake_parse_arguments(PARSE_ARGV 0 arg
-                          ""
-                          "NAME;COMMAND;OUTPUT_FILE;WORKING_DIRECTORY;TEST_PROPERTIES_VAR"
-                          "ARGS;ENVIRONMENT;PRE_RUN;POST_RUN"
+    set(opt_args "")
+    set(single_args
+        NAME
+        COMMAND
+        OUTPUT_FILE
+        WORKING_DIRECTORY
+        TEST_PROPERTIES_VAR
+        DISABLE_TESTCASE_DISCOVERY
     )
+    set(multi_args
+        ARGS
+        ENVIRONMENT
+        PRE_RUN
+        POST_RUN
+    )
+    cmake_parse_arguments(PARSE_ARGV 0 arg
+                          "${opt_args}"
+                          "${single_args}"
+                          "${multi_args}"
+    )
+    _qt_internal_validate_all_args_are_parsed(arg)
 
     if(NOT arg_COMMAND)
         message(FATAL_ERROR "qt_internal_create_test_script: Test COMMAND is not specified")
@@ -1264,11 +1386,21 @@ for this function. Will be ignored")
         list(APPEND add_test_working_dir WORKING_DIRECTORY "${arg_WORKING_DIRECTORY}")
     endif()
 
-    add_test(NAME "${arg_NAME}" COMMAND "${CMAKE_COMMAND}" "-P" "${arg_OUTPUT_FILE}"
-                ${add_test_working_dir})
-    set(test_properties ${${arg_TEST_PROPERTIES_VAR}})
-    if(test_properties)
-        set_tests_properties("${arg_NAME}" PROPERTIES ${test_properties})
+    if(NOT arg_DISABLE_TESTCASE_DISCOVERY AND QT_FEATURE_discover_testcases AND TARGET "${arg_NAME}")
+        set(__qt_test_properties ${${arg_TEST_PROPERTIES_VAR}})
+        qt_internal_discover_testcases(
+            SCRIPT "${arg_OUTPUT_FILE}"
+            NAME "${arg_NAME}"
+            ${add_test_working_dir}
+            TEST_PROPERTIES_VAR __qt_test_properties
+        )
+    else()
+        add_test(NAME "${arg_NAME}" COMMAND "${CMAKE_COMMAND}" "-P" "${arg_OUTPUT_FILE}"
+                    ${add_test_working_dir})
+        set(test_properties ${${arg_TEST_PROPERTIES_VAR}})
+        if(test_properties)
+            set_tests_properties("${arg_NAME}" PROPERTIES ${test_properties})
+        endif()
     endif()
 
     # If crosscompiling is enabled, we should avoid run cmake in emulator environment.

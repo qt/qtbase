@@ -17,4 +17,6 @@ qt_internal_add_test(tst_qevent
     LIBRARIES
         Qt::Gui
         Qt::CorePrivate
+    # exhaustEventTypeRegistration needs registerEventType to have run first.
+    DISABLE_TESTCASE_DISCOVERY
 )

@@ -14,6 +14,7 @@ qt_internal_add_test(tst_qdbusabstractinterface
     LIBRARIES
         Qt::Core
         Qt::DBus
+    DISABLE_TESTCASE_DISCOVERY # Test cases spin up and communicate with the same executable
 )
 
 qt_internal_extend_target(tst_qdbusabstractinterface

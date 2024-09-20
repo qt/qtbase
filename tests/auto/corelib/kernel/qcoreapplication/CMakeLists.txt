@@ -48,6 +48,7 @@ qt_internal_add_test(tst_static_qcoreapplication
         maybeshow.h
     LIBRARIES
         Qt::CorePrivate
+    DISABLE_TESTCASE_DISCOVERY # Only has one testcase, and may qFatal when running -functions
 )
 
 if(QT_FEATURE_process)

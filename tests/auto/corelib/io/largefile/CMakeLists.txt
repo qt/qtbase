@@ -16,4 +16,5 @@ qt_internal_add_test(tst_largefile
         tst_largefile.cpp
     LIBRARIES
         Qt::TestPrivate
+    DISABLE_TESTCASE_DISCOVERY # The test expects all testcases to be ran in the same process
 )

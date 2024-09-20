@@ -23,4 +23,6 @@ qt_internal_add_test(tst_qsslsocket_onDemandCertificates_member
         Qt::NetworkPrivate
     QT_TEST_SERVER_LIST "squid" "danted"
     BUNDLE_ANDROID_OPENSSL_LIBS
+    # Single test function, so discovery gains nothing.
+    DISABLE_TESTCASE_DISCOVERY
 )

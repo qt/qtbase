@@ -617,6 +617,15 @@ qt_feature("private_tests" PRIVATE
     LABEL "Developer build: private_tests"
     CONDITION QT_FEATURE_developer_build
 )
+set(qt_env_discover_testcases OFF)
+if(DEFINED ENV{QT_DISCOVER_TESTCASES})
+    set(qt_env_discover_testcases $ENV{QT_DISCOVER_TESTCASES})
+endif()
+qt_feature("discover_testcases" PRIVATE
+    LABEL "Discover test cases, exposing them to ctest"
+    AUTODETECT OFF
+    ENABLE INPUT_discover_testcases OR qt_env_discover_testcases
+)
 qt_feature("doc_snippets" PRIVATE
     LABEL "Developer build: doc_snippets"
     AUTODETECT QT_BUILD_DOC_SNIPPETS

@@ -19,18 +19,20 @@ function(addGuiChronoTimerTest test)
             Qt::CorePrivate
             Qt::Gui
             Qt::TestPrivate
+        ${ARGN}
     )
 endfunction()
 
-addGuiChronoTimerTest(tst_qguichronotimer)
-qt_internal_extend_target(tst_qguichronotimer
+addGuiChronoTimerTest(tst_qguichronotimer
+    # Fails in CI when functions run in separate processes (first processEvents() call
+    # doesn't deliver everything); cause not yet understood.
+    DISABLE_TESTCASE_DISCOVERY
     DEFINES
         tst_QChronoTimer=tst_QGuiChronoTimer
 )
 
 if(QT_FEATURE_glib AND UNIX)
-    addGuiChronoTimerTest(tst_qguichronotimer_no_glib)
-    qt_internal_extend_target(tst_qguichronotimer_no_glib
+    addGuiChronoTimerTest(tst_qguichronotimer_no_glib
         DEFINES
             DISABLE_GLIB
             tst_QChronoTimer=tst_QGuiChronoTimer_no_glib # Class name in the unittest

@@ -16,5 +16,6 @@ qt_internal_add_test(tst_qdbusabstractadaptor
     LIBRARIES
         Qt::CorePrivate
         Qt::DBus
+    DISABLE_TESTCASE_DISCOVERY # Test cases spin up and communicate with the same executable
 )
 add_dependencies(tst_qdbusabstractadaptor qmyserver)

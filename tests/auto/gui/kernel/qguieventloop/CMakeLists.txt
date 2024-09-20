@@ -18,6 +18,9 @@ qt_internal_add_test(tst_qguieventloop
         Qt::CorePrivate
         Qt::Gui
         Qt::Network
+    # Fails in CI when functions run in separate processes (first processEvents() call
+    # doesn't deliver everything); cause not yet understood.
+    DISABLE_TESTCASE_DISCOVERY
 )
 
 ## Scopes:

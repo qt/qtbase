@@ -23,4 +23,6 @@ qt_internal_add_test(tst_qinputmethod
         Qt::CorePrivate
         Qt::Gui
         Qt::GuiPrivate
+    # Test functions depend on state set by earlier ones.
+    DISABLE_TESTCASE_DISCOVERY
 )

@@ -38,6 +38,9 @@ qt_internal_add_test(tst_qguiapplication
         Qt::GuiPrivate
     TESTDATA ${tst_qguiapplication_resource_files}
     BUILTIN_TESTDATA
+    # Fails in CI when functions run in separate processes (first processEvents() call
+    # doesn't deliver everything); cause not yet understood.
+    DISABLE_TESTCASE_DISCOVERY
 )
 
 # The Windows platform plugin loads the IDI_ICON1 resource for its window classes

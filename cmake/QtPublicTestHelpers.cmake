@@ -146,10 +146,35 @@ function(_qt_internal_make_check_target testname)
     # Note: By default the working directory here is CMAKE_CURRENT_BINARY_DIR, which will
     #   work as long as this is called anywhere up or down the path where the equivalent
     #   `add_test` is called (not down a different branch path).
+    if(TEST ${arg_CTEST_TEST_NAME}) # No testcase discovery, so launch the whole test
+        set(resolve_ctest_test_match "^${arg_CTEST_TEST_NAME}$")
+        set(extra_param "-V")
+    else()
+        set(resolve_ctest_test_match "^${arg_CTEST_TEST_NAME}::")
+
+        set(parallel_level "")
+        if(NOT DEFINED ENV{CTEST_PARALLEL_LEVEL})
+            if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.29)
+                set(parallel_level "-j")
+            else()
+                cmake_host_system_information(RESULT jobs QUERY NUMBER_OF_LOGICAL_CORES)
+                set(parallel_level "-j${jobs}")
+            endif()
+        endif()
+        set(extra_param "${parallel_level}" "--output-on-failure")
+    endif()
+    string(JOIN " " extra_param_comment ${extra_param})
+    string(CONCAT check_comment
+        "Running ctest ${extra_param_comment}"
+        "-R \"${resolve_ctest_test_match}\" ${test_config_options}"
+    )
     add_custom_target(${testname}_check
         VERBATIM
-        COMMENT "Running ctest -V -R \"^${arg_CTEST_TEST_NAME}$\" ${test_config_options}"
+        COMMENT
+            "${check_comment}"
         COMMAND
-            "${CMAKE_CTEST_COMMAND}" -V -R "^${arg_CTEST_TEST_NAME}$" ${test_config_options}
+            "${CMAKE_CTEST_COMMAND}" ${extra_param}
+            -R "${resolve_ctest_test_match}"
+            ${test_config_options}
     )
 endfunction()

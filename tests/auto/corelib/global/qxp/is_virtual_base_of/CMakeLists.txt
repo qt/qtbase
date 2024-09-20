@@ -13,6 +13,8 @@ qt_internal_add_test(tst_qxp_is_virtual_base_of
         tst_is_virtual_base_of.cpp
     LIBRARIES
         Qt::Core
+    # No test functions besides init/cleanup, so there is nothing to discover.
+    DISABLE_TESTCASE_DISCOVERY
 )
 
 # https://gcc.gnu.org/bugzilla/show_bug.cgi?id=90449

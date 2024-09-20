@@ -12,6 +12,7 @@ qt_internal_add_test(tst_qdbusmarshall
     LIBRARIES
         Qt::CorePrivate
         Qt::DBusPrivate
+    DISABLE_TESTCASE_DISCOVERY # Test cases spin up and communicate with the same executable
 )
 
 ## Scopes:

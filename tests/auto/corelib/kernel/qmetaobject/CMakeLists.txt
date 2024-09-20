@@ -34,4 +34,6 @@ qt_internal_add_test(tst_qmetaobject_compat
     LIBRARIES
         Qt::CorePrivate
     NO_BATCH
+    # invokeQueuedMetaMember relies on invokeMetaMemberNoMacros having registered a type first.
+    DISABLE_TESTCASE_DISCOVERY
 )

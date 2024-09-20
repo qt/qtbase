@@ -31,4 +31,8 @@ qt_internal_add_test(tst_qxmlstream
     TESTDATA
         ${test_data}
         ${tokenError}
+    # Expensive per-process setup, and reportFailures/reportSuccess depend on
+    # runTestSuite() having run first. Currently not suitable for
+    # testcase discovery:
+    DISABLE_TESTCASE_DISCOVERY
 )

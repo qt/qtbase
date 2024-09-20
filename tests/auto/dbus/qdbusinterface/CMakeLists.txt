@@ -23,6 +23,7 @@ qt_internal_add_test(tst_qdbusinterface
     LIBRARIES
         Qt::Core
         Qt::DBus
+    DISABLE_TESTCASE_DISCOVERY # Test cases spin up and communicate with the same executable
 )
 
 ## Scopes:

@@ -18,4 +18,6 @@ qt_internal_add_test(tst_qhighdpi
         Qt::CorePrivate
         Qt::Gui
         Qt::GuiPrivate
+    # Shares a fixed-name config file in the cwd, which breaks when entries run in parallel.
+    DISABLE_TESTCASE_DISCOVERY
 )

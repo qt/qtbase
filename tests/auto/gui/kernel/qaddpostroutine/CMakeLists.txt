@@ -16,4 +16,6 @@ qt_internal_add_test(tst_qaddpostroutine
         tst_qaddpostroutine.cpp
     LIBRARIES
         Qt::Gui
+    # No test functions besides init/cleanup, so there is nothing to discover.
+    DISABLE_TESTCASE_DISCOVERY
 )

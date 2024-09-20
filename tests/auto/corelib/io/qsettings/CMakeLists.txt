@@ -39,6 +39,7 @@ qt_internal_add_test(tst_qsettings
         Qt::Gui
     TESTDATA ${qsettings_resource_files}
     BUILTIN_TESTDATA
+    DISABLE_TESTCASE_DISCOVERY # Test cases share one settings directory/native store
 )
 
 
