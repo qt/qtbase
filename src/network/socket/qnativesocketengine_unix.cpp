@@ -193,7 +193,15 @@ static void convertToLevelAndOption(QNativeSocketEngine::SocketOption opt,
     case QNativeSocketEngine::ReceivePacketInformation:
         if (socketProtocol == QAbstractSocket::IPv6Protocol || socketProtocol == QAbstractSocket::AnyIPProtocol) {
             level = IPPROTO_IPV6;
+#ifdef IPV6_RECVPKTINFO
+            // Try using newer RFC-3542's IPV6_RECVPKTINFO, from 2003
             n = IPV6_RECVPKTINFO;
+#elif defined(IPV6_PKTINFO)
+            // Fall down to older RFC-2292's IPV6_PKTINFO, from 1998
+            n = IPV6_PKTINFO;
+#else
+#error Unsupported IPv6 requirement: no IPV6_RECVPKTINFO or IPV6_PKTINFO available
+#endif
         } else if (socketProtocol == QAbstractSocket::IPv4Protocol) {
             level = IPPROTO_IP;
 #ifdef IP_PKTINFO
@@ -204,7 +212,15 @@ static void convertToLevelAndOption(QNativeSocketEngine::SocketOption opt,
     case QNativeSocketEngine::ReceiveHopLimit:
         if (socketProtocol == QAbstractSocket::IPv6Protocol || socketProtocol == QAbstractSocket::AnyIPProtocol) {
             level = IPPROTO_IPV6;
+#ifdef IPV6_RECVHOPLIMIT
+            // Try using newer RFC-3542's IPV6_RECVHOPLIMIT, from 2003
             n = IPV6_RECVHOPLIMIT;
+#elif defined(IPV6_HOPLIMIT)
+            // Fall down to older RFC-2292's IPV6_HOPLIMIT, from 1998
+            n = IPV6_HOPLIMIT;
+#else
+#error Unsupported IPv6 requirement: no IPV6_RECVHOPLIMIT or IPV6_HOPLIMIT available
+#endif
         } else if (socketProtocol == QAbstractSocket::IPv4Protocol) {
 #ifdef IP_RECVTTL               // IP_RECVTTL is a non-standard extension supported on some OS
             level = IPPROTO_IP;
