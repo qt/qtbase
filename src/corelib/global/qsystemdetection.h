@@ -145,6 +145,11 @@
 #  define QT_NO_DATA_RELOCATION
 #endif
 
+#if defined(Q_OS_CYGWIN)
+// Same as above.
+#  define QT_NO_DATA_RELOCATION
+#endif
+
 #if defined(Q_OS_WIN)
 #  undef Q_OS_UNIX
 #elif !defined(Q_OS_UNIX)

@@ -87,7 +87,7 @@ struct QVersionTag
 #  define QT_NO_VERSION_TAGGING
 #endif
 
-#if defined(Q_OS_WIN)
+#if defined(Q_OS_WIN) || defined(Q_OS_CYGWIN)
 #  ifdef Q_PROCESSOR_X86_32
 //   32-bit x86 convention does prepend a _
 #    define QT_MANGLE_IMPORT_PREFIX     _imp__
