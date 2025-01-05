@@ -235,7 +235,7 @@ static_assert(!CanConvert<std::list<char32_t>>);
 //
 
 constexpr bool CanConvertFromWCharT =
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_CYGWIN)
         true
 #else
         false
@@ -415,7 +415,7 @@ private Q_SLOTS:
     }
     void fromWCharT() const {
         fromCharacter(L'ä', 1, sizeof(L'ä') == sizeof(char32_t));
-#ifndef Q_OS_WIN // sizedof(wchar_t) == 2 on Windows, so L'\x1F0A0' would be out-of-range
+#if !defined(Q_OS_WIN) && !defined(Q_OS_CYGWIN) // sizeof(wchar_t) == 2 there, so L'\x1F0A0' would be out-of-range
         fromCharacter(L'\x1F0A0', 2, true); // U+1F0A0: PLAYING CARD BACK
 #endif
     }

@@ -118,7 +118,7 @@ static_assert(CanConvert<QtPrivate::XmlStringRef>::value);
 //
 
 constexpr bool CanConvertFromWCharT =
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_CYGWIN)
         true
 #else
         false
