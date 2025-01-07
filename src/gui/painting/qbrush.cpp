@@ -162,6 +162,7 @@ struct QTexturedBrushData : public QBrushData
     ~QTexturedBrushData() {
         delete m_pixmap;
     }
+    Q_DISABLE_COPY_MOVE(QTexturedBrushData)
 
     void setPixmap(const QPixmap &pm) {
         delete m_pixmap;
@@ -1589,12 +1590,19 @@ QGradient::QGradient(Preset preset)
 {
 }
 
+#if QT_VERSION < QT_VERSION_CHECK(7, 0, 0)
 /*!
     \internal
+    \fn QGradient::~QGradient()
+    \fn QGradient::QGradient(const QGradient &other)
+    \fn QGradient::QGradient(QGradient &&other)
+    \fn QGradient::operator=(const QGradient &other)
+    \fn QGradient::operator=(QGradient &&other)
 */
 QGradient::~QGradient()
 {
 }
+#endif
 
 /*!
     \enum QGradient::Type
@@ -1968,12 +1976,19 @@ QLinearGradient::QLinearGradient(qreal xStart, qreal yStart, qreal xFinalStop, q
 {
 }
 
+#if QT_VERSION < QT_VERSION_CHECK(7, 0, 0)
 /*!
     \internal
+    \fn QLinearGradient::~QLinearGradient()
+    \fn QLinearGradient::QLinearGradient(const QLinearGradient &other)
+    \fn QLinearGradient::QLinearGradient(QLinearGradient &&other)
+    \fn QLinearGradient::operator=(const QLinearGradient &other)
+    \fn QLinearGradient::operator=(QLinearGradient &&other)
 */
 QLinearGradient::~QLinearGradient()
 {
 }
+#endif
 
 /*!
     Returns the start point of this linear gradient in logical coordinates.
@@ -2249,12 +2264,19 @@ QRadialGradient::QRadialGradient(qreal cx, qreal cy, qreal centerRadius, qreal f
     m_data.radial.fy = fy;
 }
 
+#if QT_VERSION < QT_VERSION_CHECK(7, 0, 0)
 /*!
-  \internal
+    \internal
+    \fn QRadialGradient::~QRadialGradient()
+    \fn QRadialGradient::QRadialGradient(const QRadialGradient &other)
+    \fn QRadialGradient::QRadialGradient(QRadialGradient &&other)
+    \fn QRadialGradient::operator=(const QRadialGradient &other)
+    \fn QRadialGradient::operator=(QRadialGradient &&other)
 */
 QRadialGradient::~QRadialGradient()
 {
 }
+#endif
 
 /*!
     Returns the center of this radial gradient in logical coordinates.
@@ -2488,13 +2510,19 @@ QConicalGradient::QConicalGradient(qreal cx, qreal cy, qreal angle)
 {
 }
 
+#if QT_VERSION < QT_VERSION_CHECK(7, 0, 0)
 /*!
     \internal
+    \fn QConicalGradient::~QConicalGradient()
+    \fn QConicalGradient::QConicalGradient(const QConicalGradient &other)
+    \fn QConicalGradient::QConicalGradient(QConicalGradient &&other)
+    \fn QConicalGradient::operator=(const QConicalGradient &other)
+    \fn QConicalGradient::operator=(QConicalGradient &&other)
 */
 QConicalGradient::~QConicalGradient()
 {
 }
-
+#endif
 
 /*!
     Constructs a conical with center at (0, 0) starting the
@@ -2511,7 +2539,6 @@ QConicalGradient::QConicalGradient()
     m_data.conical.cy = 0;
     m_data.conical.angle = 0;
 }
-
 
 /*!
     Returns the center of the conical gradient in logical
