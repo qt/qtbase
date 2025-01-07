@@ -362,7 +362,13 @@ public:
 
     QGradient();
     QGradient(Preset);
+#if QT_VERSION < QT_VERSION_CHECK(7, 0, 0)
     ~QGradient();
+    QGradient(const QGradient &other) = default;
+    QGradient(QGradient &&other) = default;
+    QGradient &operator=(const QGradient &other) = default;
+    QGradient &operator=(QGradient &&other) = default;
+#endif
 
     Type type() const { return m_type; }
 
@@ -419,7 +425,13 @@ public:
     QLinearGradient();
     QLinearGradient(const QPointF &start, const QPointF &finalStop);
     QLinearGradient(qreal xStart, qreal yStart, qreal xFinalStop, qreal yFinalStop);
+#if QT_VERSION < QT_VERSION_CHECK(7, 0, 0)
     ~QLinearGradient();
+    QLinearGradient(const QLinearGradient &other) = default;
+    QLinearGradient(QLinearGradient &&other) = default;
+    QLinearGradient &operator=(const QLinearGradient &other) = default;
+    QLinearGradient &operator=(QLinearGradient &&other) = default;
+#endif
 
     QPointF start() const;
     void setStart(const QPointF &start);
@@ -444,7 +456,13 @@ public:
     QRadialGradient(const QPointF &center, qreal centerRadius, const QPointF &focalPoint, qreal focalRadius);
     QRadialGradient(qreal cx, qreal cy, qreal centerRadius, qreal fx, qreal fy, qreal focalRadius);
 
+#if QT_VERSION < QT_VERSION_CHECK(7, 0, 0)
     ~QRadialGradient();
+    QRadialGradient(const QRadialGradient &other) = default;
+    QRadialGradient(QRadialGradient &&other) = default;
+    QRadialGradient &operator=(const QRadialGradient &other) = default;
+    QRadialGradient &operator=(QRadialGradient &&other) = default;
+#endif
 
     QPointF center() const;
     void setCenter(const QPointF &center);
@@ -471,7 +489,13 @@ public:
     QConicalGradient();
     QConicalGradient(const QPointF &center, qreal startAngle);
     QConicalGradient(qreal cx, qreal cy, qreal startAngle);
+#if QT_VERSION < QT_VERSION_CHECK(7, 0, 0)
     ~QConicalGradient();
+    QConicalGradient(const QConicalGradient &other) = default;
+    QConicalGradient(QConicalGradient &&other) = default;
+    QConicalGradient &operator=(const QConicalGradient &other) = default;
+    QConicalGradient &operator=(QConicalGradient &&other) = default;
+#endif
 
     QPointF center() const;
     void setCenter(const QPointF &center);
