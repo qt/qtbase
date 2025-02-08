@@ -758,6 +758,28 @@ namespace QtPrivate {
         static_assert(HasQ_OBJECT_Macro<ObjType>::Value,
                 "qobject_cast requires the type to have a Q_OBJECT macro");
 
+#ifdef Q_CC_GNU_ONLY
+        // Fast version for GCC: devirtualize & de-PMF &object->metaObject and
+        // compare it to the entry point for ObjType::metaObject().
+        if (!object)
+            return nullptr;
+        using MetaObjectGetter = const QMetaObject *(*)(const SrcType *);
+
+        QT_WARNING_PUSH
+        QT_WARNING_DISABLE_GCC("-Wold-style-cast")
+        QT_WARNING_DISABLE_GCC("-Wpedantic")
+        QT_WARNING_DISABLE_GCC("-Wpmf-conversions")
+        // cf. https://gcc.gnu.org/onlinedocs/gcc/Bound-member-functions.html:
+        auto finalGetter = (MetaObjectGetter)&ObjType::metaObject;
+        auto currentGetter = (MetaObjectGetter)(object->*(&SrcType::metaObject));
+        QT_WARNING_POP
+
+        if (finalGetter == currentGetter)
+            return static_cast<TgtType>(object);
+        if constexpr (std::is_final_v<ObjType>)
+            return nullptr; // there's no derived class
+#endif
+
         if constexpr (std::is_final_v<ObjType>) {
             if (object && object->metaObject() == &ObjType::staticMetaObject)
                 return static_cast<TgtType>(object);
