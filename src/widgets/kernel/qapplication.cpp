@@ -1734,7 +1734,7 @@ bool QApplication::event(QEvent *e)
                 if (showToolTip) {
                     QHelpEvent e(QEvent::ToolTip, d->toolTipPos, d->toolTipGlobalPos);
                     QCoreApplication::sendEvent(d->toolTipWidget, &e);
-                    if (e.isAccepted()) {
+                    if (e.isAccepted() && d->toolTipWidget) {
                         QStyle *s = d->toolTipWidget->style();
                         int sleepDelay = s->styleHint(QStyle::SH_ToolTip_FallAsleepDelay, nullptr, d->toolTipWidget, nullptr);
                         d->toolTipFallAsleep.start(sleepDelay, this);
