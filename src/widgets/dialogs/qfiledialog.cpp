@@ -2648,7 +2648,7 @@ inline static void _qt_init_lastVisited() {
     if (lastVisitedDir()->isEmpty()) {
         QSettings settings(QSettings::UserScope, u"QtProject"_s);
         const QString &lastVisisted = settings.value("FileDialog/lastVisited", QString()).toString();
-        *lastVisitedDir() = QUrl::fromLocalFile(lastVisisted);
+        *lastVisitedDir() = QUrl(lastVisisted);
     }
 #endif
 }
