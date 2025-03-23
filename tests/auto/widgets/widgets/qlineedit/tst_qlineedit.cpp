@@ -293,6 +293,9 @@ private slots:
     void inputRejected();
     void keyReleasePropagates();
 
+    void deleteStartOfWord_data();
+    void deleteStartOfWord();
+
 #if QT_CONFIG(shortcut)
     void deleteWordByKeySequence_data();
     void deleteWordByKeySequence();
@@ -5155,6 +5158,70 @@ void tst_QLineEdit::keyReleasePropagates()
     QTest::keyRelease(dialog.lineEdit, Qt::Key_Alt);
 
     QCOMPARE(dialog.releasedKey, Qt::Key_Alt);
+}
+
+void tst_QLineEdit::deleteStartOfWord_data()
+{
+    QTest::addColumn<QString>("startText");
+    QTest::addColumn<int>("selectionStart");
+    QTest::addColumn<int>("selectionEnd");
+    QTest::addColumn<int>("cursorPosition");
+    QTest::addColumn<QString>("expectedText");
+    QTest::addColumn<int>("expectedCursorPosition");
+
+    QTest::newRow("Delete start, no selection")
+            << QStringLiteral("Some Text") << 0 << 0 << 9 << QStringLiteral("Some ") << 5;
+    QTest::newRow("Delete start from middle, no selection")
+            << QStringLiteral("Some Text") << 0 << 0 << 7 << QStringLiteral("Some xt") << 5;
+    QTest::newRow("Delete start from first, no selection")
+            << QStringLiteral("Some Text") << 0 << 0 << 0 << QStringLiteral("Some Text") << 0;
+
+    QTest::newRow("Delete start, full selection")
+            << QStringLiteral("Some Text") << 0 << 9 << 0 << QStringLiteral("") << 0;
+    QTest::newRow("Delete start, full selection, single word")
+            << QStringLiteral("Some") << 0 << 4 << 0 << QStringLiteral("") << 0;
+
+    QTest::newRow("Delete start, word selection")
+            << QStringLiteral("Some Text") << 5 << 9 << 0 << QStringLiteral("Some ") << 5;
+    QTest::newRow("Delete start, partial word selection")
+            << QStringLiteral("Some Text") << 5 << 7 << 0 << QStringLiteral("Some xt") << 5;
+    QTest::newRow("Delete start, partial inner word selection")
+            << QStringLiteral("Some Text") << 6 << 8 << 0 << QStringLiteral("Some Tt") << 6;
+    QTest::newRow("Delete start, selection with space")
+            << QStringLiteral("Some Text") << 3 << 9 << 0 << QStringLiteral("Som") << 3;
+    QTest::newRow("Delete start, partial word selection with space")
+            << QStringLiteral("Some Text") << 3 << 7 << 0 << QStringLiteral("Somxt") << 3;
+}
+
+void tst_QLineEdit::deleteStartOfWord()
+{
+    QFETCH(QString, startText);
+    QFETCH(int, selectionStart);
+    QFETCH(int, selectionEnd);
+    QFETCH(int, cursorPosition);
+    QFETCH(QString, expectedText);
+    QFETCH(int, expectedCursorPosition);
+
+    QWidget widget;
+
+    QLineEdit *lineEdit = new QLineEdit(startText, &widget);
+    lineEdit->setFocus();
+    lineEdit->setCursorPosition(cursorPosition);
+    if (selectionStart != selectionEnd)
+        lineEdit->setSelection(selectionStart, selectionEnd - selectionStart);
+
+    widget.show();
+    QVERIFY(QTest::qWaitForWindowFocused(&widget));
+    QVERIFY(lineEdit->hasFocus());
+
+    QTestEventList keys;
+    keys.addKeyClick(Qt::Key_Backspace, Qt::ControlModifier);
+    keys.simulate(lineEdit);
+
+    QCOMPARE(lineEdit->text(), expectedText);
+    QCOMPARE(lineEdit->selectionStart(), -1);
+    QCOMPARE(lineEdit->selectionEnd(), -1);
+    QCOMPARE(lineEdit->cursorPosition(), expectedCursorPosition);
 }
 
 #if QT_CONFIG(shortcut)
