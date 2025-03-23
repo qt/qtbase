@@ -1844,8 +1844,11 @@ void QWidgetLineControl::processKeyEvent(QKeyEvent* event)
             switch (event->key()) {
             case Qt::Key_Backspace:
                 if (!isReadOnly()) {
-                    cursorWordBackward(true);
-                    del();
+                    if (!hasSelectedText())
+                        cursorWordBackward(true);
+
+                    if (hasSelectedText())
+                        del();
                 }
                 break;
 #if QT_CONFIG(completer)
