@@ -283,6 +283,32 @@ function(_qt_internal_collect_buildsystem_targets result dir)
     set(${result} ${${result}} ${real_targets} PARENT_SCOPE)
 endfunction()
 
+function(_qt_internal_setup_shorter_build_paths)
+    # When the option is not defined, the CMake strategy variables are left to the project.
+    if(NOT DEFINED QT_USE_SHORTER_BUILD_PATHS)
+        return()
+    endif()
+
+    if(CMAKE_VERSION VERSION_LESS "4.2")
+        if(QT_USE_SHORTER_BUILD_PATHS)
+            message(WARNING "QT_USE_SHORTER_BUILD_PATHS is set, but CMake version is less than "
+                "4.2. The option will be ignored."
+            )
+        endif()
+        return()
+    endif()
+
+    # When the option is defined, it takes precedence over the CMake strategy variables, so that
+    # turning it OFF also reverts to the FULL strategy.
+    if(QT_USE_SHORTER_BUILD_PATHS)
+        set(strategy SHORT)
+    else()
+        set(strategy FULL)
+    endif()
+    set(CMAKE_INTERMEDIATE_DIR_STRATEGY "${strategy}" CACHE STRING "" FORCE)
+    set(CMAKE_AUTOGEN_INTERMEDIATE_DIR_STRATEGY "${strategy}" CACHE STRING "" FORCE)
+endfunction()
+
 # Add a custom target ${target} that is *not* added to the default build target in a safe way.
 # Dependencies must then be added with _qt_internal_add_phony_target_dependencies.
 #

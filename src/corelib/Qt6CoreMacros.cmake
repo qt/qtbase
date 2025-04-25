@@ -1372,33 +1372,340 @@ function(_qt_internal_ensure_internal_custom_target target)
     _qt_internal_assign_to_internal_targets_folder(${target})
 endfunction()
 
+# The CMake functions below reimplement a subset of upstream CMake C++ methods methods that
+# participate in path computation for object file paths and other intermediate build files.
+# Depending on the value of CMAKE_INTERMEDIATE_DIR_STRATEGY, different paths are returned.
+# We need to consider these values for two things:
+# - finding where the cmake-placed AUTOGEN files are, so that we can parse them
+# - where to put the Qt build system intermediate files (like metatypes files), so they are
+#   placed in the same location, mostly for easier reasoning when troubleshooting
+
+# Helper for computing a relative path to the top binary dir, when computing the short hash of a
+# target's binary directory.
+# Same as CMake's cmOutputConverter::MaybeRelativeToTopBinDir.
+function(_qt_internal_get_maybe_relative_to_top_bin_dir out_path_var in_path)
+    _qt_internal_is_path_eq_or_sub_dir(in_binary_dir "${in_path}" "${CMAKE_BINARY_DIR}")
+
+    # When the top source dir is inside the top binary dir, the mentioned function also treats
+    # paths inside the source dir as outside the binary dir, and they are hashed as absolute paths.
+    # E.g. when configuring with 'cd build_root && cmake -S project_src -B .':
+    #   build_root/            <- top binary dir
+    #     project_src/         <- top source dir
+    #       CMakeLists.txt     <- add_subdirectory(sub)
+    #                             add_subdirectory(gen ${CMAKE_SOURCE_DIR}/gen_bin)
+    #       sub/
+    #       gen/
+    #       gen_bin/           <- binary dir of 'gen', hashed as an absolute path
+    #     sub/                 <- binary dir of 'sub', hashed as the relative path 'sub'
+    if(in_binary_dir AND NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
+        _qt_internal_is_path_eq_or_sub_dir(source_in_binary_dir
+            "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
+        if(source_in_binary_dir)
+            _qt_internal_is_path_eq_or_sub_dir(in_source_dir "${in_path}" "${CMAKE_SOURCE_DIR}")
+            if(in_source_dir)
+                set(in_binary_dir FALSE)
+            endif()
+        endif()
+    endif()
+
+    if(in_binary_dir)
+        file(RELATIVE_PATH rel_path "${CMAKE_BINARY_DIR}" "${in_path}")
+        if(rel_path STREQUAL "")
+            # file(RELATIVE_PATH) returns an empty string for the top binary dir, whereas the
+            # mentioned function returns "."
+            set(rel_path ".")
+        endif()
+    else()
+        # The function returns an absolute path for paths outside the top binary dir.
+        set(rel_path "${in_path}")
+    endif()
+
+    set(${out_path_var} "${rel_path}" PARENT_SCOPE)
+endfunction()
+
+# Sets out_var to TRUE if path is equal to dir or inside of it.
+# Same as PathEqOrSubDir in CMake's cmOutputConverter.cxx.
+function(_qt_internal_is_path_eq_or_sub_dir out_var path dir)
+    file(RELATIVE_PATH rel_path "${dir}" "${path}")
+    if(rel_path STREQUAL ".." OR rel_path MATCHES "^\\.\\./" OR IS_ABSOLUTE "${rel_path}")
+        set(value FALSE)
+    else()
+        set(value TRUE)
+    endif()
+    set(${out_var} "${value}" PARENT_SCOPE)
+endfunction()
+
+# Returns TRUE if the short intermediate dirs strategy should be used.
+# Same as CMake's cmGlobalGenerator::UseShortObjectNames.
+# Values depends on various factors.
+# Without passing the AUTOGEN option, the CMAKE_INTERMEDIATE_DIR_STRATEGY value is checked,
+# which corresponds to  CMake's ObjectFiles IntermediateDirKind.
+# With AUTOGEN, the CMAKE_AUTOGEN_INTERMEDIATE_DIR_STRATEGY value is checked, which corresponds
+# to CMake's QtAutogenMetadata IntermediateDirKind.
+# Strategies unknown to Qt are treated as FULL, with a warning, unless
+# QT_NO_UNSUPPORTED_INTERMEDIATE_DIR_STRATEGY_WARNING is set.
+# With CMake versions older than 4.2, always returns FALSE, and warns once if a strategy is SHORT.
+function(_qt_internal_use_short_intermediate_dirs out_var)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "AUTOGEN" "" "")
+
+    if(arg_AUTOGEN)
+        set(strategy_var "CMAKE_AUTOGEN_INTERMEDIATE_DIR_STRATEGY")
+    else()
+        set(strategy_var "CMAKE_INTERMEDIATE_DIR_STRATEGY")
+    endif()
+    set(strategy "${${strategy_var}}")
+
+    # Older CMake versions ignore the strategy variables, so Qt must not compute short paths.
+    if(CMAKE_VERSION VERSION_LESS "4.2")
+        # Reading the variable suppresses CMake's own unused variable warning, so warn instead.
+        if(strategy STREQUAL "SHORT" AND NOT QT_NO_UNSUPPORTED_INTERMEDIATE_DIR_STRATEGY_WARNING)
+            set(warned_property "_qt_internal_warned_old_cmake_${strategy_var}")
+            get_property(warned GLOBAL PROPERTY "${warned_property}")
+            if(NOT warned)
+                message(WARNING
+                    "${strategy_var} is set to SHORT, but CMake ${CMAKE_VERSION} does not "
+                    "support it. CMake 4.2 or later is needed. FULL paths will be used.\n"
+                    "You can disable this warning by setting "
+                    "QT_NO_UNSUPPORTED_INTERMEDIATE_DIR_STRATEGY_WARNING to ON.")
+                set_property(GLOBAL PROPERTY "${warned_property}" TRUE)
+            endif()
+        endif()
+        set(${out_var} FALSE PARENT_SCOPE)
+        return()
+    endif()
+
+    if(strategy AND NOT strategy MATCHES "^(FULL|SHORT)$"
+            AND NOT QT_NO_UNSUPPORTED_INTERMEDIATE_DIR_STRATEGY_WARNING)
+        # Called multiple times per target, so only warn once per value.
+        set(warned_property "_qt_internal_warned_unsupported_${strategy_var}_${strategy}")
+        get_property(warned GLOBAL PROPERTY "${warned_property}")
+        if(NOT warned)
+            message(WARNING
+                "The current ${strategy_var} value is unsupported by Qt: ${strategy}. "
+                "Falling back to the FULL strategy for Qt-computed paths, which might not "
+                "match the paths CMake uses. Please file a bug report.\n"
+                "You can disable this warning by setting "
+                "QT_NO_UNSUPPORTED_INTERMEDIATE_DIR_STRATEGY_WARNING to ON.")
+            set_property(GLOBAL PROPERTY "${warned_property}" TRUE)
+        endif()
+    endif()
+
+    # Same generators like Xcode ignore the SHORT strategy.
+    if(strategy STREQUAL "SHORT" AND CMAKE_GENERATOR MATCHES "Ninja|Makefiles|Visual Studio")
+        set(value TRUE)
+    else()
+        set(value FALSE)
+    endif()
+
+    set(${out_var} "${value}" PARENT_SCOPE)
+endfunction()
+
+# Same as CMake's cmGlobalGenerator::GetShortBinaryOutputDir.
+function(_qt_internal_get_short_binary_output_dir out_var)
+    set(${out_var} ".o" PARENT_SCOPE)
+endfunction()
+
+# Same as CMake's GetObjectOutputRoot.
+# The current binary dir is the binary dir of the target's directory, not CMAKE_CURRENT_BINARY_DIR,
+# so that the result doesn't depend on which directory the function is called from.
+# Ninja
+#  FULL  - current binary dir + /CMakeFiles
+#  SHORT - root    binary dir + /.o
+# Makefiles
+#  FULL  - current binary dir + /CMakeFiles
+#  SHORT - current binary dir + /.o
+# VS
+#  FULL  - current binary dir + ''
+#  SHORT - current binary dir + /.o
+# Xcode only supports FULL in upstream CMake. It doesn't support SHORT.
+# AUTOGEN has the same meaning as for _qt_internal_use_short_intermediate_dirs.
+function(_qt_internal_get_object_output_root out_var target)
+    cmake_parse_arguments(PARSE_ARGV 2 arg "AUTOGEN" "" "")
+    set(kind_args "")
+    if(arg_AUTOGEN)
+        list(APPEND kind_args AUTOGEN)
+    endif()
+
+    get_target_property(target_binary_dir "${target}" BINARY_DIR)
+
+    _qt_internal_use_short_intermediate_dirs(use_short ${kind_args})
+    if(use_short)
+        _qt_internal_get_short_binary_output_dir(obj_dir)
+        if(CMAKE_GENERATOR MATCHES "Ninja")
+            set(value "${CMAKE_BINARY_DIR}/${obj_dir}")
+        else()
+            set(value "${target_binary_dir}/${obj_dir}")
+        endif()
+    elseif(CMAKE_GENERATOR MATCHES "Visual Studio")
+        set(value "${target_binary_dir}")
+    else()
+        set(value "${target_binary_dir}/CMakeFiles")
+    endif()
+
+    set(${out_var} "${value}" PARENT_SCOPE)
+endfunction()
+
+# Same as CMake's GetTargetDirectory.
+#
+# ComputeLongTargetDirectory = <target>.dir
+#
+# ComputeShortTargetDirectory = cmGlobalGenerator::ComputeTargetShortName =
+#   <4 char hash of the target name> + <4 char hash of the target binary dir>
+#
+# GetTargetDirectory = ComputeLongTargetDirectory or ComputeShortTargetDirectory
+#  FULL  - <target>.dir
+#  SHORT - <8 char hash>
+# AUTOGEN has the same meaning as for _qt_internal_use_short_intermediate_dirs.
+function(_qt_internal_compute_target_dir out_var target)
+    cmake_parse_arguments(PARSE_ARGV 2 arg "AUTOGEN" "" "")
+    set(kind_args "")
+    if(arg_AUTOGEN)
+        list(APPEND kind_args AUTOGEN)
+    endif()
+
+    _qt_internal_use_short_intermediate_dirs(use_short ${kind_args})
+    if(use_short)
+        get_target_property(target_binary_dir "${target}" BINARY_DIR)
+
+        # Get 4 char hash of the target name.
+        string(SHA3_512 target_hash "${target}")
+        string(SUBSTRING "${target_hash}" 0 4 short_target_hash)
+
+        # Get 4 char hash of the build dir relative to the root build directory.
+        _qt_internal_get_maybe_relative_to_top_bin_dir(path_relative "${target_binary_dir}")
+        string(SHA3_512 path_hash "${path_relative}")
+        string(SUBSTRING "${path_hash}" 0 4 short_path_hash)
+
+        # Concatenate the hashes.
+        set(value "${short_target_hash}${short_path_hash}")
+    else()
+        set(value "${target}.dir")
+    endif()
+
+    set(${out_var} "${value}" PARENT_SCOPE)
+endfunction()
+
+# Same as CMake's GetSupportDirectory.
+#
+# GetSupportDirectory = GetObjectOutputRoot + GetTargetDirectory
+# AUTOGEN has the same meaning as for _qt_internal_use_short_intermediate_dirs.
+function(_qt_internal_get_target_support_dir out_var target)
+    cmake_parse_arguments(PARSE_ARGV 2 arg "AUTOGEN" "" "")
+    set(kind_args "")
+    if(arg_AUTOGEN)
+        list(APPEND kind_args AUTOGEN)
+    endif()
+
+    _qt_internal_get_object_output_root(root_dir "${target}" ${kind_args})
+    _qt_internal_compute_target_dir(target_dir "${target}" ${kind_args})
+    set(${out_var} "${root_dir}/${target_dir}" PARENT_SCOPE)
+endfunction()
+
+# Same as CMake's GetCMFSupportDirectory.
+#
+# Note, this is currently unused, but it was used in a previous iteration of the upstream AUTOGEN
+# shortening feature.
+# It then got replaced with a direct usage of _qt_internal_get_target_support_dir.
+# Keeping it here for now in case things change.
+#
+# AlwaysUsesCMFPaths
+# Ninja - true
+# Makefiles - true
+# VS - false
+#
+# GetCMFSupportDirectory
+# Ninja - GetSupportDirectory
+# Makefiles - GetSupportDirectory
+# VS - GetCurrentBinaryDirectory + "/CMakeFiles/" + GetTargetDirectory
+# AUTOGEN has the same meaning as for _qt_internal_use_short_intermediate_dirs.
+function(_qt_internal_get_target_cmf_support_dir out_var target)
+    cmake_parse_arguments(PARSE_ARGV 2 arg "AUTOGEN" "" "")
+    set(kind_args "")
+    if(arg_AUTOGEN)
+        list(APPEND kind_args AUTOGEN)
+    endif()
+
+    if(CMAKE_GENERATOR MATCHES "Visual Studio")
+        _qt_internal_compute_target_dir(target_dir "${target}" ${kind_args})
+        get_target_property(target_binary_dir "${target}" BINARY_DIR)
+        set(value "${target_binary_dir}/CMakeFiles/${target_dir}")
+    else()
+        _qt_internal_get_target_support_dir(value "${target}" ${kind_args})
+    endif()
+
+    set(${out_var} "${value}" PARENT_SCOPE)
+endfunction()
+
 # Returns the metatypes build dir where the Qt build system places module metatypes json files and
 # other supporting metatypes files like ${target}_json_file_list.txt.
-# The path is usually the target's BINARY_DIR + "/meta_types"
+# The path depends on the value of CMAKE_INTERMEDIATE_DIR_STRATEGY.
+# If it is FULL, then it's the target's BINARY_DIR + "/meta_types"
+# If it is SHORT, then it's the target's support dir + "/meta_types"
+# We don't necessarily need to match CMake's own intermediate dir strategy here, but it makes sense
+# to keep the metatypes files close to the other intermediate build files.
 function(_qt_internal_get_metatypes_build_dir out_var target)
-    get_target_property(target_binary_dir "${target}" BINARY_DIR)
-    set(out_dir "${target_binary_dir}/meta_types")
+    _qt_internal_use_short_intermediate_dirs(use_short)
+    if(use_short)
+        _qt_internal_get_target_support_dir(out_dir "${target}")
+    else()
+        # We don't support any other intermediate dir strategies at the moment, so assume the
+        # FULL one in the else case.
+        # Keep the old path for compatibility, rather than relying on
+        # _qt_internal_get_target_support_dir which would move it usually into a CMakeFiles subdir.
+        get_target_property(target_binary_dir "${target}" BINARY_DIR)
+        set(out_dir "${target_binary_dir}")
+    endif()
+
+    set(out_dir "${out_dir}/meta_types")
+
     set(${out_var} "${out_dir}" PARENT_SCOPE)
 endfunction()
 
 # The AUTOGEN build dir is the location where all the generated .cpp files are placed, as well
 # as the moc_predefs.h, timestamp file and deps files.
-# E.g. ${CMAKE_CURRENT_BINARY_DIR}/${target}_autogen/moc_predefs.h
+# The path depends on the value of CMAKE_AUTOGEN_INTERMEDIATE_DIR_STRATEGY, not
+# CMAKE_INTERMEDIATE_DIR_STRATEGY.
+# If AUTOGEN_BUILD_DIR is given, we use that directly.
+# If not, and the strategy is FULL, then ${CMAKE_CURRENT_BINARY_DIR}/${target}_autogen/moc_predefs.h
+# If not, and the strategy is SHORT, then ${target_support_dir}/autogen/moc_predefs.h
 function(_qt_internal_get_target_autogen_build_dir target out_var)
     get_property(target_autogen_build_dir TARGET ${target} PROPERTY AUTOGEN_BUILD_DIR)
     if(target_autogen_build_dir)
         set(${out_var} "${target_autogen_build_dir}" PARENT_SCOPE)
     else()
         get_property(target_binary_dir TARGET ${target} PROPERTY BINARY_DIR)
-        set(${out_var} "${target_binary_dir}/${target}_autogen" PARENT_SCOPE)
+
+        _qt_internal_use_short_intermediate_dirs(use_short AUTOGEN)
+        if(use_short)
+            _qt_internal_get_target_support_dir(support_dir "${target}" AUTOGEN)
+            set(autogen_build_dir "${support_dir}/autogen")
+        else()
+            set(autogen_build_dir "${target_binary_dir}/${target}_autogen")
+        endif()
+
+        set(${out_var} "${autogen_build_dir}" PARENT_SCOPE)
     endif()
 endfunction()
 
 # The AUTOGEN info dir is the location where AutogenInfo.json and ParseCache.txt files are placed.
-# E.g. ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${target}_autogen.dir/ParseCache.txt
+# The path depends on the value of CMAKE_AUTOGEN_INTERMEDIATE_DIR_STRATEGY, not
+# CMAKE_INTERMEDIATE_DIR_STRATEGY.
+# If the strategy is FULL, then
+#   ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${target}_autogen.dir/ParseCache.txt
+# If the strategy is SHORT, then
+#   ${support_dir}/autogen_info/ParseCache.txt
 function(_qt_internal_get_target_autogen_info_dir target out_var)
-    get_target_property(target_binary_dir ${target} BINARY_DIR)
-    set(autogen_info_dir "${target_binary_dir}/CMakeFiles/${target}_autogen.dir")
+    _qt_internal_use_short_intermediate_dirs(use_short AUTOGEN)
+    if(use_short)
+        _qt_internal_get_target_support_dir(support_dir "${target}" AUTOGEN)
+
+        # New dir name for short path strategy in CMake 4.2+. This is hardcoded upstream.
+        set(autogen_info_dir "${support_dir}/autogen_info")
+    else()
+        get_target_property(target_binary_dir ${target} BINARY_DIR)
+        set(autogen_info_dir "${target_binary_dir}/CMakeFiles/${target}_autogen.dir")
+    endif()
+
     set(${out_var} "${autogen_info_dir}" PARENT_SCOPE)
 endfunction()
 
@@ -1590,6 +1897,8 @@ function(qt6_extract_metatypes target)
     endif()
 
     _qt_internal_get_metatypes_build_dir(metatypes_dir "${target}")
+    # Make sure to create the directory before generating anything in there.
+    file(MAKE_DIRECTORY "${metatypes_dir}")
 
     set(type_list_file "${metatypes_dir}/${target}_json_file_list.txt")
     set(type_list_file_manual "${metatypes_dir}/${target}_json_file_list_manual.txt")
@@ -1758,7 +2067,6 @@ function(qt6_extract_metatypes target)
     # file is then replaced with the contents of the generated file during
     # build.
     if(NOT EXISTS "${metatypes_file}")
-        file(MAKE_DIRECTORY "${metatypes_dir}")
         file(TOUCH ${metatypes_file})
     endif()
 
@@ -3989,6 +4297,8 @@ macro(qt6_standard_project_setup)
             set(QT_I18N_SOURCE_LANGUAGE ${__qt_sps_arg_I18N_SOURCE_LANGUAGE})
         endif()
     endif()
+
+    _qt_internal_setup_shorter_build_paths()
 endmacro()
 
 if(NOT QT_NO_CREATE_VERSIONLESS_FUNCTIONS)
