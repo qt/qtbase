@@ -116,6 +116,10 @@ function(qt_internal_set_cmake_build_type)
     endif()
 endfunction()
 
+function(qt_internal_setup_shorter_build_paths)
+    _qt_internal_setup_shorter_build_paths()
+endfunction()
+
 # Set the build type for standalone tests and examples early enough.
 #
 # Specifically in qt_internal_project_setup() directly after find_package(Qt6BuildInternals) at

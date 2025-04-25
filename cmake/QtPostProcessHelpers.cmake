@@ -635,6 +635,12 @@ set(__qt_internal_initial_qt_cmake_build_type \"${CMAKE_BUILD_TYPE}\")
             string(APPEND QT_EXTRA_BUILD_INTERNALS_VARS "${ninja_multi_config_specific}")
         endif()
 
+        if(DEFINED QT_USE_SHORTER_BUILD_PATHS)
+            string(APPEND QT_EXTRA_BUILD_INTERNALS_VARS
+                "set(QT_USE_SHORTER_BUILD_PATHS \"${QT_USE_SHORTER_BUILD_PATHS}\" "
+                "CACHE BOOL \"\")\n")
+        endif()
+
         if(DEFINED BUILD_WITH_PCH)
             string(APPEND QT_EXTRA_BUILD_INTERNALS_VARS
                 "set(BUILD_WITH_PCH \"${BUILD_WITH_PCH}\" CACHE STRING \"\")\n")
