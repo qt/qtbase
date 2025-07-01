@@ -494,10 +494,10 @@ static void qt_palette_from_color(QPalette &pal, const QColor &button)
 
     \value Dark  Darker than \c Button.
 
-    \value Mid  Between \c Button and \c Dark.
+    \value Mid  Between \c Dark and \c Shadow.
 
-    \value Shadow  A very dark color. By default, the shadow color is
-                   Qt::black.
+    \value Shadow  A very dark color. It is darker than
+                   \c Dark.
 
 
     Selected (marked) items have two roles:
