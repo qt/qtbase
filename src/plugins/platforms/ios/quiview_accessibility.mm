@@ -93,4 +93,17 @@
     return self.qwindow && self.qwindow == QGuiApplication::modalWindow();
 }
 
+- (BOOL)accessibilityPerformEscape {
+    QWindow *win = QGuiApplication::focusWindow();
+    if (win) {
+        QWindowSystemInterface::handleKeyEvent(win, QEvent::KeyPress, Qt::Key_Escape,
+                                               Qt::NoModifier);
+        QWindowSystemInterface::handleKeyEvent(win, QEvent::KeyRelease, Qt::Key_Escape,
+                                               Qt::NoModifier);
+        return YES;
+    }
+
+    return NO;
+}
+
 @end
