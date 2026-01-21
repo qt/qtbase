@@ -1275,52 +1275,52 @@ void tst_QtConcurrentRun::withPromise()
 
 void tst_QtConcurrentRun::withPromiseInThreadPool()
 {
-    QScopedPointer<QThreadPool> pool(new QThreadPool);
+    QThreadPool pool;
     // free function pointer
-    QCOMPARE(run(pool.data(), &report3).results(),
+    QCOMPARE(run(&pool, &report3).results(),
              QList<int>({0, 2, 1}));
-    QCOMPARE(run(pool.data(), report3).results(),
-             QList<int>({0, 2, 1}));
-
-    QCOMPARE(run(pool.data(), &staticReport3).results(),
-             QList<int>({0, 2, 1}));
-    QCOMPARE(run(pool.data(), staticReport3).results(),
+    QCOMPARE(run(&pool, report3).results(),
              QList<int>({0, 2, 1}));
 
-    QCOMPARE(run(pool.data(), &reportN, 2).results(),
+    QCOMPARE(run(&pool, &staticReport3).results(),
+             QList<int>({0, 2, 1}));
+    QCOMPARE(run(&pool, staticReport3).results(),
+             QList<int>({0, 2, 1}));
+
+    QCOMPARE(run(&pool, &reportN, 2).results(),
              QList<double>({0, 0}));
-    QCOMPARE(run(pool.data(), reportN, 2).results(),
+    QCOMPARE(run(&pool, reportN, 2).results(),
              QList<double>({0, 0}));
 
-    QCOMPARE(run(pool.data(), &staticReportN, 2).results(),
+    QCOMPARE(run(&pool, &staticReportN, 2).results(),
              QList<double>({0, 0}));
-    QCOMPARE(run(pool.data(), staticReportN, 2).results(),
+    QCOMPARE(run(&pool, staticReportN, 2).results(),
              QList<double>({0, 0}));
 
     QString s = QLatin1String("string");
     const QString &crs = QLatin1String("cr string");
     const QString cs = QLatin1String("c string");
 
-    QCOMPARE(run(pool.data(), reportString1, s).results(),
+    QCOMPARE(run(&pool, reportString1, s).results(),
              QList<QString>({s}));
-    QCOMPARE(run(pool.data(), reportString1, crs).results(),
+    QCOMPARE(run(&pool, reportString1, crs).results(),
              QList<QString>({crs}));
-    QCOMPARE(run(pool.data(), reportString1, cs).results(),
+    QCOMPARE(run(&pool, reportString1, cs).results(),
              QList<QString>({cs}));
-    QCOMPARE(run(pool.data(), reportString1, QString(QLatin1String("rvalue"))).results(),
+    QCOMPARE(run(&pool, reportString1, QString(QLatin1String("rvalue"))).results(),
              QList<QString>({QString(QLatin1String("rvalue"))}));
 
-    QCOMPARE(run(pool.data(), reportString2, s).results(),
+    QCOMPARE(run(&pool, reportString2, s).results(),
              QList<QString>({s}));
-    QCOMPARE(run(pool.data(), reportString2, crs).results(),
+    QCOMPARE(run(&pool, reportString2, crs).results(),
              QList<QString>({crs}));
-    QCOMPARE(run(pool.data(), reportString2, cs).results(),
+    QCOMPARE(run(&pool, reportString2, cs).results(),
              QList<QString>({cs}));
-    QCOMPARE(run(pool.data(), reportString2, QString(QLatin1String("rvalue"))).results(),
+    QCOMPARE(run(&pool, reportString2, QString(QLatin1String("rvalue"))).results(),
              QList<QString>({QString(QLatin1String("rvalue"))}));
 
     // lambda
-    QCOMPARE(run(pool.data(), [](QPromise<double> &promise, int n) {
+    QCOMPARE(run(&pool, [](QPromise<double> &promise, int n) {
                  for (int i = 0; i < n; ++i)
                      promise.addResult(0);
              }, 3).results(),
@@ -1331,44 +1331,44 @@ void tst_QtConcurrentRun::withPromiseInThreadPool()
         for (int i = 0; i < n; ++i)
             promise.addResult(0);
     };
-    QCOMPARE(run(pool.data(), fun, 2).results(),
+    QCOMPARE(run(&pool, fun, 2).results(),
              QList<double>({0, 0}));
 
     // operator()
-    QCOMPARE(run(pool.data(), Callable(), 3).results(),
+    QCOMPARE(run(&pool, Callable(), 3).results(),
              QList<double>({0, 0, 0}));
     const Callable c{};
-    QCOMPARE(run(pool.data(), c, 2).results(),
+    QCOMPARE(run(&pool, c, 2).results(),
              QList<double>({0, 0}));
 
     // static member functions
-    QCOMPARE(run(pool.data(), &MyObject::staticMember0).results(),
+    QCOMPARE(run(&pool, &MyObject::staticMember0).results(),
              QList<double>({0, 2, 1}));
-    QCOMPARE(run(pool.data(), &MyObject::staticMember1, 2).results(),
+    QCOMPARE(run(&pool, &MyObject::staticMember1, 2).results(),
              QList<double>({0, 0}));
 
     // member functions
     const MyObject obj{};
-    QCOMPARE(run(pool.data(), &MyObject::member0, &obj).results(),
+    QCOMPARE(run(&pool, &MyObject::member0, &obj).results(),
              QList<double>({0, 2, 1}));
-    QCOMPARE(run(pool.data(), &MyObject::member1, &obj, 4).results(),
+    QCOMPARE(run(&pool, &MyObject::member1, &obj, 4).results(),
              QList<double>({0, 0, 0, 0}));
-    QCOMPARE(run(pool.data(), &MyObject::memberString1, &obj, s).results(),
+    QCOMPARE(run(&pool, &MyObject::memberString1, &obj, s).results(),
              QList<QString>({s}));
-    QCOMPARE(run(pool.data(), &MyObject::memberString1, &obj, crs).results(),
+    QCOMPARE(run(&pool, &MyObject::memberString1, &obj, crs).results(),
              QList<QString>({crs}));
-    QCOMPARE(run(pool.data(), &MyObject::memberString1, &obj, cs).results(),
+    QCOMPARE(run(&pool, &MyObject::memberString1, &obj, cs).results(),
              QList<QString>({cs}));
-    QCOMPARE(run(pool.data(), &MyObject::memberString1, &obj,
+    QCOMPARE(run(&pool, &MyObject::memberString1, &obj,
                  QString(QLatin1String("rvalue"))).results(),
              QList<QString>({QString(QLatin1String("rvalue"))}));
-    QCOMPARE(run(pool.data(), &MyObject::memberString2, &obj, s).results(),
+    QCOMPARE(run(&pool, &MyObject::memberString2, &obj, s).results(),
              QList<QString>({s}));
-    QCOMPARE(run(pool.data(), &MyObject::memberString2, &obj, crs).results(),
+    QCOMPARE(run(&pool, &MyObject::memberString2, &obj, crs).results(),
              QList<QString>({crs}));
-    QCOMPARE(run(pool.data(), &MyObject::memberString2, &obj, cs).results(),
+    QCOMPARE(run(&pool, &MyObject::memberString2, &obj, cs).results(),
              QList<QString>({cs}));
-    QCOMPARE(run(pool.data(), &MyObject::memberString2, &obj,
+    QCOMPARE(run(&pool, &MyObject::memberString2, &obj,
                  QString(QLatin1String("rvalue"))).results(),
              QList<QString>({QString(QLatin1String("rvalue"))}));
 }
