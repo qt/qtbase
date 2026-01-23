@@ -8199,13 +8199,13 @@ void tst_QObject::disconnectDisconnects()
     auto s2 = QSharedPointer<SenderObject>::create();
     QPointer<QObject> s2_tracker = s2.data();
     int count = 0;
-    connect(&s1, &SenderObject::signal1, [&count] { count++; }); // α
+    connect(&s1, &SenderObject::signal1, &s1, [&count] { count++; }); // α
     connect(&s1, &SenderObject::signal1, receiver.data(), [s2] { QFAIL("!!"); }); // β
     connect(s2.data(), &SenderObject::signal1, receiver.data(), [] { QFAIL("!!"); });
     connect(&s1, &SenderObject::signal2, receiver.data(), [] { QFAIL("!!"); });
     connect(s2.data(), &SenderObject::signal2, receiver.data(), [] { QFAIL("!!"); });
-    connect(&s1, &SenderObject::signal1, [&count] { count++; }); // γ
-    connect(&s1, &SenderObject::signal2, [&count] { count++; }); // δ
+    connect(&s1, &SenderObject::signal1, &s1, [&count] { count++; }); // γ
+    connect(&s1, &SenderObject::signal2, &s1, [&count] { count++; }); // δ
     s2.clear();
 
     QVERIFY(s2_tracker);
