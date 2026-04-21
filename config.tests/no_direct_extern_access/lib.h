@@ -13,5 +13,6 @@ struct LIB_API S
 {
     virtual ~S();
     virtual void *f();
+    static void *static_f();
     static void *ptr;
 };
