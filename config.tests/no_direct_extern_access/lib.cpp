@@ -9,3 +9,4 @@
 void *S::ptr = nullptr;
 S::~S() { }
 void *S::f() { return ptr; }
+void *S::static_f() { return ptr; }
