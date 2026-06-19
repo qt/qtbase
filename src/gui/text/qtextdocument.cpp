@@ -1034,6 +1034,10 @@ QString QTextDocument::defaultStyleSheet() const
     \a cursor.  If the document is used with the QTextEdit class and you need a signal when the
     cursor is moved with the arrow keys you can use the \l{QTextEdit::}{cursorPositionChanged()}
     signal in QTextEdit.
+
+    \note The signal is emitted after the document layout has been updated for
+    the change, so the cursor geometry (for example
+    \l{QTextLine::cursorToX()}) reflects the final text metrics.
 */
 
 /*!
