@@ -343,6 +343,7 @@ private:
 
 public:
     bool inContentsChange;
+    bool suppressCursorPositionChanged = false;
     bool layoutEnabled = true;
     QTextOption defaultTextOption;
     Qt::CursorMoveStyle defaultCursorMoveStyle;
