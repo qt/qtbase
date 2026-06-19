@@ -89,6 +89,7 @@ private slots:
     void cursorPositionChangedOnClear();
     void detachCursorInContentsChangeOnClear();
     void createCursorInDestroyedOnClear();
+    void cursorPositionChangedAfterContentsChange();
 
     void textFrameIterator();
 
@@ -2394,6 +2395,81 @@ void tst_QTextDocument::createCursorInDestroyedOnClear()
     QVERIFY(!created.isNull());
     QCOMPARE(created.position(), 0);
     QCOMPARE(created.anchor(), 0);
+}
+
+// cursorPositionChanged must arrive only after every contentsChange handler has
+// run, so that the layout it reports is final.
+void tst_QTextDocument::cursorPositionChangedAfterContentsChange()
+{
+    QTextDocument document;
+    // Use a fixed small base font size so the enlarged format applied below is
+    // guaranteed to change the metrics regardless of the platform's default
+    // font.
+    QFont baseFont = document.defaultFont();
+    baseFont.setPointSize(8);
+    document.setDefaultFont(baseFont);
+    document.documentLayout(); // ensure layout exists
+    QTextCursor cursor(&document);
+
+    bool guard = false;
+
+    // The guard is needed because the nested insertText() emits contentsChange.
+    // The local QTextCursor c is destroyed at the end of the lambda, so it is
+    // deregistered from the document before the cursorPositionChanged loop in
+    // the outer finishEdit() runs; only the persistent cursor is reported.
+    QObject::connect(&document, &QTextDocument::contentsChange, [&](int, int, int) {
+        if (guard)
+            return;
+        guard = true;
+        QTextCursor c(&document);
+        c.joinPreviousEditBlock();
+        c.movePosition(QTextCursor::End);
+        c.insertText(QStringLiteral("!"));
+        c.endEditBlock();
+        guard = false;
+    });
+
+    // Simulate QSyntaxHighlighter: alter font metrics
+    QObject::connect(&document, &QTextDocument::contentsChange, [&](int, int, int) {
+        QTextBlock block = document.firstBlock();
+        if (!block.isValid() || block.text().indexOf(u"Hello") < 0)
+            return;
+        QTextLayout *layout = block.layout();
+        QTextCharFormat fmt;
+        fmt.setFontPointSize(24);
+        layout->setFormats({ { 0, 5, fmt } });
+        document.markContentsDirty(block.position(), block.length());
+    });
+
+    bool contentsChangedSeen = false;
+    QObject::connect(&document, &QTextDocument::contentsChanged,
+                     [&] { contentsChangedSeen = true; });
+
+    qreal cursorXAtSignal = -1;
+    int cursorPosChangedCount = 0;
+    bool contentsChangedSeenFirst = false;
+    QObject::connect(&document, &QTextDocument::cursorPositionChanged, [&](const QTextCursor &c) {
+        ++cursorPosChangedCount;
+        contentsChangedSeenFirst = contentsChangedSeen;
+        QTextBlock block = c.block();
+        QTextLayout *layout = block.layout();
+        if (layout->lineCount() > 0)
+            cursorXAtSignal = layout->lineAt(0).cursorToX(c.positionInBlock());
+    });
+
+    cursor.insertText(QStringLiteral("Hello World"));
+
+    // The X recorded at emission time must match the final layout.
+    QVERIFY(cursorXAtSignal >= 0);
+    QTextBlock block = document.firstBlock();
+    QTextLine line = block.layout()->lineAt(0);
+    qreal expectedX = line.cursorToX(cursor.positionInBlock());
+    QCOMPARE(cursorXAtSignal, expectedX);
+    QCOMPARE(cursorPosChangedCount, 1);
+
+    // The nested finishEdit() still emits contentsChanged(), so it arrives
+    // before cursorPositionChanged() in this scenario.
+    QVERIFY(contentsChangedSeenFirst);
 }
 
 void tst_QTextDocument::textFrameIterator()

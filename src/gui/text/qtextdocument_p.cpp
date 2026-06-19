@@ -1195,6 +1195,11 @@ void QTextDocumentPrivate::finishEdit()
     if (lout && docChangeFrom >= 0) {
         if (!inContentsChange) {
             QScopedValueRollback<bool> bg(inContentsChange, true);
+            // A slot connected to contentsChange may edit the document and
+            // re-enter finishEdit(). That nested call must not emit
+            // cursorPositionChanged: the remaining slots have not run yet, so
+            // the layout is not final.
+            QScopedValueRollback<bool> nested(suppressCursorPositionChanged, true);
             emit q->contentsChange(docChangeFrom, docChangeOldLength, docChangeLength);
         }
         lout->documentChanged(docChangeFrom, docChangeOldLength, docChangeLength);
@@ -1213,15 +1218,17 @@ void QTextDocumentPrivate::finishEdit()
         }
     }
 
-    QList<QTextCursor> changedCursors;
-    for (QTextCursorPrivate *curs : std::as_const(cursors)) {
-        if (curs->changed) {
-            curs->changed = false;
-            changedCursors.append(QTextCursor(curs));
+    if (!suppressCursorPositionChanged) {
+        QVarLengthArray<QTextCursor, 4> changedCursors;
+        for (QTextCursorPrivate *curs : std::as_const(cursors)) {
+            if (curs->changed) {
+                curs->changed = false;
+                changedCursors.append(QTextCursor(curs));
+            }
         }
+        for (const QTextCursor &cursor : std::as_const(changedCursors))
+            emit q->cursorPositionChanged(cursor);
     }
-    for (const QTextCursor &cursor : std::as_const(changedCursors))
-        emit q->cursorPositionChanged(cursor);
 
     contentsChanged();
 
