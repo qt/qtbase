@@ -305,8 +305,10 @@ void QPlainTestLogger::printMessage(MessageSource source, const char *type, cons
     QTEST_ASSERT(type);
     QTEST_ASSERT(msg);
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer messagePrefix;
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer messageLocation;
 #ifdef Q_OS_WIN
     constexpr const char *INCIDENT_LOCATION_STR = "\n%s(%d) : failure location";
@@ -328,6 +330,7 @@ void QPlainTestLogger::printMessage(MessageSource source, const char *type, cons
     }
 
     const char *msgFiller = msg[0] ? " " : "";
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer testIdentifier;
     QTestPrivate::generateTestIdentifier(&testIdentifier);
     QTest::qt_asprintf(&messagePrefix, "%s: %s%s%s%s\n",

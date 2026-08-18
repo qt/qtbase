@@ -96,9 +96,11 @@ QXmlTestLogger::~QXmlTestLogger() = default;
 void QXmlTestLogger::startLogging()
 {
     QAbstractTestLogger::startLogging();
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer buf;
 
     if (xmlmode == QXmlTestLogger::Complete) {
+        Q_DECL_UNINITIALIZED
         QTestCharBuffer quotedTc;
         QTest::qt_asprintf(&buf, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         outputString(buf.constData());
@@ -112,6 +114,7 @@ void QXmlTestLogger::startLogging()
         }
     }
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer quotedBuild;
     if (!QLibraryInfo::build() || xmlQuote(&quotedBuild, QLibraryInfo::build())) {
         QTest::qt_asprintf(&buf,
@@ -126,6 +129,7 @@ void QXmlTestLogger::startLogging()
 
 void QXmlTestLogger::stopLogging()
 {
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer buf;
 
     QTest::qt_asprintf(&buf, "  <Duration msecs=\"%s\"/>\n",
@@ -139,8 +143,10 @@ void QXmlTestLogger::stopLogging()
 
 void QXmlTestLogger::enterTestFunction(const char *function)
 {
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer quotedFunction;
     if (xmlQuote(&quotedFunction, function)) {
+        Q_DECL_UNINITIALIZED
         QTestCharBuffer buf;
         QTest::qt_asprintf(&buf, "  <TestFunction name=\"%s\">\n", quotedFunction.constData());
         outputString(buf.constData());
@@ -153,6 +159,7 @@ void QXmlTestLogger::enterTestFunction(const char *function)
 
 void QXmlTestLogger::leaveTestFunction()
 {
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer buf;
     QTest::qt_asprintf(&buf,
                 "    <Duration msecs=\"%s\"/>\n"
@@ -221,15 +228,20 @@ static const char *messageFormatString(bool noDescription, bool noTag)
 void QXmlTestLogger::addIncident(IncidentTypes type, const char *description,
                                 const char *file, int line)
 {
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer buf;
     const char *tag = QTestResult::currentDataTag();
     const char *gtag = QTestResult::currentGlobalDataTag();
     const char *filler = (tag && gtag) ? ":" : "";
     const bool notag = QTest::isEmpty(tag) && QTest::isEmpty(gtag);
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer quotedFile;
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer cdataGtag;
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer cdataTag;
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer cdataDescription;
 
     if (xmlQuote(&quotedFile, file)
@@ -252,11 +264,14 @@ void QXmlTestLogger::addIncident(IncidentTypes type, const char *description,
 
 void QXmlTestLogger::addBenchmarkResult(const QBenchmarkResult &result)
 {
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer quotedMetric;
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer quotedTag;
 
     if (xmlQuote(&quotedMetric, benchmarkMetricName(result.measurement.metric))
         && xmlQuote(&quotedTag, result.context.tag.toUtf8().constData())) {
+        Q_DECL_UNINITIALIZED
         QTestCharBuffer buf;
         QTest::qt_asprintf(&buf,
                            QTest::benchmarkResultFormatString(),
@@ -272,10 +287,15 @@ void QXmlTestLogger::addBenchmarkResult(const QBenchmarkResult &result)
 void QXmlTestLogger::addMessage(MessageTypes type, const QString &message,
                                 const char *file, int line)
 {
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer buf;
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer quotedFile;
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer cdataGtag;
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer cdataTag;
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer cdataDescription;
 
     const char *filler;

@@ -88,6 +88,7 @@ void QTeamCityLogger::startLogging()
 
     tcEscapedString(&flowID, QTestResult::currentTestObjectName());
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer buf;
     QTest::qt_asprintf(&buf, "##teamcity[testSuiteStarted name='%s' flowId='%s']\n",
                        flowID.constData(), flowID.constData());
@@ -96,6 +97,7 @@ void QTeamCityLogger::startLogging()
 
 void QTeamCityLogger::stopLogging()
 {
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer buf;
     QTest::qt_asprintf(&buf, "##teamcity[testSuiteFinished name='%s' flowId='%s']\n",
                        flowID.constData(), flowID.constData());
@@ -121,7 +123,9 @@ void QTeamCityLogger::addIncident(IncidentTypes type, const char *description,
     if ((type == Pass || type == XFail || type == BlacklistedPass || type == BlacklistedXFail) && QTestLog::verboseLevel() < 0)
         return;
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer buf;
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer tmpFuncName;
     escapedTestFuncName(&tmpFuncName);
 
@@ -139,11 +143,13 @@ void QTeamCityLogger::addIncident(IncidentTypes type, const char *description,
         return;
     }
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer detailedText;
     tcEscapedString(&detailedText, description);
 
     // Test failed
     if (type == Fail || type == XPass) {
+        Q_DECL_UNINITIALIZED
         QTestCharBuffer messageText;
         if (file)
             QTest::qt_asprintf(&messageText, "Failure! |[Loc: %s(%d)|]", file, line);
@@ -157,6 +163,7 @@ void QTeamCityLogger::addIncident(IncidentTypes type, const char *description,
         outputString(buf.constData());
     } else if (type == Skip) {
         if (file) {
+            Q_DECL_UNINITIALIZED
             QTestCharBuffer detail;
             QTest::qt_asprintf(&detail, " |[Loc: %s(%d)|]", file, line);
             QTestPrivate::appendCharBuffer(&detailedText, detail);
@@ -195,6 +202,7 @@ void QTeamCityLogger::addMessage(MessageTypes type, const QString &message,
     if (type != QFatal && QTestLog::verboseLevel() < 0)
         return;
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer escapedMessage;
     tcEscapedString(&escapedMessage, qUtf8Printable(message));
     addPendingMessage(QTest::tcMessageType2String(type), escapedMessage.constData(), file, line);
@@ -267,6 +275,7 @@ void QTeamCityLogger::addPendingMessage(const char *type, const char *msg,
 {
     const char *pad = pendingMessages.isEmpty() ? "" : "|n";
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer newMessage;
     if (file)
         QTest::qt_asprintf(&newMessage, "%s%s |[Loc: %s(%d)|]: %s", pad, type, file, line, msg);

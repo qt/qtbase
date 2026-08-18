@@ -84,6 +84,7 @@ bool QTestJUnitStreamer::formatAttributes(const QTestElement* element,
         return QXmlTestLogger::xmlCdata(formatted, attribute->value());
     }
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer quotedValue;
     if (QXmlTestLogger::xmlQuote(&quotedValue, attribute->value())) {
         return QTest::qt_asprintf(formatted, " %s=\"%s\"",
@@ -115,6 +116,7 @@ void QTestJUnitStreamer::output(QTestElement *element) const
     if (!element->parentElement())
         outputString("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n");
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer buf;
 
     formatStart(element, &buf);
@@ -140,6 +142,7 @@ void QTestJUnitStreamer::outputElements(const std::vector<QTestElement*> &elemen
 
 void QTestJUnitStreamer::outputElementAttributes(const QTestElement* element, const std::vector<QTestElementAttribute*> &attributes) const
 {
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer buf;
 
     for (auto *attribute : attributes) {

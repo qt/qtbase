@@ -151,6 +151,7 @@ void QJUnitTestLogger::enterTestCase(const char *name)
 
 void QJUnitTestLogger::enterTestData(QTestData *)
 {
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer testIdentifier;
     QTestPrivate::generateTestIdentifier(&testIdentifier,
         QTestPrivate::TestFunction | QTestPrivate::TestDataTag);
