@@ -103,6 +103,7 @@ void QTapTestLogger::startLogging()
 {
     QAbstractTestLogger::startLogging();
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer preamble;
     QTest::qt_asprintf(&preamble, "TAP version 13\n"
         // By convention, test suite names are output as diagnostics lines
@@ -116,6 +117,7 @@ void QTapTestLogger::stopLogging()
 {
     const int total = QTestLog::totalCount();
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer testPlanAndStats;
     QTest::qt_asprintf(&testPlanAndStats,
         "1..%d\n" // The plan (last non-diagnostic line)
@@ -149,9 +151,11 @@ using namespace QTestPrivate;
 
 void QTapTestLogger::outputTestLine(bool ok, int testNumber, const QTestCharBuffer &directive)
 {
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer testIdentifier;
     QTestPrivate::generateTestIdentifier(&testIdentifier, TestFunction | TestDataTag);
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer testLine;
     QTest::qt_asprintf(&testLine, "%s %d - %s%s\n", ok ? "ok" : "not ok",
                        testNumber, testIdentifier.data(), directive.constData());
@@ -202,6 +206,7 @@ void QTapTestLogger::flushComments()
 void QTapTestLogger::flushMessages()
 {
     /* A _data() function's messages show up here. */
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer dataLine;
     QTest::qt_asprintf(&dataLine, "ok %d - %s() # Data prepared\n",
                        QTestLog::totalCount(), QTestResult::currentTestFunction());
@@ -245,6 +250,7 @@ void QTapTestLogger::addIncident(IncidentTypes type, const char *description,
         return static_cast<const char *>(nullptr);
     }(m_firstExpectedFail.constData());
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer directive;
     if (incident) {
         QTest::qt_asprintf(&directive, "%s%s%s%s",
@@ -264,6 +270,7 @@ void QTapTestLogger::addIncident(IncidentTypes type, const char *description,
         // All failures need a diagnostics section to not confuse consumers.
         // We also need a diagnostics section when we have messages to report.
         if (isExpectedFail) {
+            Q_DECL_UNINITIALIZED
             QTestCharBuffer message;
             if (m_gatherMessages) {
                 QTest::qt_asprintf(&message, YAML_INDENT YAML_INDENT "- severity: xfail\n"
@@ -376,6 +383,7 @@ void QTapTestLogger::addIncident(IncidentTypes type, const char *description,
                         actual = match.captured(u"actual") % actualExpression;
                     }
 
+                    Q_DECL_UNINITIALIZED
                     QTestCharBuffer diagnosticsYamlish;
                     QTest::qt_asprintf(&diagnosticsYamlish,
                                        "%stype: %s\n"
@@ -396,6 +404,7 @@ void QTapTestLogger::addIncident(IncidentTypes type, const char *description,
                 } else
 #endif
                 if (description && !incident) {
+                    Q_DECL_UNINITIALIZED
                     QTestCharBuffer unparsableDescription;
                     QTest::qt_asprintf(&unparsableDescription, YAML_INDENT "# %s\n", description);
                     outputBuffer(unparsableDescription);
@@ -445,6 +454,7 @@ void QTapTestLogger::addMessage(MessageTypes type, const QString &message,
         return "unrecognised message";
     }();
 
+    Q_DECL_UNINITIALIZED
     QTestCharBuffer diagnostic;
     if (!m_gatherMessages) {
         QTest::qt_asprintf(&diagnostic, "%s%s: %s\n",
