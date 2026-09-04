@@ -325,7 +325,7 @@ function(_qt6_parse_qrc_file infile _out_depends _rc_depends)
         #  all files are absolute paths or relative to the location of the qrc file
         file(READ "${infile}" RC_FILE_CONTENTS)
         string(REGEX MATCHALL "<file[^<]+" RC_FILES "${RC_FILE_CONTENTS}")
-        foreach(RC_FILE ${RC_FILES})
+        foreach(RC_FILE IN LISTS RC_FILES)
             string(REGEX REPLACE "^<file[^>]*>" "" RC_FILE "${RC_FILE}")
             if(NOT IS_ABSOLUTE "${RC_FILE}")
                 set(RC_FILE "${rc_path}/${RC_FILE}")
@@ -470,7 +470,7 @@ function(qt6_add_resources outfiles )
             list(APPEND rcc_options "--no-zstd")
         endif()
 
-        foreach(it ${rcc_files})
+        foreach(it IN LISTS rcc_files)
             get_filename_component(outfilename ${it} NAME_WE)
             get_filename_component(infile ${it} ABSOLUTE)
             set(outfile ${CMAKE_CURRENT_BINARY_DIR}/qrc_${outfilename}.cpp)
@@ -1201,18 +1201,18 @@ function(qt6_import_plugins target)
     endif()
 
     # Handle INCLUDE
-    foreach(plugin ${arg_INCLUDE})
+    foreach(plugin IN LISTS arg_INCLUDE)
         _qt_import_plugin("${target}" "${plugin}")
     endforeach()
 
     # Handle EXCLUDE
-    foreach(plugin ${arg_EXCLUDE})
+    foreach(plugin IN LISTS arg_EXCLUDE)
         set_property(TARGET "${target}" APPEND PROPERTY QT_NO_PLUGINS "${plugin}")
     endforeach()
 
     # Handle INCLUDE_BY_TYPE
     set(_current_type "")
-    foreach(_arg ${arg_INCLUDE_BY_TYPE})
+    foreach(_arg IN LISTS arg_INCLUDE_BY_TYPE)
         string(REGEX REPLACE "[-/]" "_" _plugin_type "${_arg}")
         list(FIND QT_ALL_PLUGIN_TYPES_FOUND_VIA_FIND_PACKAGE "${_plugin_type}" _has_plugin_type)
 
@@ -1239,7 +1239,7 @@ function(qt6_import_plugins target)
     endforeach()
 
     # Handle EXCLUDE_BY_TYPE
-    foreach(_arg ${arg_EXCLUDE_BY_TYPE})
+    foreach(_arg IN LISTS arg_EXCLUDE_BY_TYPE)
         string(REGEX REPLACE "[-/]" "_" _plugin_type "${_arg}")
         set_property(TARGET "${target}" PROPERTY "QT_PLUGINS_${_plugin_type}" "-")
     endforeach()
@@ -1346,7 +1346,7 @@ function(qt6_set_finalizer_mode target)
         set(value "FALSE")
     endif()
 
-    foreach(mode ${arg_MODES})
+    foreach(mode IN LISTS arg_MODES)
         __qt_internal_enable_finalizer_mode("${target}" "${mode}" "${value}")
     endforeach()
 endfunction()
@@ -2055,7 +2055,7 @@ END
         if(QT_GENERATOR_IS_MULTI_CONFIG)
             set(cfgs ${CMAKE_CONFIGURATION_TYPES})
             set(outputs "")
-            foreach(cfg ${cfgs})
+            foreach(cfg IN LISTS cfgs)
                 string(REPLACE "$<CONFIG>" "${cfg}" expanded_rc_file_output "${rc_file_output}")
                 list(APPEND outputs "${expanded_rc_file_output}")
             endforeach()
