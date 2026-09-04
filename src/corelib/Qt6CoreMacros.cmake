@@ -56,19 +56,19 @@ macro(_qt_internal_get_moc_flags _moc_flags)
     foreach(_current ${_inc_DIRS})
         if("${_current}" MATCHES "\\.framework/?$")
             string(REGEX REPLACE "/[^/]+\\.framework" "" framework_path "${_current}")
-            set(${_moc_flags} ${${_moc_flags}} "-F${framework_path}")
+            list(APPEND ${_moc_flags} "-F${framework_path}")
         else()
-            set(${_moc_flags} ${${_moc_flags}} "-I${_current}")
+            list(APPEND ${_moc_flags} "-I${_current}")
         endif()
     endforeach()
 
     get_directory_property(_defines COMPILE_DEFINITIONS)
     foreach(_current ${_defines})
-        set(${_moc_flags} ${${_moc_flags}} "-D${_current}")
+        list(APPEND ${_moc_flags} "-D${_current}")
     endforeach()
 
     _qt_internal_get_moc_compiler_flavor_flags(flavor_flags)
-    set(${_moc_flags} ${${_moc_flags}} ${flavor_flags})
+    list(APPEND ${_moc_flags} ${flavor_flags})
 endmacro()
 
 # helper macro to set up a moc rule
@@ -319,6 +319,7 @@ endif()
 function(_qt6_parse_qrc_file infile _out_depends _rc_depends)
     get_filename_component(rc_path ${infile} PATH)
 
+    set(RC_DEPENDS "")
     if(EXISTS "${infile}")
         #  parse file for dependencies
         #  all files are absolute paths or relative to the location of the qrc file
@@ -329,7 +330,7 @@ function(_qt6_parse_qrc_file infile _out_depends _rc_depends)
             if(NOT IS_ABSOLUTE "${RC_FILE}")
                 set(RC_FILE "${rc_path}/${RC_FILE}")
             endif()
-            set(RC_DEPENDS ${RC_DEPENDS} "${RC_FILE}")
+            list(APPEND RC_DEPENDS "${RC_FILE}")
         endforeach()
         # Since this cmake macro is doing the dependency scanning for these files,
         # let's make a configured file and add it as a dependency so cmake is run
@@ -377,9 +378,9 @@ function(qt6_add_binary_resources target )
             SKIP_AUTORCC ON
             _qt_resource_file_handled ON
         )
-        set(infiles ${infiles} ${infile})
-        set(out_depends ${out_depends} ${_out_depends})
-        set(rc_depends ${rc_depends} ${_rc_depends})
+        list(APPEND infiles ${infile})
+        list(APPEND out_depends ${_out_depends})
+        list(APPEND rc_depends ${_rc_depends})
     endforeach()
 
     add_custom_command(OUTPUT ${rcc_destination}
