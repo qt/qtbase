@@ -1704,8 +1704,11 @@ static void qtWarnAboutInvalidRegularExpression(const QRegularExpression &re, co
     copying of data. This also helps reduce the inherent overhead of
     storing 16-bit characters instead of 8-bit characters.
 
-    In addition to QString, Qt also provides the QByteArray class to
-    store raw bytes and traditional 8-bit '\\0'-terminated strings.
+    In addition to QString, Qt also provides QByteArray to store
+    arbitrary byte data, including traditional 8-bit
+    '\\0'-terminated strings. QByteArray avoids assumptions about the
+    encoding or semantics of the bytes it stores, aside from a few
+    legacy cases where it uses ASCII.
     For most purposes, QString is the class you want to use. It is
     used throughout the Qt API, and the Unicode support ensures that
     your applications are easy to translate if you want to expand
@@ -1747,11 +1750,9 @@ static void qtWarnAboutInvalidRegularExpression(const QRegularExpression &re, co
     deep copy of the character data by using QStringView or
     QString::fromRawData() instead.
 
-    Another approach is to set the size of the string using resize()
-    and to initialize the data character per character. QString uses
-    0-based indexes, just like C++ arrays. To access the character at
-    a particular index position, you can use \l operator[](). On
-    non-\c{const} strings, \l operator[]() returns a reference to a
+    QString uses 0-based indexes, just like C++ arrays. To access the
+    character at a particular index position, you can use \l operator[]().
+    On non-\c{const} strings, \l operator[]() returns a reference to a
     character that can be used on the left side of an assignment. For
     example:
 
@@ -1911,8 +1912,8 @@ static void qtWarnAboutInvalidRegularExpression(const QRegularExpression &re, co
 
     \section1 Converting between encoded string data and QString
 
-    QString provides the following functions that return a
-    \c{const char *} version of the string as QByteArray: toUtf8(),
+    QString provides the following functions that convert the string to
+    8-bit encodings, using QByteArray for the return: toUtf8(),
     toLatin1(), and toLocal8Bit().
 
     \list
@@ -2026,8 +2027,9 @@ static void qtWarnAboutInvalidRegularExpression(const QRegularExpression &re, co
     \section1 More efficient string construction
 
     Many strings are known at compile time. The QString constructor from
-    C++ string literals will copy the contents of the string,
-    treating the contents as UTF-8. This requires memory allocation and
+    a C++ string literal interprets the literal as Unicode encoded in
+    UTF-8, and populates the new string with the UTF-16 representation
+    of the same characters. This requires memory allocation and
     re-encoding string data, operations that will happen at runtime.
     If the string data is known at compile time, you can use the QStringLiteral
     macro or similarly \c{operator""_s} to create QString's payload at compile
