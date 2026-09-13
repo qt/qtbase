@@ -238,7 +238,7 @@ void QWaylandInputMethodContext::commit()
     if (inputMethod != nullptr)
         inputMethod->commit();
 
-    m_display->forceRoundTrip();
+    m_display->roundTrip();
 }
 
 void QWaylandInputMethodContext::update(Qt::InputMethodQueries queries)
