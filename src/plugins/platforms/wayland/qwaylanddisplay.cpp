@@ -407,13 +407,22 @@ bool QWaylandDisplay::initialize()
     if (!isInitialized())
         return false;
 
-    forceRoundTrip();
+    if (!roundTrip()) {
+        // The round trip failed, which means the connection is already gone
+        // (e.g. the compositor died/restarted before we got a chance to
+        // rebind any globals such as wl_shm or wl_compositor). Bail out
+        // instead of emitting connected() and letting callers proceed to
+        // use globals that were never (re)bound, which otherwise crashes,
+        // e.g. in QWaylandShmBuffer's constructor. See QTBUG-150287.
+        qCWarning(lcQpaWayland) << "Failed initial round trip to Wayland compositor, aborting initialize()";
+        return false;
+    }
 
     emit connected();
 
     if (!mWaitingScreens.isEmpty()) {
         // Give wl_output.done and zxdg_output_v1.done events a chance to arrive
-        forceRoundTrip();
+        roundTrip();
     }
     if (mWaylandInputContextRequested)
         mTextInputManagerIndex = INT_MAX;
@@ -514,7 +523,7 @@ void QWaylandDisplay::reconnect()
                     for (auto &window : std::as_const(allPlatformWindows)) {
                         window->initializeWlSurface(false);
                     }
-                    forceRoundTrip(); // we need a roundtrip to receive the color space features the compositor supports
+                    roundTrip(); // we need a roundtrip to receive the color space features the compositor supports
                     for (auto &window : std::as_const(allPlatformWindows)) {
                         window->initializeColorSpace();
                     }
@@ -527,7 +536,14 @@ void QWaylandDisplay::reconnect()
         wl_event_queue_destroy(m_frameEventQueue);
     initEventThread();
 
-    initialize();
+    if (!initialize()) {
+        // Reconnecting didn't actually get us a working connection (e.g. no
+        // compositor came back up). There's no way to continue as a
+        // Wayland client at this point, so give up the same way we do a
+        // few lines above when wl_display_connect() itself fails.
+        qCWarning(lcQpaWayland) << "Failed to reconnect to Wayland compositor";
+        _exit(1);
+    }
 
     auto needsRecreate = [](QPlatformWindow *window) {
         auto waylandWindow = static_cast<QWaylandWindow *>(window);
@@ -558,7 +574,7 @@ void QWaylandDisplay::flushRequests()
 }
 
 // We have to wait until we have an eventDispatcher before creating the eventThread,
-// otherwise forceRoundTrip() may block inside _events_read() because eventThread is
+// otherwise roundTrip() may block inside _events_read() because eventThread is
 // polling.
 void QWaylandDisplay::initEventThread()
 {
@@ -803,7 +819,7 @@ void QWaylandDisplay::registry_global(uint32_t id, const QString &interface, uin
             mGlobals.hardwareIntegration.reset(new QWaylandHardwareIntegration(registry, id));
             // make a roundtrip here since we need to receive the events sent by
             // qt_hardware_integration before creating windows
-            forceRoundTrip();
+            roundTrip();
         }
     } else if (interface == QLatin1String(QWaylandXdgOutputManagerV1::interface()->name)) {
         mGlobals.xdgOutputManager.reset(new QWaylandXdgOutputManagerV1(this, id, version));
@@ -966,9 +982,9 @@ void QWaylandDisplay::removeListener(RegistryListener listener, void *data)
     mRegistryListeners.erase(iter, mRegistryListeners.end());
 }
 
-void QWaylandDisplay::forceRoundTrip()
+bool QWaylandDisplay::roundTrip()
 {
-     wl_display_roundtrip(mDisplay);
+     return wl_display_roundtrip(mDisplay) >= 0;
 }
 
 bool QWaylandDisplay::supportsWindowDecoration() const

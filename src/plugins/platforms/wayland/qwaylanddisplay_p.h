@@ -269,7 +269,9 @@ public:
         return mGlobals.shm.get();
     }
 
-    void forceRoundTrip();
+    // Returns false if the round trip failed, e.g. because the connection to
+    // the compositor was lost or never came up (see wl_display_roundtrip()).
+    bool roundTrip();
 
     bool supportsWindowDecoration() const;
 

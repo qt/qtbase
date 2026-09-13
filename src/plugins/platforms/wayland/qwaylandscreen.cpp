@@ -40,7 +40,7 @@ QWaylandScreen::QWaylandScreen(QWaylandDisplay *waylandDisplay, int version, uin
     if (version < WL_OUTPUT_DONE_SINCE_VERSION) {
         qCWarning(lcQpaWayland) << "wl_output done event not supported by compositor,"
                                 << "QScreen may not work correctly";
-        mWaylandDisplay->forceRoundTrip(); // Give the compositor a chance to send geometry etc.
+        mWaylandDisplay->roundTrip(); // Give the compositor a chance to send geometry etc.
         mProcessedEvents |= OutputDoneEvent; // Fake the done event
         maybeInitialize();
     }

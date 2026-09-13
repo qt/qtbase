@@ -55,7 +55,7 @@ void QWaylandSessionManager::startSession()
     }
     mSession.reset(new QWaylandSession(this));
     mSession->init(mDisplay->xdgSessionManager()->get_session(restoreReason, sessionId()));
-    mDisplay->forceRoundTrip();
+    mDisplay->roundTrip();
 }
 
 QWaylandSession::QWaylandSession(QWaylandSessionManager *sessionManager)
