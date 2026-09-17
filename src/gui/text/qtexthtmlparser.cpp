@@ -1005,6 +1005,16 @@ void QTextHtmlParserNode::initializeProperties(const QTextHtmlParserNode *parent
         charFormat.clearProperty(QTextFormat::BackgroundBrush);
     }
 
+    // Blocks inside a <blockquote> are quoted too, and a nested <blockquote>
+    // needs its parent's level to add to. Otherwise clear it, because newNode()
+    // may reuse a node that was inside a quote.
+    if (parent->blockFormat.hasProperty(QTextFormat::BlockQuoteLevel)) {
+        blockFormat.setProperty(QTextFormat::BlockQuoteLevel,
+                                parent->blockFormat.intProperty(QTextFormat::BlockQuoteLevel));
+    } else {
+        blockFormat.clearProperty(QTextFormat::BlockQuoteLevel);
+    }
+
     listStyle = parent->listStyle;
     // makes no sense to inherit that property, a named anchor is a single point
     // in the document, which is set by the DocumentFragment
@@ -1096,7 +1106,10 @@ void QTextHtmlParserNode::initializeProperties(const QTextHtmlParserNode *parent
             margin[QTextHtmlParser::MarginBottom] = 12;
             margin[QTextHtmlParser::MarginLeft] = 40;
             margin[QTextHtmlParser::MarginRight] = 40;
-            blockFormat.setProperty(QTextFormat::BlockQuoteLevel, 1);
+            // Nested <blockquote>s quote more deeply, like nested "> " in Markdown.
+            // The level is inherited from the parent below, so add one for this one.
+            blockFormat.setProperty(QTextFormat::BlockQuoteLevel,
+                                    parent->blockFormat.intProperty(QTextFormat::BlockQuoteLevel) + 1);
             break;
         case Html_dl:
             margin[QTextHtmlParser::MarginTop] = 8;

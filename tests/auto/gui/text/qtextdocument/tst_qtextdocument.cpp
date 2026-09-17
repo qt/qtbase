@@ -72,6 +72,8 @@ private slots:
     void toHtmlAnchorTitle();
 
     void setFragmentMarkersInHtmlExport();
+    void blockQuoteLevelFromHtml_data();
+    void blockQuoteLevelFromHtml();
     void setMediaRule();
 
     void toHtmlBodyBgColor();
@@ -1878,6 +1880,41 @@ void tst_QTextDocument::toHtml_data()
             << QString("EMPTYBLOCK") +
                QString("<ol start=\"4\" style=\"margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;\">\n<li style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\">Blah</li>\n<li style=\" margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;\">Bleh</li></ol>");
     }
+}
+
+void tst_QTextDocument::blockQuoteLevelFromHtml_data()
+{
+    QTest::addColumn<QString>("html");
+    QTest::addColumn<QList<int>>("expectedLevels");
+
+    QTest::newRow("no quote") << "<p>a</p>" << QList<int>{ 0 };
+    QTest::newRow("one level") << "<blockquote><p>a</p></blockquote>" << QList<int>{ 1 };
+    QTest::newRow("two levels")
+            << "<blockquote><p>a</p><blockquote><p>b</p></blockquote></blockquote>"
+            << QList<int>{ 1, 2 };
+    QTest::newRow("three levels")
+            << "<blockquote><blockquote><blockquote><p>c</p></blockquote></blockquote></blockquote>"
+            << QList<int>{ 3 };
+    QTest::newRow("back out again")
+            << "<blockquote><p>a</p><blockquote><p>b</p></blockquote><p>c</p></blockquote>"
+            << QList<int>{ 1, 2, 1 };
+    QTest::newRow("sibling after quote")
+            << "<blockquote><p>a</p></blockquote><p>b</p>"
+            << QList<int>{ 1, 0 };
+}
+
+void tst_QTextDocument::blockQuoteLevelFromHtml() // QTBUG-150390
+{
+    QFETCH(QString, html);
+    QFETCH(QList<int>, expectedLevels);
+
+    QTextDocument doc;
+    doc.setHtml(html);
+
+    QList<int> levels;
+    for (QTextBlock b = doc.begin(); b.isValid(); b = b.next())
+        levels << b.blockFormat().intProperty(QTextFormat::BlockQuoteLevel);
+    QCOMPARE(levels, expectedLevels);
 }
 
 void tst_QTextDocument::toHtml()
