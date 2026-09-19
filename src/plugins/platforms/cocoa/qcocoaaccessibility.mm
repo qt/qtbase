@@ -32,6 +32,11 @@ void QCocoaAccessibility::notifyAccessibilityUpdate(QAccessibleEvent *event)
 {
     if (!isActive() || !event->accessibleInterface() || !event->accessibleInterface()->isValid())
         return;
+
+    // The cache invalidates the native element after this event.
+    if (event->type() == QAccessible::ObjectDestroyed)
+        return;
+
     QMacAccessibilityElement *element = [QMacAccessibilityElement elementWithId: event->uniqueId()];
     if (!element) {
         qWarning("QCocoaAccessibility::notifyAccessibilityUpdate: invalid element");
