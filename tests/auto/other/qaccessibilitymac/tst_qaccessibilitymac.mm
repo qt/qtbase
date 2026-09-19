@@ -454,6 +454,7 @@ private Q_SLOTS:
     void tableViewStaleCellParent();
     void tableViewRepeatedModelChanges();
     void treeViewTest();
+    void treeViewCellOutsideView();
     void tabBarTest();
     void windowTest();
 
@@ -1207,6 +1208,48 @@ void tst_QAccessibilityMac::treeViewTest()
 
     [appObject release];
     [window release];
+}
+
+void tst_QAccessibilityMac::treeViewCellOutsideView()
+{
+    QStandardItemModel model;
+    model.setColumnCount(2);
+    QStandardItem *root = new QStandardItem("/");
+    model.appendRow(root);
+    for (int i = 0; i < 3; ++i)
+        root->appendRow({new QStandardItem(QStringLiteral("child %1").arg(i)),
+                         new QStandardItem(QString::number(i))});
+
+    QSortFilterProxyModel proxy;
+    proxy.setSourceModel(&model);
+
+    QTreeView *view = new QTreeView(m_window);
+    view->setModel(&proxy);
+    m_window->addWidget(view);
+    QVERIFY(QTest::qWaitForWindowExposed(m_window));
+    QCoreApplication::processEvents();
+
+    view->expandAll();
+    QCoreApplication::processEvents();
+
+    QAccessibleInterface *viewInterface = QAccessible::queryAccessibleInterface(view);
+    QVERIFY(viewInterface);
+    QAccessibleTableInterface *table = viewInterface->tableInterface();
+    QVERIFY(table);
+    QAccessibleInterface *cell = table->cellAt(1, 0);
+    QVERIFY(cell);
+    QVERIFY(cell->isValid());
+    QCOMPARE(cell->text(QAccessible::Name), QStringLiteral("child 0"));
+
+    view->collapse(proxy.index(0, 0));
+    QCoreApplication::processEvents();
+
+    // ObjectDestroyed must tolerate a cached cell with no visible row.
+    const QAccessible::Id cellId = QAccessible::uniqueId(cell);
+    QAccessible::setActive(true);
+    QAccessible::deleteAccessibleInterface(cellId);
+    QAccessible::setActive(false);
+    QCoreApplication::processEvents();
 }
 
 void tst_QAccessibilityMac::tabBarTest()

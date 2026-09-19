@@ -133,7 +133,8 @@ static void convertLineOffset(QAccessibleTextInterface *text, int *line, int *of
                     QAccessibleInterface *table = cell->table();
                     Q_ASSERT(table);
                     QAccessibleTableInterface *tableInterface = table->tableInterface();
-                    if (tableInterface) {
+                    // Collapsed cells and pending relayouts can report a position of -1.
+                    if (tableInterface && (m_rowIndex >= 0) && (m_columnIndex >= 0)) {
                         auto *tableElement = [QMacAccessibilityElement elementWithInterface:table];
                         Q_ASSERT(tableElement);
                         if (!tableElement->rows
