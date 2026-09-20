@@ -59,9 +59,6 @@ static AAssetManager *m_assetManager = nullptr;
 static jobject m_assets = nullptr;
 static jobject m_resourcesObj = nullptr;
 
-static jclass m_qtActivityClass = nullptr;
-static jclass m_qtServiceClass = nullptr;
-
 static int m_pendingApplicationState = -1;
 static QBasicMutex m_platformMutex;
 
@@ -98,6 +95,8 @@ Q_CONSTINIT static QBasicAtomicInt startQtAndroidPluginCalled = Q_BASIC_ATOMIC_I
 Q_DECLARE_JNI_CLASS(QtAccessibilityInterface, "org/qtproject/qt/android/QtAccessibilityInterface");
 #endif
 
+Q_DECLARE_JNI_CLASS(QtActivityBase, "org/qtproject/qt/android/QtActivityBase");
+Q_DECLARE_JNI_CLASS(QtServiceBase, "org/qtproject/qt/android/QtServiceBase");
 Q_DECLARE_JNI_CLASS(QtThread, "org/qtproject/qt/android/QtThread");
 
 namespace QtAndroid
@@ -172,13 +171,13 @@ namespace QtAndroid
         // the Activity/Service is created by Qt. Returns false if instead Qt is
         // embedded into a native Android app, where the Activity/Service is created
         // by the user, outside of Qt, and Qt content is added as a view.
-        JNIEnv *env = QJniEnvironment::getJniEnv();
-        auto activity = QtAndroidPrivate::activity();
+        const auto activity = QtAndroidPrivate::activity();
         if (activity.isValid())
-            return env->IsInstanceOf(activity.object(), m_qtActivityClass);
-        auto service = QtAndroidPrivate::service();
+            return activity.isInstanceOf<QtJniTypes::QtActivityBase>();
+        const auto service = QtAndroidPrivate::service();
         if (service.isValid())
-            return env->IsInstanceOf(QtAndroidPrivate::service().object(), m_qtServiceClass);
+            return service.isInstanceOf<QtJniTypes::QtServiceBase>();
+
         // return true as default as Qt application is our default use case.
         // famous last words: we should not end up here
         return true;
@@ -560,14 +559,6 @@ static void clearJavaReferences(JNIEnv *env)
         env->DeleteGlobalRef(m_assets);
         m_assets = nullptr;
     }
-    if (m_qtActivityClass) {
-        env->DeleteGlobalRef(m_qtActivityClass);
-        m_qtActivityClass = nullptr;
-    }
-    if (m_qtServiceClass) {
-        env->DeleteGlobalRef(m_qtServiceClass);
-        m_qtServiceClass = nullptr;
-    }
 }
 
 static void waitForServiceSetup(JNIEnv *env, jclass /*clazz*/)
@@ -915,11 +906,6 @@ static bool initJavaReferences(QJniEnvironment &env)
     GET_AND_CHECK_METHOD(m_bitmapDrawableConstructorMethodID,
                          m_bitmapDrawableClass,
                          "<init>", "(Landroid/content/res/Resources;Landroid/graphics/Bitmap;)V");
-
-    FIND_AND_CHECK_CLASS("org/qtproject/qt/android/QtActivityBase");
-    m_qtActivityClass = static_cast<jclass>(env->NewGlobalRef(clazz));
-    FIND_AND_CHECK_CLASS("org/qtproject/qt/android/QtServiceBase");
-    m_qtServiceClass = static_cast<jclass>(env->NewGlobalRef(clazz));
 
     // The current thread will be the Qt thread, name it accordingly
     QThread::currentThread()->setObjectName("QtMainLoopThread");
