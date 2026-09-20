@@ -19,8 +19,8 @@ using namespace Qt::StringLiterals;
 
 namespace QtAndroidFileDialogHelper {
 
-#define RESULT_OK -1
-#define REQUEST_CODE 1305 // Arbitrary
+static constexpr jint ResultOk = -1;
+static constexpr jint RequestCode = 1305; // Arbitrary
 
 const char JniIntentClass[] = "android/content/Intent";
 
@@ -32,10 +32,10 @@ QAndroidPlatformFileDialogHelper::QAndroidPlatformFileDialogHelper()
 
 bool QAndroidPlatformFileDialogHelper::handleActivityResult(jint requestCode, jint resultCode, jobject data)
 {
-    if (requestCode != REQUEST_CODE)
+    if (requestCode != RequestCode)
         return false;
 
-    if (resultCode != RESULT_OK) {
+    if (resultCode != ResultOk) {
         Q_EMIT reject();
         return true;
     }
@@ -246,7 +246,7 @@ bool QAndroidPlatformFileDialogHelper::show(Qt::WindowFlags windowFlags, Qt::Win
 
     QtAndroidPrivate::registerActivityResultListener(this);
     m_activity.callMethod<void>("startActivityForResult", "(Landroid/content/Intent;I)V",
-                              m_intent.object(), REQUEST_CODE);
+                              m_intent.object(), RequestCode);
     return true;
 }
 
