@@ -33,6 +33,7 @@ static constexpr const char testClassName[] = "org/qtproject/qt/android/testdata
 Q_DECLARE_JNI_CLASS(QtJniObjectTestClass, testClassName)
 Q_DECLARE_JNI_CLASS(NoSuchClass, "no/such/Class")
 Q_DECLARE_JNI_CLASS(AtomicReference, "java/util/concurrent/atomic/AtomicReference")
+Q_DECLARE_JNI_CLASS(CharSequence, "java/lang/CharSequence")
 
 using TestClass = QtJniTypes::QtJniObjectTestClass;
 
@@ -138,6 +139,7 @@ private slots:
     void defaultTemplateApiCheck();
     void isClassAvailable();
     void wrapQJniObject();
+    void isInstanceOf();
     void fromLocalRef();
     void largeObjectArray();
     void arrayLifetime();
@@ -2039,6 +2041,37 @@ void tst_QJniObject::wrapQJniObject()
     QCOMPARE(reference.callMethod<jobject>("get").toString(), text);
 
     QVERIFY(!QJniEnvironment().checkAndClearExceptions());
+}
+
+void tst_QJniObject::isInstanceOf()
+{
+    const QJniObject string = QJniObject::fromString(u"Hello!"_s);
+    QVERIFY(string.isValid());
+
+    QVERIFY(string.isInstanceOf("java/lang/String"));
+    QVERIFY(string.isInstanceOf<QtJniTypes::String>());
+
+    QVERIFY(string.isInstanceOf<jobject>());
+    QVERIFY(string.isInstanceOf<QtJniTypes::CharSequence>());
+
+    QVERIFY(!string.isInstanceOf("java/lang/Integer"));
+    QVERIFY(!string.isInstanceOf<QtJniTypes::QtJniObjectTestClass>());
+
+    // A class that cannot be found is false, with no exception left pending.
+    QVERIFY(!string.isInstanceOf<QtJniTypes::NoSuchClass>());
+    QVERIFY(!QJniEnvironment().checkAndClearExceptions());
+
+    QJniEnvironment env;
+    QVERIFY(string.isInstanceOf(env.findClass<QtJniTypes::CharSequence>()));
+    QVERIFY(!string.isInstanceOf(static_cast<jclass>(nullptr)));
+
+    const QJniObject invalid;
+    QVERIFY(!invalid.isValid());
+    QVERIFY(!invalid.isInstanceOf<jobject>());
+
+    const auto test = TestClass::construct();
+    QVERIFY(test.isInstanceOf<jobject>());
+    QVERIFY(!test.isInstanceOf<QtJniTypes::String>());
 }
 
 void tst_QJniObject::fromLocalRef()

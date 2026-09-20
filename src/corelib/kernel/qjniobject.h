@@ -230,6 +230,18 @@ public:
     jclass objectClass() const;
     QByteArray className() const;
 
+    bool isInstanceOf(jclass clazz) const;
+    bool isInstanceOf(const char *className) const;
+    template <typename Class
+#ifndef Q_QDOC
+        , std::enable_if_t<QtJniTypes::isObjectType<Class>(), bool> = true
+#endif
+    >
+    bool isInstanceOf() const
+    {
+        return isInstanceOf(QtJniTypes::Traits<Class>::className().data());
+    }
+
     template <typename ReturnType = void, typename ...Args
 #ifndef Q_QDOC
         , QtJniTypes::IfValidFieldType<ReturnType> = true
@@ -836,6 +848,15 @@ struct JObjectBase
     jclass objectClass() const { return m_object.objectClass(); }
     QString toString() const { return m_object.toString(); }
 
+    bool isInstanceOf(jclass clazz) const { return m_object.isInstanceOf(clazz); }
+    bool isInstanceOf(const char *className) const { return m_object.isInstanceOf(className); }
+    template <typename Class
+#ifndef Q_QDOC
+        , std::enable_if_t<QtJniTypes::isObjectType<Class>(), bool> = true
+#endif
+    >
+    bool isInstanceOf() const { return m_object.template isInstanceOf<Class>(); }
+
     template <typename T = jobject>
     T object() const {
         return m_object.object<T>();
@@ -922,6 +943,9 @@ public:
     bool isValid() const;
     jclass objectClass() const;
     QString toString() const;
+    bool isInstanceOf(jclass clazz) const;
+    bool isInstanceOf(const char *className) const;
+    template <typename Class> bool isInstanceOf() const;
     template <typename T = jobject> object() const;
 #endif
 

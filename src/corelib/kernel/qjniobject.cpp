@@ -1026,6 +1026,71 @@ jclass QJniObject::objectClass() const
 }
 
 /*!
+    \since 6.13
+
+    Returns true if the object held by this QJniObject is an instance of \a clazz,
+    or of a class that extends or implements it; otherwise returns false.
+
+    Returns false if this QJniObject is not \l{isValid()}{valid}, or if \a clazz
+    is \nullptr.
+
+    \sa {QJniObject::}{isInstanceOf(const char *className)}
+*/
+bool QJniObject::isInstanceOf(jclass clazz) const
+{
+    if (!clazz || !isValid())
+        return false;
+    return jniEnv()->IsInstanceOf(d->m_jobject, clazz);
+}
+
+/*!
+    \since 6.13
+    \overload
+
+    Returns true if the object held by this QJniObject is an instance of the class
+    \a className, or of a class that extends or implements it; otherwise returns
+    false.
+
+    \a className must be a fully-qualified class name using slashes as separators,
+    for example \c {"java/lang/CharSequence"}. Returns false if the class cannot be
+    found.
+
+    \code
+    QJniObject activity = QtAndroidPrivate::activity();
+    if (activity.isInstanceOf("org/qtproject/qt/android/QtActivityBase"))
+        qDebug("Qt owns this activity");
+    \endcode
+
+    If the class is declared with Q_DECLARE_JNI_CLASS, prefer the template
+    overload, which resolves the name at compile time.
+
+    \code
+    if (activity.isInstanceOf<QtJniTypes::QtActivityBase>())
+        qDebug("Qt owns this activity");
+    \endcode
+*/
+bool QJniObject::isInstanceOf(const char *className) const
+{
+    if (!isValid())
+        return false;
+    JNIEnv *env = jniEnv();
+    // findClass() caches, so repeated queries do not pay for the lookup.
+    jclass clazz = QtAndroidPrivate::findClass(className, env);
+    return clazz && env->IsInstanceOf(d->m_jobject, clazz);
+}
+
+/*!
+    \fn template <typename Class> bool QJniObject::isInstanceOf() const
+    \since 6.13
+
+    Returns true if the object held by this QJniObject is an instance of \c Class,
+    or of a class that extends or implements it; otherwise returns false.
+
+    \c Class needs to be declared with Q_DECLARE_JNI_CLASS, so that the class name
+    is known at compile time.
+*/
+
+/*!
     \fn QByteArray QJniObject::className() const
 
     Returns the name of the class object held by the QJniObject as a \c QByteArray.
