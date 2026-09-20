@@ -23,6 +23,7 @@ public:
 private slots:
     void initTestCase();
     void nativeMethod();
+    void nativeReturnType();
     void construct();
     void stringTypeCantBeArgument();
 };
@@ -180,6 +181,72 @@ static_assert(QtJniTypes::nativeMethodSignature(forwardDeclaredNativeFunction) =
 
 static_assert(QtJniTypes::nativeMethodSignature(tst_QJniTypes::nativeClassMethod) == "(I)V");
 void tst_QJniTypes::nativeClassMethod(JNIEnv *, jclass, int) {}
+
+// A native may return a Qt type, and the trampoline converts it like an
+// argument, so the signature names the Java class.
+static QtJniTypes::JavaType nativeReturningDeclaredType(JNIEnv *, jobject, jint)
+{
+    return {};
+}
+Q_DECLARE_JNI_NATIVE_METHOD(nativeReturningDeclaredType)
+
+static QString nativeReturningString(JNIEnv *, jobject, jint)
+{
+    return u"Returned"_s;
+}
+Q_DECLARE_JNI_NATIVE_METHOD(nativeReturningString)
+
+static QJniArray<jint> nativeReturningArray(JNIEnv *, jobject)
+{
+    return {1, 2, 3};
+}
+Q_DECLARE_JNI_NATIVE_METHOD(nativeReturningArray)
+
+static jobject nativeReturningJObject(JNIEnv *, jobject, jint)
+{
+    return nullptr;
+}
+Q_DECLARE_JNI_NATIVE_METHOD(nativeReturningJObject)
+
+void tst_QJniTypes::nativeReturnType()
+{
+    using namespace QtJniMethods;
+
+    // Names the Java class rather than collapsing to java/lang/Object.
+    const auto declared = Q_JNI_NATIVE_METHOD(nativeReturningDeclaredType);
+    QCOMPARE(declared.name, "nativeReturningDeclaredType");
+    QCOMPARE(declared.signature, "(I)Lorg/qtproject/qt/JavaType;");
+
+    QCOMPARE(Q_JNI_NATIVE_METHOD(nativeReturningString).signature, "(I)Ljava/lang/String;");
+    QCOMPARE(Q_JNI_NATIVE_METHOD(nativeReturningArray).signature, "()[I");
+
+    // A function that already returns a JNI type is untouched.
+    QCOMPARE(Q_JNI_NATIVE_METHOD(nativeReturningJObject).signature, "(I)Ljava/lang/Object;");
+
+    // The trampoline has to hand the JVM a reference the JVM owns, and one that
+    // outlives the Qt value it was converted from.
+    JNIEnv *env = QJniEnvironment::getJniEnv();
+    const jstring string = nativeReturningString_Helper::call<QString, jobject, jint>(env,
+                                                                                     nullptr, 0);
+    QVERIFY(string);
+    QCOMPARE(QJniObject(string).toString(), u"Returned"_s);
+
+    const jintArray array = nativeReturningArray_Helper::call<QJniArray<jint>, jobject>(env,
+                                                                                        nullptr);
+    QVERIFY(array);
+    QCOMPARE(env->GetArrayLength(array), 3);
+
+    QVERIFY(!QJniEnvironment().checkAndClearExceptions());
+}
+
+// Whatever the function returns, the JVM has to get a JNI type back.
+static_assert(std::is_same_v<
+        QtJniMethods::Detail::JNITypeForReturn<QtJniTypes::JavaType>, jobject>);
+static_assert(std::is_same_v<QtJniMethods::Detail::JNITypeForReturn<QString>, jstring>);
+static_assert(std::is_same_v<QtJniMethods::Detail::JNITypeForReturn<QJniArray<jint>>, jintArray>);
+static_assert(std::is_same_v<QtJniMethods::Detail::JNITypeForReturn<jobject>, jobject>);
+static_assert(std::is_same_v<QtJniMethods::Detail::JNITypeForReturn<jint>, jint>);
+static_assert(std::is_same_v<QtJniMethods::Detail::JNITypeForReturn<void>, void>);
 
 void tst_QJniTypes::nativeMethod()
 {

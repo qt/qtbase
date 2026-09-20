@@ -159,6 +159,38 @@ struct JNITypeForArgImpl
 
 template <typename Arg>
 using JNITypeForArg = typename JNITypeForArgImpl<std::decay_t<Arg>>::JNIType;
+
+// Returns go the other way round, from the declared C++ type to the JNI type.
+template <typename Ret>
+struct JNITypeForReturnImpl
+{
+    using JNIType = JNITypeForArg<Ret>;
+};
+template <>
+struct JNITypeForReturnImpl<void>
+{
+    using JNIType = void;
+};
+
+template <typename Ret>
+using JNITypeForReturn = typename JNITypeForReturnImpl<std::decay_t<Ret>>::JNIType;
+
+template <typename Ret, typename Fn, typename JType, typename ...Args>
+JNITypeForReturn<Ret> callAndConvert(JNIEnv *env, Fn function, JType thiz, Args &&...args)
+{
+    using Type = std::decay_t<Ret>;
+    if constexpr (std::is_same_v<Ret, void>) {
+        function(env, thiz, std::forward<Args>(args)...);
+    } else if constexpr (std::is_same_v<JNITypeForReturn<Ret>, Type>) {
+        return function(env, thiz, std::forward<Args>(args)...);
+    } else {
+        const auto value = function(env, thiz, std::forward<Args>(args)...);
+        const auto ref = QtJniTypes::Traits<Type>::convertToJni(env, value);
+        // value is about to go out of scope and may delete the reference it
+        // handed out, so give Java a local one that Java owns.
+        return static_cast<JNITypeForReturn<Ret>>(env->NewLocalRef(ref));
+    }
+}
 } // namespace Detail
 } // namespace QtJniMethods
 
@@ -171,9 +203,11 @@ using JNITypeForArg = typename JNITypeForArgImpl<std::decay_t<Arg>>::JNIType;
 struct Method##_##Postfix {                                                                 \
 template<typename Ret, typename JType, typename... Args>                                    \
 JNICALL static                                                                              \
-Ret call(JNIEnv *env, JType thiz, QtJniMethods::Detail::JNITypeForArg<Args> ...args)        \
+QtJniMethods::Detail::JNITypeForReturn<Ret> call(JNIEnv *env, JType thiz,                   \
+                                QtJniMethods::Detail::JNITypeForArg<Args> ...args)          \
 {                                                                                           \
-    return Method(env, thiz, QtJniMethods::Detail::JNITypeForArgImpl<                       \
+    return QtJniMethods::Detail::callAndConvert<Ret>(env, Method, thiz,                     \
+                  QtJniMethods::Detail::JNITypeForArgImpl<                                  \
                                                 std::decay_t<Args>>::fromVarArg(args)...    \
                  );                                                                         \
 }                                                                                           \

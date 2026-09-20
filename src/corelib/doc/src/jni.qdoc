@@ -130,6 +130,27 @@
     \endcode
 //! [register-free-function]
 
+//! [native-qt-types]
+    Since 6.13, the function may take and return Qt types rather than JNI
+    types. Arguments and the return value are converted, and the Java
+    signature is deduced from the C++ types.
+
+    \code
+    Q_DECLARE_JNI_CLASS(Rect, "android/graphics/Rect")
+
+    static QtJniTypes::Rect boundsOf(JNIEnv *, jobject, jint id)
+    {
+        return QJniObject::construct<QtJniTypes::Rect>(0, 0, 10, 10);
+    }
+    Q_DECLARE_JNI_NATIVE_METHOD(boundsOf)
+    \endcode
+
+    \c boundsOf registers as \c{(I)Landroid/graphics/Rect;}. QString and
+    QJniArray work the same way. Returning an object that Qt owns a reference
+    to is safe, because the reference handed back is one that Java owns. The
+    Qt object may go out of scope as usual.
+//! [native-qt-types]
+
     \sa Q_JNI_NATIVE_METHOD, Q_DECLARE_JNI_NATIVE_METHOD_IN_CURRENT_SCOPE
 */
 
