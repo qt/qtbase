@@ -10,8 +10,9 @@
 #include <QtCore/qjnitypes.h>
 #include <QtCore/qjniobject.h>
 
+#include <QtCore/qbytearray.h>
+#include <QtCore/qhash.h>
 #include <QtCore/qstring.h>
-#include <QtCore/qmap.h>
 #include <QtCore/qmutex.h>
 #include <QtCore/qloggingcategory.h>
 
@@ -88,8 +89,12 @@ public:
     template <typename T, ValidInterfaceType<T> = true>
     [[nodiscard]] T getInterface()
     {
+        // Hot path, and the name is a compile-time constant, so avoid a QString.
+        static constexpr auto name = QtJniTypes::Traits<T>::className();
+        const auto key = QByteArray::fromRawData(name.data(), qsizetype(name.size()) - 1);
+
         QMutexLocker lock(&m_registerMutex);
-        return m_register.value(QString(QtJniTypes::Traits<T>::className().data()));
+        return m_register.value(key);
     }
 
     template <typename Object>
@@ -124,7 +129,7 @@ public:
 
 private:
     QMutex m_registerMutex;
-    QMap<QString, QJniObject> m_register;
+    QHash<QByteArray, QJniObject> m_register;
 
     static jboolean isNull(JNIEnv *, jclass);
     Q_DECLARE_JNI_NATIVE_METHOD_IN_CURRENT_SCOPE(isNull)

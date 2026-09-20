@@ -20,6 +20,15 @@ bool AndroidBackendRegister::registerNatives()
               Q_JNI_NATIVE_SCOPED_METHOD(unregisterBackend, AndroidBackendRegister) });
 }
 
+// Keyed by the JNI form of the name, which is what Traits::className() gives.
+static QByteArray interfaceName(jclass interfaceClass)
+{
+    const QJniObject classObject(static_cast<jobject>(interfaceClass));
+    QByteArray name = classObject.callMethod<QString>("getName").toUtf8();
+    name.replace('.', '/');
+    return name;
+}
+
 jboolean AndroidBackendRegister::isNull(JNIEnv *, jclass)
 {
     return QtAndroid::backendRegister() == nullptr;
@@ -29,12 +38,8 @@ void AndroidBackendRegister::registerBackend(JNIEnv *, jclass, jclass interfaceC
                                              jobject interface)
 {
     if (AndroidBackendRegister *reg = QtAndroid::backendRegister()) {
-        const QJniObject classObject(static_cast<jobject>(interfaceClass));
-        QString name = classObject.callMethod<jstring>("getName").toString();
-        name.replace('.', '/');
-
         QMutexLocker lock(&reg->m_registerMutex);
-        reg->m_register[name] = QJniObject(interface);
+        reg->m_register[interfaceName(interfaceClass)] = QJniObject(interface);
     } else {
         qCWarning(lcAndroidBackendRegister)
                 << "AndroidBackendRegister pointer is null, cannot register functionality";
@@ -44,12 +49,8 @@ void AndroidBackendRegister::registerBackend(JNIEnv *, jclass, jclass interfaceC
 void AndroidBackendRegister::unregisterBackend(JNIEnv *, jclass, jclass interfaceClass)
 {
     if (AndroidBackendRegister *reg = QtAndroid::backendRegister()) {
-        const QJniObject classObject(static_cast<jobject>(interfaceClass));
-        QString name = classObject.callMethod<jstring>("getName").toString();
-        name.replace('.', '/');
-
         QMutexLocker lock(&reg->m_registerMutex);
-        reg->m_register.remove(name);
+        reg->m_register.remove(interfaceName(interfaceClass));
     } else {
         qCWarning(lcAndroidBackendRegister)
                 << "AndroidBackendRegister pointer is null, cannot unregister functionality";
