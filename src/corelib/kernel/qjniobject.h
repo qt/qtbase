@@ -877,8 +877,18 @@ public:
 
     ~JObject() = default;
 
+private:
+    // A lone QJniObject is a conversion, not a constructor argument. Binding a
+    // non-const lvalue to Arg && would otherwise beat JObject(const QJniObject &).
+    template <typename Arg, typename ...Args>
+    static constexpr bool IsConversionFromJniObject =
+            sizeof...(Args) == 0
+            && std::is_same_v<q20::remove_cvref_t<Arg>, QJniObject>;
+
+public:
     template<typename Arg, typename ...Args
             , std::enable_if_t<!std::is_same_v<q20::remove_cvref_t<Arg>, JObject>, bool> = true
+            , std::enable_if_t<!IsConversionFromJniObject<Arg, Args...>, bool> = true
             , IfValidSignatureTypes<Arg, Args...> = true
     >
     explicit JObject(Arg && arg, Args &&...args)

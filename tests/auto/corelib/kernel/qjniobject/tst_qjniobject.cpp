@@ -136,6 +136,7 @@ private slots:
     void templateApiCheck();
     void defaultTemplateApiCheck();
     void isClassAvailable();
+    void wrapQJniObject();
     void fromLocalRef();
     void largeObjectArray();
     void arrayLifetime();
@@ -1993,6 +1994,43 @@ void tst_QJniObject::isClassAvailable()
     QTest::ignoreMessage(QtWarningMsg, QRegularExpression("java.lang.ClassNotFoundException"));
     QVERIFY(!QJniObject::isClassAvailable("class/not/Available"));
     QVERIFY(QJniObject::isClassAvailable("org/qtproject/qt/android/QtActivityDelegate"));
+}
+
+void tst_QJniObject::wrapQJniObject()
+{
+    const QString text = u"Hello!"_s;
+
+    // Wrapping a QJniObject in a declared type is a conversion, and must not
+    // reach the variadic constructor, which would call a Java constructor.
+    QJniObject plain = QJniObject::fromString(text); // non-const, the broken case
+    QVERIFY(plain.isValid());
+
+    const QtJniTypes::String direct(plain);
+    QVERIFY(direct.isValid());
+    QCOMPARE(direct.toString(), text);
+    QCOMPARE(QJniObject(direct.object()), plain);
+
+    const QtJniTypes::String copyInitialised = plain;
+    QVERIFY(copyInitialised.isValid());
+    QCOMPARE(copyInitialised.toString(), text);
+
+    const QJniObject &constRef = plain;
+    const QtJniTypes::String fromConstRef(constRef);
+    QVERIFY(fromConstRef.isValid());
+    QCOMPARE(fromConstRef.toString(), text);
+
+    const QtJniTypes::String fromRvalue(QJniObject::fromString(text));
+    QVERIFY(fromRvalue.isValid());
+    QCOMPARE(fromRvalue.toString(), text);
+
+    const QtJniTypes::String copied(direct);
+    QCOMPARE(copied.toString(), text);
+
+    // Constructing from a real argument still works, and is still explicit.
+    const QtJniTypes::String constructed(QJniObject::fromString(text).object<jstring>());
+    QCOMPARE(constructed.toString(), text);
+
+    QVERIFY(!QJniEnvironment().checkAndClearExceptions());
 }
 
 void tst_QJniObject::fromLocalRef()
