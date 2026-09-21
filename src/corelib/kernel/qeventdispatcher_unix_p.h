@@ -56,9 +56,8 @@ struct QThreadPipe
     int fds[2] = { -1, -1 };
     QAtomicInt wakeUps;
 
-#if defined(Q_OS_VXWORKS)
-    static constexpr int len_name = 20;
-    char name[len_name] = {};
+#if defined(Q_OS_VXWORKS) && QT_CONFIG(vxpipedrv)
+    QByteArray pipeName;
 #endif
 };
 

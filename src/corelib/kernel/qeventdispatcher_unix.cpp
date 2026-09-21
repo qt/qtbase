@@ -70,11 +70,12 @@ QThreadPipe::~QThreadPipe()
     if (fds[0] >= 0)
         close(fds[0]);
 
-    if (!UsingEventfd && fds[1] >= 0)
+    if (!UsingEventfd && fds[1] >= 0 && fds[1] != fds[0])
         close(fds[1]);
 
 #if defined(Q_OS_VXWORKS) && QT_CONFIG(vxpipedrv)
-    pipeDevDelete(name, true);
+    if (!pipeName.isEmpty())
+        pipeDevDelete(pipeName.constData(), true);
 #endif
 }
 
@@ -101,30 +102,30 @@ bool QThreadPipe::init()
     // do nothing.
 #elif defined(Q_OS_VXWORKS) && QT_CONFIG(vxpipedrv)
     RTP_DESC rtpStruct;
-    rtpInfoGet((RTP_ID)NULL, &rtpStruct);
+    rtpInfoGet(0, &rtpStruct);
 
-    QByteArray pipeName("/pipe/qevloop_");
+    pipeName = "/pipe/qevloop_";
     QByteArray path(rtpStruct.pathName);
     pipeName.append(path.mid(path.lastIndexOf(QDir::separator().toLatin1())+1, path.size()));
     pipeName.append("_");
-    pipeName.append(QByteArray::number((uint)rtpStruct.entrAddr, 16));
+    pipeName.append(QByteArray::number(quintptr(rtpStruct.entrAddr), 16));
     pipeName.append("_");
-    pipeName.append(QByteArray::number((uint)QThread::currentThreadId(), 16));
+    pipeName.append(QByteArray::number(quintptr(QThread::currentThreadId()), 16));
     pipeName.append("_");
     QRandomGenerator rg(QTime::currentTime().msecsSinceStartOfDay());
     pipeName.append(QByteArray::number(rg.generate()));
 
     // make sure there is no pipe with this name
-    pipeDevDelete(pipeName, true);
+    pipeDevDelete(pipeName.constData(), true);
 
     // create the pipe
-    if (pipeDevCreate(pipeName, 128 /*maxMsg*/, 1 /*maxLength*/) != OK) {
-        qCritical("QThreadPipe: Unable to create thread pipe device %s : %s", name, std::strerror(errno));
+    if (pipeDevCreate(pipeName.constData(), 128 /*maxMsg*/, 1 /*maxLength*/) != OK) {
+        qCritical("QThreadPipe: Unable to create thread pipe device %s : %s", pipeName.constData(), std::strerror(errno));
         return false;
     }
 
-    if ((fds[0] = open(pipeName, O_RDWR, 0)) < 0) {
-        qCritical("QThreadPipe: Unable to open pipe device %s : %s", name, std::strerror(errno));
+    if ((fds[0] = open(pipeName.constData(), O_RDWR, 0)) < 0) {
+        qCritical("QThreadPipe: Unable to open pipe device %s : %s", pipeName.constData(), std::strerror(errno));
         return false;
     }
 
