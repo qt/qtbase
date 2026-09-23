@@ -201,6 +201,39 @@ void tst_QJniObject::ctor()
     }
 
     {
+        // Abstract classes and interfaces cannot be instantiated, and trying to
+        // aborts the process under CheckJNI instead of failing
+        const auto notInstantiable = [](const char *name) {
+            return QRegularExpression(
+                "java.lang.InstantiationException: %1 cannot be instantiated"_L1.arg(name));
+        };
+
+        QTest::ignoreMessage(QtWarningMsg, notInstantiable("android.net.Uri"));
+        QJniObject abstractObject("android/net/Uri");
+        QVERIFY(!abstractObject.isValid());
+
+        QTest::ignoreMessage(QtWarningMsg, notInstantiable("java.lang.Runnable"));
+        QJniObject interfaceObject("java/lang/Runnable");
+        QVERIFY(!interfaceObject.isValid());
+
+        // A jclass carries no name of its own, so the class is asked for one
+        QTest::ignoreMessage(QtWarningMsg, notInstantiable("android.net.Uri"));
+        QJniObject fromClass(QJniEnvironment().findClass("android/net/Uri"));
+        QVERIFY(!fromClass.isValid());
+
+        QVERIFY(!QJniEnvironment().checkAndClearExceptions());
+    }
+
+    {
+        // A constructor that does not exist leaves a pending NoSuchMethodError
+        // that would break the next JNI call
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("java.lang.NoSuchMethodError: .*"));
+        QJniObject object("java/lang/String", "(Lorg/qtproject/qt/NoSuchClass;)V", nullptr);
+        QVERIFY(!object.isValid());
+        QVERIFY(!QJniEnvironment().checkAndClearExceptions());
+    }
+
+    {
         QJniObject object("java/lang/String");
         QVERIFY(object.isValid());
     }
@@ -2560,6 +2593,16 @@ void tst_QJniObject::constructWithException()
         QVERIFY(!result);
         QVERIFY(result.error());
     }
+
+    {
+        // An abstract class cannot be instantiated, and says so through the
+        // same channel rather than warning
+        const auto result = QJniObject::construct<QJniReturnValue<QtJniTypes::Uri>>();
+        QVERIFY(!result);
+        QVERIFY(result.error());
+    }
+
+    QVERIFY(!QJniEnvironment().checkAndClearExceptions());
 
     QVERIFY(!QJniEnvironment().checkAndClearExceptions());
 

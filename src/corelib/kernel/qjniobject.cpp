@@ -328,6 +328,9 @@ using namespace Qt::StringLiterals;
     Returns true if \a o1 holds a reference to a different object than \a o2.
 */
 
+static bool isClassInstantiable(JNIEnv *env, const QByteArray &className, jclass clazz);
+static void throwInstantiationException(JNIEnv *env, QByteArray className, jclass clazz);
+
 class QJniObjectPrivate
 {
 public:
@@ -347,6 +350,10 @@ public:
     {
         if (m_jclass) {
             JNIEnv *env = QJniEnvironment::getJniEnv();
+            if (!isClassInstantiable(env, m_className, m_jclass)) {
+                throwInstantiationException(env, m_className, m_jclass);
+                return;
+            }
             // get default constructor
             jmethodID constructorId = QJniObject::getCachedMethodID(env, m_jclass, m_className, "<init>",
                                                                     signature ? signature : "()V");
@@ -387,7 +394,15 @@ static inline QByteArray cacheKey(Args &&...args)
     return ((QByteArrayView(":") + QByteArrayView(args)) + ...);
 }
 
-struct JClassHash : QHash<QByteArray, jclass>
+struct JClass
+{
+    enum class Instantiable : quint8 { Unknown, Yes, No }; // Whether can call NewObject()
+
+    jclass clazz = nullptr;
+    Instantiable instantiable = Instantiable::Unknown;
+};
+
+struct JClassHash : QHash<QByteArray, JClass>
 {
     jmethodID loadClassMethod = 0;
 };
@@ -398,9 +413,85 @@ static jclass getCachedClass(const QByteArray &className)
 {
     QReadLocker locker(cachedClassesLock);
     const auto &it = cachedClasses->constFind(className);
-    return it != cachedClasses->constEnd() ? it.value() : nullptr;
+    return it != cachedClasses->constEnd() ? it.value().clazz : nullptr;
 }
 
+// NewObject() on an interface or an abstract class aborts the process
+// under CheckJNI, and leaves a pending InstantiationException otherwise.
+static bool queryInstantiable(JNIEnv *env, jclass clazz)
+{
+    jclass classClass = env->GetObjectClass(clazz);
+    const jmethodID getModifiers = env->GetMethodID(classClass, "getModifiers", "()I");
+    env->DeleteLocalRef(classClass);
+    // Class.getModifiers() cannot realistically be missing, but if we cannot
+    // tell then let the construction go ahead as it did before.
+    if (!getModifiers) {
+        QJniEnvironment::checkAndClearExceptions(env);
+        return true;
+    }
+    const jint modifiers = env->CallIntMethod(clazz, getModifiers);
+    if (QJniEnvironment::checkAndClearExceptions(env))
+        return true;
+
+    constexpr jint Interface = 0x00000200; // java.lang.reflect.Modifier.INTERFACE
+    constexpr jint Abstract = 0x00000400;  // java.lang.reflect.Modifier.ABSTRACT
+    return !(modifiers & (Interface | Abstract));
+}
+
+static QByteArray classNameOf(JNIEnv *env, jclass clazz)
+{
+    jclass classClass = env->GetObjectClass(clazz);
+    const jmethodID getName = env->GetMethodID(classClass, "getName", "()Ljava/lang/String;");
+    env->DeleteLocalRef(classClass);
+    if (!getName) {
+        QJniEnvironment::checkAndClearExceptions(env);
+        return QByteArray();
+    }
+    const auto name = static_cast<jstring>(env->CallObjectMethod(clazz, getName));
+    if (QJniEnvironment::checkAndClearExceptions(env))
+        return QByteArray();
+    const char *utf = env->GetStringUTFChars(name, nullptr);
+    const QByteArray result(utf, env->GetStringUTFLength(name));
+    env->ReleaseStringUTFChars(name, utf);
+    env->DeleteLocalRef(name);
+    return result;
+}
+
+// Matches what Class.newInstance() throws for the same class.
+static void throwInstantiationException(JNIEnv *env, QByteArray className, jclass clazz)
+{
+    if (className.isEmpty())
+        className = classNameOf(env, clazz);
+    jclass exceptionClass = env->FindClass("java/lang/InstantiationException");
+    if (!exceptionClass) {
+        QJniEnvironment::checkAndClearExceptions(env);
+        return;
+    }
+    const QByteArray message = className.replace('/', '.') + " cannot be instantiated";
+    env->ThrowNew(exceptionClass, message.constData());
+    env->DeleteLocalRef(exceptionClass);
+}
+
+// The answer is a property of the class, so pay for it once rather than on every construction.
+static bool isClassInstantiable(JNIEnv *env, const QByteArray &className, jclass clazz)
+{
+    if (className.isEmpty())
+        return queryInstantiable(env, clazz);
+
+    {
+        QReadLocker locker(cachedClassesLock);
+        const auto it = cachedClasses->constFind(className);
+        if (it != cachedClasses->constEnd() && it->instantiable != JClass::Instantiable::Unknown)
+            return it->instantiable == JClass::Instantiable::Yes;
+    }
+
+    const bool instantiable = queryInstantiable(env, clazz);
+    QWriteLocker locker(cachedClassesLock);
+    const auto it = cachedClasses->find(className);
+    if (it != cachedClasses->end())
+        it->instantiable = instantiable ? JClass::Instantiable::Yes : JClass::Instantiable::No;
+    return instantiable;
+}
 
 bool QJniObjectPrivate::isJString(JNIEnv *env) const
 {
@@ -461,7 +552,7 @@ jclass loadClassHelper(const QByteArray &className, JNIEnv *env)
     // our call to getCachedClass and before we acquired the lock.
     const auto &it = cachedClasses->constFind(classNameArray);
     if (it != cachedClasses->constEnd())
-        return it.value();
+        return it.value().clazz;
 
     // JNIEnv::FindClass wants "a fully-qualified class name or an array type signature"
     // which is a slash-separated class name.
@@ -514,7 +605,7 @@ jclass loadClassHelper(const QByteArray &className, JNIEnv *env)
     }
 
     if (clazz)
-        cachedClasses->insert(classNameArray, clazz);
+        cachedClasses->insert(classNameArray, JClass{clazz});
 
     return clazz;
 }
@@ -706,6 +797,9 @@ QJniObject::QJniObject(const char *className)
     d->m_resolvedByName = true;
 
     d->construct();
+    // Clear on a missing constructor, which would break the next JNI call.
+    if (!d->m_jobject)
+        QJniEnvironment::checkAndClearExceptions(jniEnv());
 }
 
 /*!
@@ -733,6 +827,9 @@ QJniObject::QJniObject(const char *className, const char *signature, ...)
     va_start(args, signature);
     d->construct(signature, args);
     va_end(args);
+    // Clear on a missing constructor, which would break the next JNI call.
+    if (!d->m_jobject)
+        QJniEnvironment::checkAndClearExceptions(jniEnv());
 }
 
 /*!
