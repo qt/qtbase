@@ -20,10 +20,13 @@
 #include <QJsonValue>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QtEndian>
 #include "shared.h"
 
 #ifdef Q_OS_DARWIN
 #include <CoreFoundation/CoreFoundation.h>
+#include <mach-o/fat.h>
+#include <mach-o/loader.h>
 #endif
 
 bool runStripEnabled = true;
@@ -72,6 +75,173 @@ inline QDebug operator<<(QDebug debug, const ApplicationBundleInfo &info)
     debug << "Binary path" << info.binaryPath << "\n";
     debug << "Additional libraries" << info.libraryPaths << "\n";
     return debug;
+}
+
+// The load commands macdeployqt needs from a Mach-O binary, in load command order.
+// For a fat binary these are collected from all architectures (unlike otool, which
+// lists only the host architecture), with duplicates removed.
+struct MachOLoadCommands
+{
+    QList<DylibInfo> dylibs; // LC_ID_DYLIB, LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB
+    QList<QString> rpaths; // LC_RPATH
+};
+
+// Reads the load commands of the single-architecture Mach-O image that starts at offset in
+// file, and appends the dylibs and rpaths to commands. Returns false and sets error on failure.
+static bool readMachOLoadCommands(QFile &file, qint64 offset, MachOLoadCommands *commands, QString *error)
+{
+    mach_header_64 header;
+    if (!file.seek(offset) || file.read(reinterpret_cast<char *>(&header), sizeof(mach_header))
+            != qint64(sizeof(mach_header))) {
+        *error = u"truncated Mach-O header"_s;
+        return false;
+    }
+    qint64 headerSize;
+    if (header.magic == MH_MAGIC_64) {
+        headerSize = sizeof(mach_header_64);
+    } else if (header.magic == MH_MAGIC) {
+        headerSize = sizeof(mach_header);
+    } else {
+        *error = u"not a Mach-O file"_s;
+        return false;
+    }
+
+    if (!file.seek(offset + headerSize)) {
+        *error = u"truncated Mach-O header"_s;
+        return false;
+    }
+    const QByteArray data = file.read(header.sizeofcmds);
+    if (data.size() != qsizetype(header.sizeofcmds)) {
+        *error = u"truncated load commands"_s;
+        return false;
+    }
+
+    // Returns the string at offset in the load command at position, or a null string
+    // if it is not within the command.
+    const auto commandString = [&data](qsizetype position, quint32 commandSize, quint32 offset) {
+        if (offset >= commandSize)
+            return QString();
+        const char *string = data.constData() + position + offset;
+        return QString::fromUtf8(string, qstrnlen(string, commandSize - offset));
+    };
+    const auto version = [](quint32 version) {
+        return QVersionNumber(version >> 16, (version >> 8) & 0xff, version & 0xff);
+    };
+
+    qsizetype position = 0;
+    for (quint32 i = 0; i < header.ncmds; ++i) {
+        load_command command;
+        if (position + qsizetype(sizeof(command)) > data.size()) {
+            *error = u"truncated load commands"_s;
+            return false;
+        }
+        memcpy(&command, data.constData() + position, sizeof(command));
+        if (command.cmdsize < sizeof(command) || position + command.cmdsize > data.size()) {
+            *error = u"invalid load command size"_s;
+            return false;
+        }
+
+        switch (command.cmd) {
+        case LC_ID_DYLIB:
+        case LC_LOAD_DYLIB:
+        case LC_LOAD_WEAK_DYLIB:
+        case LC_REEXPORT_DYLIB: {
+            dylib_command dylibCommand;
+            if (command.cmdsize < sizeof(dylibCommand))
+                break;
+            memcpy(&dylibCommand, data.constData() + position, sizeof(dylibCommand));
+            DylibInfo dylib;
+            dylib.binaryPath = commandString(position, command.cmdsize,
+                                             dylibCommand.dylib.name.offset);
+            dylib.currentVersion = version(dylibCommand.dylib.current_version);
+            dylib.compatibilityVersion = version(dylibCommand.dylib.compatibility_version);
+            if (!dylib.binaryPath.isNull())
+                commands->dylibs.append(dylib);
+            break;
+        }
+        case LC_RPATH: {
+            rpath_command rpathCommand;
+            if (command.cmdsize < sizeof(rpathCommand))
+                break;
+            memcpy(&rpathCommand, data.constData() + position, sizeof(rpathCommand));
+            const QString rpath = commandString(position, command.cmdsize,
+                                                rpathCommand.path.offset);
+            if (!rpath.isNull())
+                commands->rpaths.append(rpath);
+            break;
+        }
+        default:
+            break;
+        }
+        position += command.cmdsize;
+    }
+    return true;
+}
+
+// Reads the load commands of all architectures in the binary at path, keeping the
+// first occurrence of each dylib and rpath. Returns false and logs the error on failure.
+static bool readMachOLoadCommands(const QString &path, MachOLoadCommands *commands)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        LogError() << "Could not read Mach-O load commands from" << path << ":"
+                   << file.errorString();
+        return false;
+    }
+
+    quint32 magic = 0;
+    if (file.read(reinterpret_cast<char *>(&magic), sizeof(magic)) != sizeof(magic)) {
+        LogError() << "Could not read Mach-O load commands from" << path
+                   << ": not a Mach-O file";
+        return false;
+    }
+
+    QString error;
+    if (qFromBigEndian(magic) == FAT_MAGIC || qFromBigEndian(magic) == FAT_MAGIC_64) {
+        // Fat binary: read and process all slices
+        const bool is64 = qFromBigEndian(magic) == FAT_MAGIC_64;
+        quint32 archCount = 0;
+        if (file.read(reinterpret_cast<char *>(&archCount), sizeof(archCount))
+                != sizeof(archCount)) {
+            error = u"truncated fat header"_s;
+        }
+        archCount = qFromBigEndian(archCount);
+        for (quint32 i = 0; i < archCount && error.isEmpty(); ++i) {
+            qint64 offset = -1;
+            if (is64) {
+                fat_arch_64 arch;
+                if (file.read(reinterpret_cast<char *>(&arch), sizeof(arch)) == sizeof(arch))
+                    offset = qFromBigEndian(arch.offset);
+            } else {
+                fat_arch arch;
+                if (file.read(reinterpret_cast<char *>(&arch), sizeof(arch)) == sizeof(arch))
+                    offset = qFromBigEndian(arch.offset);
+            }
+            const qint64 nextArch = file.pos();
+            if (offset < 0)
+                error = u"truncated fat header"_s;
+            else if (readMachOLoadCommands(file, offset, commands, &error))
+                file.seek(nextArch);
+        }
+
+        // The slices typically reference the same dylibs and rpaths
+        QSet<QString> seen;
+        commands->dylibs.removeIf([&seen](const DylibInfo &dylib) {
+            if (seen.contains(dylib.binaryPath))
+                return true;
+            seen.insert(dylib.binaryPath);
+            return false;
+        });
+        commands->rpaths.removeDuplicates();
+    } else {
+        readMachOLoadCommands(file, 0, commands, &error);
+    }
+
+    if (!error.isEmpty()) {
+        LogError() << "Could not read Mach-O load commands from" << path << ":" << error;
+        return false;
+    }
+    return true;
 }
 
 bool copyFilePrintStatus(const QString &from, const QString &to)
@@ -157,60 +327,34 @@ OtoolInfo findDependencyInfo(const QString &binaryPath)
     OtoolInfo info;
     info.binaryPath = binaryPath;
 
-    LogDebug() << "Using otool:";
+    LogDebug() << "Reading load commands:";
     LogDebug() << " inspecting" << binaryPath;
-    QProcess otool;
-    otool.start("otool", QStringList() << "-L" << binaryPath);
-    otool.waitForFinished(-1);
+    MachOLoadCommands commands;
+    if (!readMachOLoadCommands(binaryPath, &commands))
+        return info;
 
-    if (otool.exitStatus() != QProcess::NormalExit || otool.exitCode() != 0) {
-        LogError() << otool.readAllStandardError();
+    QList<DylibInfo> dylibs = commands.dylibs;
+    if (dylibs.isEmpty()) {
+        LogError() << "No dylib load commands in" << binaryPath;
         return info;
     }
 
-    static const QRegularExpression regexp(QStringLiteral(
-        "^\\t(.+) \\(compatibility version (\\d+\\.\\d+\\.\\d+), "
-        "current version (\\d+\\.\\d+\\.\\d+)(, weak|, reexport)?\\)$"));
-
-    QString output = otool.readAllStandardOutput();
-    QStringList outputLines = output.split("\n", Qt::SkipEmptyParts);
-    if (outputLines.size() < 2) {
-        LogError() << "Could not parse otool output:" << output;
-        return info;
-    }
-
-    outputLines.removeFirst(); // remove line containing the binary path
     if (binaryPath.contains(".framework/") || binaryPath.endsWith(".dylib")) {
-        const auto match = regexp.match(outputLines.constFirst());
-        if (match.hasMatch()) {
-            QString installname = match.captured(1);
-            if (QFileInfo(binaryPath).fileName() == QFileInfo(installname).fileName()) {
-                info.installName = installname;
-                info.compatibilityVersion = QVersionNumber::fromString(match.captured(2));
-                info.currentVersion = QVersionNumber::fromString(match.captured(3));
-                outputLines.removeFirst();
-            } else {
-                info.installName = binaryPath;
-            }
+        const DylibInfo &id = dylibs.constFirst();
+        if (QFileInfo(binaryPath).fileName() == QFileInfo(id.binaryPath).fileName()) {
+            info.installName = id.binaryPath;
+            info.compatibilityVersion = id.compatibilityVersion;
+            info.currentVersion = id.currentVersion;
+            dylibs.removeFirst();
         } else {
-            LogDebug() << "Could not parse otool output line:" << outputLines.constFirst();
-            outputLines.removeFirst();
+            info.installName = binaryPath;
         }
     }
 
-    for (const QString &outputLine : outputLines) {
-        const auto match = regexp.match(outputLine);
-        if (match.hasMatch()) {
-            if (match.captured(1) == info.installName)
-                continue; // Another arch reference to the same binary
-            DylibInfo dylib;
-            dylib.binaryPath = match.captured(1);
-            dylib.compatibilityVersion = QVersionNumber::fromString(match.captured(2));
-            dylib.currentVersion = QVersionNumber::fromString(match.captured(3));
-            info.dependencies << dylib;
-        } else {
-            LogDebug() << "Could not parse otool output line:" << outputLine;
-        }
+    for (const DylibInfo &dylib : std::as_const(dylibs)) {
+        if (dylib.binaryPath == info.installName)
+            continue; // Another arch reference to the same binary
+        info.dependencies << dylib;
     }
 
     return info;
@@ -531,35 +675,18 @@ QList<QString> getBinaryRPaths(const QString &path, bool resolve = true, QString
 {
     QList<QString> rpaths;
 
-    QProcess otool;
-    otool.start("otool", QStringList() << "-l" << path);
-    otool.waitForFinished();
-
-    if (otool.exitCode() != 0) {
-        LogError() << otool.readAllStandardError();
-    }
+    MachOLoadCommands commands;
+    readMachOLoadCommands(path, &commands);
 
     if (resolve && executablePath.isEmpty()) {
       executablePath = path;
     }
 
-    QString output = otool.readAllStandardOutput();
-    QStringList outputLines = output.split("\n");
-
-    for (auto i = outputLines.cbegin(), end = outputLines.cend(); i != end; ++i) {
-        if (i->contains("cmd LC_RPATH") && ++i != end &&
-            i->contains("cmdsize") && ++i != end) {
-            const QString &rpathCmd = *i;
-            int pathStart = rpathCmd.indexOf("path ");
-            int pathEnd = rpathCmd.indexOf(" (");
-            if (pathStart >= 0 && pathEnd >= 0 && pathStart < pathEnd) {
-                QString rpath = rpathCmd.mid(pathStart + 5, pathEnd - pathStart - 5);
-                if (resolve) {
-                    rpaths << resolveDyldPrefix(rpath, path, executablePath);
-                } else {
-                    rpaths << rpath;
-                }
-            }
+    for (const QString &rpath : std::as_const(commands.rpaths)) {
+        if (resolve) {
+            rpaths << resolveDyldPrefix(rpath, path, executablePath);
+        } else {
+            rpaths << rpath;
         }
     }
 
