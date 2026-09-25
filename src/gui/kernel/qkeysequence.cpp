@@ -653,6 +653,7 @@ static constexpr struct {
     { Qt::Key_Eisu_Shift,       QT_TRANSLATE_NOOP("QShortcut", "Eisu Shift") },
     { Qt::Key_Eisu_toggle,      QT_TRANSLATE_NOOP("QShortcut", "Eisu toggle") },
     { Qt::Key_Codeinput,        QT_TRANSLATE_NOOP("QShortcut", "Code input") },
+    { Qt::Key_SingleCandidate,  QT_TRANSLATE_NOOP("QShortcut", "Single Candidate") },
     { Qt::Key_MultipleCandidate,QT_TRANSLATE_NOOP("QShortcut", "Multiple Candidate") },
     { Qt::Key_PreviousCandidate,QT_TRANSLATE_NOOP("QShortcut", "Previous Candidate") },
 
@@ -685,6 +686,66 @@ static constexpr struct {
     { Qt::Key_Control,  QT_TRANSLATE_NOOP("QShortcut", "Control") },
     { Qt::Key_Alt,  QT_TRANSLATE_NOOP("QShortcut", "Alt") },
     { Qt::Key_Meta,  QT_TRANSLATE_NOOP("QShortcut", "Meta") },
+    { Qt::Key_AltGr,  QT_TRANSLATE_NOOP("QShortcut", "AltGr") },
+    { Qt::Key_Super_L,  QT_TRANSLATE_NOOP("QShortcut", "Super Left") },
+    { Qt::Key_Super_R,  QT_TRANSLATE_NOOP("QShortcut", "Super Right") },
+    { Qt::Key_Hyper_L,  QT_TRANSLATE_NOOP("QShortcut", "Hyper Left") },
+    { Qt::Key_Hyper_R,  QT_TRANSLATE_NOOP("QShortcut", "Hyper Right") },
+    //: The X11 Multi_key, labelled "Compose" on keyboards that have it
+    { Qt::Key_Multi_key,  QT_TRANSLATE_NOOP("QShortcut", "Compose") },
+    { Qt::Key_Mode_switch,  QT_TRANSLATE_NOOP("QShortcut", "Mode Switch") },
+
+    // --------------------------------------------------------------
+    // Dead keys
+    { Qt::Key_Dead_Grave,  QT_TRANSLATE_NOOP("QShortcut", "Dead Grave") },
+    { Qt::Key_Dead_Acute,  QT_TRANSLATE_NOOP("QShortcut", "Dead Acute") },
+    { Qt::Key_Dead_Circumflex,  QT_TRANSLATE_NOOP("QShortcut", "Dead Circumflex") },
+    { Qt::Key_Dead_Tilde,  QT_TRANSLATE_NOOP("QShortcut", "Dead Tilde") },
+    { Qt::Key_Dead_Macron,  QT_TRANSLATE_NOOP("QShortcut", "Dead Macron") },
+    { Qt::Key_Dead_Breve,  QT_TRANSLATE_NOOP("QShortcut", "Dead Breve") },
+    { Qt::Key_Dead_Abovedot,  QT_TRANSLATE_NOOP("QShortcut", "Dead Abovedot") },
+    { Qt::Key_Dead_Diaeresis,  QT_TRANSLATE_NOOP("QShortcut", "Dead Diaeresis") },
+    { Qt::Key_Dead_Abovering,  QT_TRANSLATE_NOOP("QShortcut", "Dead Abovering") },
+    { Qt::Key_Dead_Doubleacute,  QT_TRANSLATE_NOOP("QShortcut", "Dead Doubleacute") },
+    { Qt::Key_Dead_Caron,  QT_TRANSLATE_NOOP("QShortcut", "Dead Caron") },
+    { Qt::Key_Dead_Cedilla,  QT_TRANSLATE_NOOP("QShortcut", "Dead Cedilla") },
+    { Qt::Key_Dead_Ogonek,  QT_TRANSLATE_NOOP("QShortcut", "Dead Ogonek") },
+    { Qt::Key_Dead_Iota,  QT_TRANSLATE_NOOP("QShortcut", "Dead Iota") },
+    { Qt::Key_Dead_Voiced_Sound,  QT_TRANSLATE_NOOP("QShortcut", "Dead Voiced Sound") },
+    { Qt::Key_Dead_Semivoiced_Sound,  QT_TRANSLATE_NOOP("QShortcut", "Dead Semivoiced Sound") },
+    { Qt::Key_Dead_Belowdot,  QT_TRANSLATE_NOOP("QShortcut", "Dead Belowdot") },
+    { Qt::Key_Dead_Hook,  QT_TRANSLATE_NOOP("QShortcut", "Dead Hook") },
+    { Qt::Key_Dead_Horn,  QT_TRANSLATE_NOOP("QShortcut", "Dead Horn") },
+    { Qt::Key_Dead_Stroke,  QT_TRANSLATE_NOOP("QShortcut", "Dead Stroke") },
+    { Qt::Key_Dead_Abovecomma,  QT_TRANSLATE_NOOP("QShortcut", "Dead Abovecomma") },
+    { Qt::Key_Dead_Abovereversedcomma,  QT_TRANSLATE_NOOP("QShortcut", "Dead Abovereversedcomma") },
+    { Qt::Key_Dead_Doublegrave,  QT_TRANSLATE_NOOP("QShortcut", "Dead Doublegrave") },
+    { Qt::Key_Dead_Belowring,  QT_TRANSLATE_NOOP("QShortcut", "Dead Belowring") },
+    { Qt::Key_Dead_Belowmacron,  QT_TRANSLATE_NOOP("QShortcut", "Dead Belowmacron") },
+    { Qt::Key_Dead_Belowcircumflex,  QT_TRANSLATE_NOOP("QShortcut", "Dead Belowcircumflex") },
+    { Qt::Key_Dead_Belowtilde,  QT_TRANSLATE_NOOP("QShortcut", "Dead Belowtilde") },
+    { Qt::Key_Dead_Belowbreve,  QT_TRANSLATE_NOOP("QShortcut", "Dead Belowbreve") },
+    { Qt::Key_Dead_Belowdiaeresis,  QT_TRANSLATE_NOOP("QShortcut", "Dead Belowdiaeresis") },
+    { Qt::Key_Dead_Invertedbreve,  QT_TRANSLATE_NOOP("QShortcut", "Dead Invertedbreve") },
+    { Qt::Key_Dead_Belowcomma,  QT_TRANSLATE_NOOP("QShortcut", "Dead Belowcomma") },
+    { Qt::Key_Dead_Currency,  QT_TRANSLATE_NOOP("QShortcut", "Dead Currency") },
+    { Qt::Key_Dead_a,  QT_TRANSLATE_NOOP("QShortcut", "Dead Small A") },
+    { Qt::Key_Dead_A,  QT_TRANSLATE_NOOP("QShortcut", "Dead Capital A") },
+    { Qt::Key_Dead_e,  QT_TRANSLATE_NOOP("QShortcut", "Dead Small E") },
+    { Qt::Key_Dead_E,  QT_TRANSLATE_NOOP("QShortcut", "Dead Capital E") },
+    { Qt::Key_Dead_i,  QT_TRANSLATE_NOOP("QShortcut", "Dead Small I") },
+    { Qt::Key_Dead_I,  QT_TRANSLATE_NOOP("QShortcut", "Dead Capital I") },
+    { Qt::Key_Dead_o,  QT_TRANSLATE_NOOP("QShortcut", "Dead Small O") },
+    { Qt::Key_Dead_O,  QT_TRANSLATE_NOOP("QShortcut", "Dead Capital O") },
+    { Qt::Key_Dead_u,  QT_TRANSLATE_NOOP("QShortcut", "Dead Small U") },
+    { Qt::Key_Dead_U,  QT_TRANSLATE_NOOP("QShortcut", "Dead Capital U") },
+    { Qt::Key_Dead_Small_Schwa,  QT_TRANSLATE_NOOP("QShortcut", "Dead Small Schwa") },
+    { Qt::Key_Dead_Capital_Schwa,  QT_TRANSLATE_NOOP("QShortcut", "Dead Capital Schwa") },
+    { Qt::Key_Dead_Greek,  QT_TRANSLATE_NOOP("QShortcut", "Dead Greek") },
+    { Qt::Key_Dead_Lowline,  QT_TRANSLATE_NOOP("QShortcut", "Dead Lowline") },
+    { Qt::Key_Dead_Aboveverticalline,  QT_TRANSLATE_NOOP("QShortcut", "Dead Aboveverticalline") },
+    { Qt::Key_Dead_Belowverticalline,  QT_TRANSLATE_NOOP("QShortcut", "Dead Belowverticalline") },
+    { Qt::Key_Dead_Longsolidusoverlay,  QT_TRANSLATE_NOOP("QShortcut", "Dead Longsolidusoverlay") },
 
 };
 static constexpr int numKeyNames = sizeof keyname / sizeof *keyname;
@@ -1298,6 +1359,23 @@ QString QKeySequencePrivate::encodeString(QKeyCombination keyCombination, QKeySe
     return s;
 }
 
+static QString unicodeKeyName(char32_t key)
+{
+    // Key values outside the Unicode range have no textual representation.
+    // Encoding one as UTF-16 anyway overflows the surrogate arithmetic and
+    // yields an unrelated character.
+    if (key > QChar::LastValidCodePoint)
+        return QString();
+
+    if (!QChar::requiresSurrogates(key))
+        return QChar::fromUcs2(key).toUpper();
+
+    QString name;
+    name += QChar(QChar::highSurrogate(key));
+    name += QChar(QChar::lowSurrogate(key));
+    return name;
+}
+
 /*!
     \internal
     Returns the text representation of the key \a key, which can be used i.e.
@@ -1315,12 +1393,7 @@ QString QKeySequencePrivate::keyName(Qt::Key key, QKeySequence::SequenceFormat f
         // Map C0 control codes to the corresponding Control Pictures
         p = QChar::fromUcs2(0x2400 + key);
     } else if (key && key < Qt::Key_Escape && key != Qt::Key_Space) {
-        if (!QChar::requiresSurrogates(key)) {
-            p = QChar::fromUcs2(key).toUpper();
-        } else {
-            p += QChar(QChar::highSurrogate(key));
-            p += QChar(QChar::lowSurrogate(key));
-        }
+        p = unicodeKeyName(key);
     } else if (key >= Qt::Key_F1 && key <= Qt::Key_F35) {
             p = nativeText ? QCoreApplication::translate("QShortcut", "F%1").arg(key - Qt::Key_F1 + 1)
                            : QString::fromLatin1("F%1").arg(key - Qt::Key_F1 + 1);
@@ -1351,14 +1424,8 @@ NonSymbol:
             // fall back on the unicode representation of it...
             // Or else characters like Qt::Key_aring may not get displayed
             // (Really depends on you locale)
-            if (i >= numKeyNames) {
-                if (!QChar::requiresSurrogates(key)) {
-                    p = QChar::fromUcs2(key).toUpper();
-                } else {
-                    p += QChar(QChar::highSurrogate(key));
-                    p += QChar(QChar::lowSurrogate(key));
-                }
-            }
+            if (i >= numKeyNames)
+                p = unicodeKeyName(key);
         }
     }
     return p;

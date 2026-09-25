@@ -9,6 +9,7 @@
 #include <private/qguiapplication_p.h>
 #include <QTranslator>
 #include <QLibraryInfo>
+#include <QMetaEnum>
 
 #ifdef Q_OS_APPLE
 struct MacSpecialKey {
@@ -86,6 +87,7 @@ private slots:
     void symetricConstructors();
     void checkMultipleNames();
     void checkMultipleCodes();
+    void keyNamesAreText();
     void mnemonic_data();
     void mnemonic();
     void toString_data();
@@ -267,6 +269,31 @@ void tst_QKeySequence::checkMultipleCodes()
     QKeySequence seq3("Alt+d,l");
     QKeySequence seq4 = QKeySequence::fromString("Alt+d,l");
     QVERIFY( seq3 == seq4 );
+}
+
+void tst_QKeySequence::keyNamesAreText()
+{
+    // A key the name table does not know used to be spelled out as a character.
+    // All key values from Key_Escape on are outside the Unicode range, where
+    // that encoding overflows and picks an unrelated character.
+    const QMetaEnum keyEnum = QMetaEnum::fromType<Qt::Key>();
+    for (int i = 0; i < keyEnum.keyCount(); ++i) {
+        const QString name = QKeySequence(Qt::Key(keyEnum.value(i)))
+                                .toString(QKeySequence::PortableText);
+        for (QChar c : name) {
+            QVERIFY2(!c.isSurrogate(),
+                     qPrintable(QString::fromLatin1(keyEnum.key(i)) + " is named " + name
+                                + " (U+" + QString::number(c.unicode(), 16) + ')'));
+        }
+    }
+
+    QCOMPARE(QKeySequence(Qt::Key_AltGr).toString(QKeySequence::PortableText),
+             QString("AltGr"));
+    QCOMPARE(QKeySequence(Qt::AltModifier | Qt::Key_Dead_Circumflex)
+                    .toString(QKeySequence::PortableText),
+             QString("Alt+Dead Circumflex"));
+    QCOMPARE(QKeySequence::fromString("Alt+Dead Circumflex", QKeySequence::PortableText),
+             QKeySequence(Qt::AltModifier | Qt::Key_Dead_Circumflex));
 }
 
 /*
