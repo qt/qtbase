@@ -3447,6 +3447,17 @@ QAccessibleViewportInterface::~QAccessibleViewportInterface()
     Sets the viewport's position to the given \a position defined in normalized values.
 */
 
+/*!
+    \since 6.13
+    Returns the index of \a child within an indexed viewport, or -1 if \a child
+    is not an item of this viewport. The default implementation returns -1.
+*/
+int QAccessibleViewportInterface::itemIndex(const QAccessibleInterface *child) const
+{
+    Q_UNUSED(child);
+    return -1;
+}
+
 #endif // QT_CONFIG(accessibility)
 
 QT_END_NAMESPACE

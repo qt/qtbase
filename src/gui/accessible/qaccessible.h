@@ -337,6 +337,7 @@ public:
     virtual QSizeF viewportSize() const = 0;
     virtual bool isIndexed() const = 0;
     virtual void setPosition(QPointF position) = 0;
+    virtual int itemIndex(const QAccessibleInterface *child) const;
 };
 
 
