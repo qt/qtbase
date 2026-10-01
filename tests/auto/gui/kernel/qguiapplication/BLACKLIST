@@ -1,9 +1,6 @@
 [quitOnLastWindowClosedWithEventLoopLocker]
 b2qt
 
-[changeFocusWindow]
-wayland
-
 [sendEventsOnProcessEvents]
 linux # QTBUG-152416
 

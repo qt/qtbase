@@ -431,6 +431,13 @@ void tst_QGuiApplication::changeFocusWindow()
     QVERIFY(QTest::qWaitForWindowExposed(&window1));
     QVERIFY(QTest::qWaitForWindowExposed(&window2));
     window1.requestActivate();
+
+    if (QGuiApplication::platformName().startsWith(QLatin1String("wayland"), Qt::CaseInsensitive)
+        && qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(u"GNOME", Qt::CaseInsensitive)) {
+        // Mutter denies activation without an input serial. QTBUG-152026
+        QEXPECT_FAIL("", "wayland compositor denies focus changes without real user input", Abort);
+    }
+
     QTRY_COMPARE(app.focusWindow(), &window1);
 
     window2.requestActivate();
