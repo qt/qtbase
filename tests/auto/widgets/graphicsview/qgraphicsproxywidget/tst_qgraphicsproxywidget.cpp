@@ -3066,6 +3066,9 @@ void tst_QGraphicsProxyWidget::bypassGraphicsProxyWidget()
     if (!QGuiApplicationPrivate::platformIntegration()->hasCapability(QPlatformIntegration::WindowActivation))
         QSKIP("QWindow::requestActivate() is not supported.");
 
+    if (QGuiApplication::platformName().toLower().contains(QStringLiteral("wayland")))
+        QSKIP("Wayland: This test crashes QTBUG-151111");
+
     QFETCH(bool, bypass);
 
     std::unique_ptr<QWidget> widgetGuard(new QWidget);
