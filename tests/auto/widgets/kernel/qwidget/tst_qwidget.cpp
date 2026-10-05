@@ -10087,12 +10087,7 @@ public:
     void resizeEvent(QResizeEvent *) override
     {
         move(QPoint(100,100));
-
-        static bool firstTime = true;
-        if (firstTime)
-            QTimer::singleShot(250, this, &MoveInResizeWidget::resizeMe);
-
-        firstTime = false;
+        QTimer::singleShot(250, this, &MoveInResizeWidget::resizeMe);
     }
 
 public slots:
