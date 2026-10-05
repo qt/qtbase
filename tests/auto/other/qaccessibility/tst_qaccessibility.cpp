@@ -709,41 +709,41 @@ void tst_QAccessibility::textAttributes_data()
     QTest::addColumn<int>("endOffsetResult");
     QTest::addColumn<QStringList>("attributeResult");
 
-    static QFont defaultFont;
+    QFont defaultFont;
     defaultFont.setFamily("");
     defaultFont.setPointSize(13);
 
-    static QFont defaultComplexFont = defaultFont;
+    QFont defaultComplexFont = defaultFont;
     defaultComplexFont.setFamily("Arial");
     defaultComplexFont.setPointSize(20);
     defaultComplexFont.setWeight(QFont::Bold);
     defaultComplexFont.setStyle(QFont::StyleItalic);
     defaultComplexFont.setUnderline(true);
 
-    static QStringList defaults = QString("font-style:normal;font-weight:normal;text-align:left;text-position:baseline;font-size:13pt;text-line-through-type:none").split(';');
-    static QStringList bold = defaults;
+    QStringList defaults = QString("font-style:normal;font-weight:normal;text-align:left;text-position:baseline;font-size:13pt;text-line-through-type:none").split(';');
+    QStringList bold = defaults;
     bold[1] = QString::fromLatin1("font-weight:bold");
 
-    static QStringList italic = defaults;
+    QStringList italic = defaults;
     italic[0] = QString::fromLatin1("font-style:italic");
 
-    static QStringList boldItalic = defaults;
+    QStringList boldItalic = defaults;
     boldItalic[0] = QString::fromLatin1("font-style:italic");
     boldItalic[1] = QString::fromLatin1("font-weight:bold");
 
-    static QStringList monospace = defaults;
+    QStringList monospace = defaults;
     monospace.append(QLatin1String("font-family:\"monospace\""));
 
-    static QStringList font8pt = defaults;
+    QStringList font8pt = defaults;
     font8pt[4] = (QLatin1String("font-size:8pt"));
 
-    static QStringList color = defaults;
+    QStringList color = defaults;
     color << QLatin1String("color:rgb(240,241,242)") << QLatin1String("background-color:rgb(20,240,30)");
 
-    static QStringList rightAlign = defaults;
+    QStringList rightAlign = defaults;
     rightAlign[2] = QStringLiteral("text-align:right");
 
-    static QStringList defaultFontDifferent = defaults;
+    QStringList defaultFontDifferent = defaults;
     defaultFontDifferent[0] = QString::fromLatin1("font-style:italic");
     defaultFontDifferent[1] = QString::fromLatin1("font-weight:bold");
     defaultFontDifferent[4] = QString::fromLatin1("font-size:20pt");
@@ -751,17 +751,17 @@ void tst_QAccessibility::textAttributes_data()
     defaultFontDifferent.append("text-underline-type:single");
     defaultFontDifferent.append("font-family:\"Arial\"");
 
-    static QStringList defaultFontDifferentBoldItalic = defaultFontDifferent;
+    QStringList defaultFontDifferentBoldItalic = defaultFontDifferent;
     defaultFontDifferentBoldItalic[0] = QString::fromLatin1("font-style:italic");
     defaultFontDifferentBoldItalic[1] = QString::fromLatin1("font-weight:bold");
 
-    static QStringList defaultFontDifferentMonospace = defaultFontDifferent;
+    QStringList defaultFontDifferentMonospace = defaultFontDifferent;
     defaultFontDifferentMonospace[8] = (QLatin1String("font-family:\"monospace\""));
 
-    static QStringList defaultFontDifferentFont8pt = defaultFontDifferent;
+    QStringList defaultFontDifferentFont8pt = defaultFontDifferent;
     defaultFontDifferentFont8pt[4] = (QLatin1String("font-size:8pt"));
 
-    static QStringList defaultFontDifferentColor = defaultFontDifferent;
+    QStringList defaultFontDifferentColor = defaultFontDifferent;
     defaultFontDifferentColor << QLatin1String("color:rgb(240,241,242)") << QLatin1String("background-color:rgb(20,240,30)");
 
     QTest::newRow("defaults 1") << defaultFont << "hello" << 0 << 0 << 5 << defaults;
