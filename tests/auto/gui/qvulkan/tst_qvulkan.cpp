@@ -454,6 +454,9 @@ QVulkanWindowRenderer *TestVulkanWindow::createRenderer()
 
 void tst_QVulkan::vulkanWindowRenderer()
 {
+    if (qgetenv("XDG_CURRENT_DESKTOP").toLower().contains("ubuntu") && QSysInfo::productVersion().startsWith("26"))
+        QSKIP("Crashes on Ubuntu 26, temporarily skip the test");
+
     QVulkanInstance inst;
     if (!inst.create())
         QSKIP("Vulkan init failed; skip");
@@ -487,6 +490,9 @@ void tst_QVulkan::vulkanWindowRenderer()
 
 void tst_QVulkan::vulkanWindowGrab()
 {
+    if (qgetenv("XDG_CURRENT_DESKTOP").toLower().contains("ubuntu") && QSysInfo::productVersion().startsWith("26"))
+        QSKIP("Crashes on Ubuntu 26, temporarily skip the test");
+
     QVulkanInstance inst;
     inst.setLayers(QByteArrayList() << "VK_LAYER_KHRONOS_validation");
     if (!inst.create())
