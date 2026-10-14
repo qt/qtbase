@@ -239,6 +239,35 @@ static Qt::Alignment fixedAlignment(Qt::Alignment alignment, Qt::LayoutDirection
     }
 }
 
+static Qt::Alignment labelItemAlignment(const QFormLayoutItem *label)
+{
+    if (!label->item->widget())
+        return {};
+    return label->item->alignment();
+}
+
+static Qt::Alignment labelHorizontalAlignment(
+    const QFormLayoutItem *label, Qt::Alignment labelAlignment)
+{
+    constexpr Qt::Alignment positioningFlags = Qt::AlignLeft | Qt::AlignRight | Qt::AlignHCenter;
+    const Qt::Alignment itemAlignment = labelItemAlignment(label) & Qt::AlignHorizontal_Mask;
+    if (itemAlignment & positioningFlags)
+        return itemAlignment;
+    return labelAlignment;
+}
+
+static Qt::Alignment labelVerticalAlignment(
+    const QFormLayoutItem *label, Qt::Alignment styleAlignment)
+{
+    constexpr Qt::Alignment positioningFlags = Qt::AlignTop | Qt::AlignVCenter | Qt::AlignBottom;
+    const Qt::Alignment itemAlignment = labelItemAlignment(label) & positioningFlags;
+    if (itemAlignment)
+        return itemAlignment;
+    if (!label->sideBySide)
+        return {};
+    return styleAlignment & positioningFlags;
+}
+
 static int storageIndexFromLayoutItem(const QFormLayoutPrivate::ItemMatrix &m,
                                       QFormLayoutItem *item)
 {
@@ -2043,6 +2072,15 @@ QFormLayout::RowWrapPolicy QFormLayout::rowWrapPolicy() const
     default is Qt::AlignLeft; for the other styles, the default is
     Qt::AlignRight.
 
+    Vertical flags in this property are ignored, and a label sits at the top
+    of its row unless something else positions it. Since Qt 6.13, a vertical
+    flag returned for QStyle::SH_FormLayoutLabelAlignment positions every
+    label that sits beside its field and does not grow vertically, and an
+    alignment set on a label widget with QLayout::setAlignment() positions
+    that label in either direction, taking precedence over both this
+    property and the style. This property only reports the horizontal part
+    of the style's alignment.
+
     \sa formAlignment
 */
 
@@ -2059,7 +2097,8 @@ Qt::Alignment QFormLayout::labelAlignment() const
 {
     Q_D(const QFormLayout);
     if (!d->labelAlignment) {
-        return Qt::Alignment(d->getStyle()->styleHint(QStyle::SH_FormLayoutLabelAlignment));
+        return Qt::Alignment(d->getStyle()->styleHint(QStyle::SH_FormLayoutLabelAlignment))
+            & Qt::AlignHorizontal_Mask;
     } else {
         return d->labelAlignment;
     }
@@ -2200,6 +2239,9 @@ void QFormLayoutPrivate::arrangeWidgets(const QList<QLayoutStruct> &layouts, QRe
             leftOffset >>= 1;
     }
 
+    const auto styleLabelAlignment =
+        Qt::Alignment(getStyle()->styleHint(QStyle::SH_FormLayoutLabelAlignment));
+
     for (i = 0; i < rr; ++i) {
         QFormLayoutItem *label = m_matrix(i, 0);
         QFormLayoutItem *field = m_matrix(i, 1);
@@ -2209,6 +2251,8 @@ void QFormLayoutPrivate::arrangeWidgets(const QList<QLayoutStruct> &layouts, QRe
 
         if (label && label->vLayoutIndex > -1) {
             int height = layouts.at(label->vLayoutIndex).size;
+            const Qt::Alignment verticalAlignment =
+                labelVerticalAlignment(label, styleLabelAlignment);
             if ((label->expandingDirections() & Qt::Vertical) == 0) {
                 /*
                     If the field on the right-hand side is tall,
@@ -2219,16 +2263,25 @@ void QFormLayoutPrivate::arrangeWidgets(const QList<QLayoutStruct> &layouts, QRe
                 height = qMin(height,
                               qMin(label->sizeHint.height() * 7 / 4,
                                    label->maxSize.height()));
+                if (verticalAlignment)
+                    height = qMin(height, label->sizeHint.height());
             }
 
             QSize sz(qMin(label->layoutWidth, label->sizeHint.width()), height);
             int x = leftOffset + rect.x() + label->layoutPos;
-            const auto fAlign = fixedAlignment(q->labelAlignment(), layoutDirection);
+            const auto fAlign = fixedAlignment(
+                labelHorizontalAlignment(label, q->labelAlignment()), layoutDirection);
             if (fAlign & Qt::AlignRight)
                 x += label->layoutWidth - sz.width();
             else if (fAlign & Qt::AlignHCenter)
                 x += label->layoutWidth / 2 - sz.width() / 2;
-            QPoint p(x, layouts.at(label->vLayoutIndex).pos);
+            const QLayoutStruct &row = layouts.at(label->vLayoutIndex);
+            int y = row.pos;
+            if (verticalAlignment & Qt::AlignVCenter)
+                y += (row.size - height) / 2;
+            else if (verticalAlignment & Qt::AlignBottom)
+                y += row.size - height;
+            QPoint p(x, y);
             // ### expansion & sizepolicy stuff
 
             label->setGeometry(QStyle::visualRect(layoutDirection, rect, QRect(p, sz)));
