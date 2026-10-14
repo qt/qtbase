@@ -30,3 +30,39 @@ if(NOT WIN32 AND NOT QNX)
 
     qt_autogen_tools_initial_setup(tst_qfactoryloader_badplugin)
 endif()
+
+## This plugin fails to load because the helper library it links against
+## ("missinglib") is not on the runtime search path.
+qt_internal_add_cmake_library(tst_qfactoryloader_missinglib
+    SHARED
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/../baddep"
+    SOURCES
+        missinglib.cpp missinglib.h
+    LIBRARIES
+        Qt::Core
+)
+qt_internal_add_cmake_library(tst_qfactoryloader_badplugin2
+    MODULE
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/../bad/bin"
+    SOURCES
+        badplugin2.cpp badplugin2.h
+    LIBRARIES
+        Qt::Core
+        tst_qfactoryloader_missinglib
+)
+
+# On Apple, record the dependency as "@rpath/..." rather than an absolute
+# build-tree path, so that stripping badplugin2's rpath below is enough to
+# make the library unfindable at load time.
+set_target_properties(tst_qfactoryloader_missinglib PROPERTIES
+    MACOSX_RPATH ON
+    INSTALL_NAME_DIR "@rpath"
+    BUILD_WITH_INSTALL_NAME_DIR ON
+)
+set_target_properties(tst_qfactoryloader_badplugin2 PROPERTIES
+    SKIP_BUILD_RPATH ON
+)
+
+add_dependencies(tst_qfactoryloader tst_qfactoryloader_badplugin2)
+
+qt_autogen_tools_initial_setup(tst_qfactoryloader_badplugin2)

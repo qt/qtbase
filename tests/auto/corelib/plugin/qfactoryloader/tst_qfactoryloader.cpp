@@ -46,6 +46,21 @@ void tst_QFactoryLoader::initTestCase()
     binFolder = QFINDTESTDATA(binFolderC);
     QVERIFY2(!binFolder.isEmpty(), "Unable to locate 'bin' folder");
 #endif
+
+    QStringView baddepPath = u"/baddep";
+#if defined(Q_OS_WIN)
+#  define SYS_LIB_PATH_NAME     "PATH"
+    baddepPath = u"\\baddep";
+#elif defined(Q_OS_DARWIN)
+#  define SYS_LIB_PATH_NAME     "DYLD_LIBRARY_PATH"
+#else
+#  define SYS_LIB_PATH_NAME     "LD_LIBRARY_PATH"
+#endif
+    QString sysLibraryPath = qEnvironmentVariable(SYS_LIB_PATH_NAME);
+    QVERIFY2(!sysLibraryPath.contains(baddepPath),
+             "Your " SYS_LIB_PATH_NAME " environment variable contains the bad dependency dir; "
+             "if you're running this in Qt Creator, turn off the 'Add build library search path' "
+             "setting or run from a shell.");
 }
 
 void tst_QFactoryLoader::usingTwoFactoriesFromSameDir()
@@ -262,11 +277,8 @@ void tst_QFactoryLoader::prefersBetterQtVersionMatch()
 
 void tst_QFactoryLoader::qLoadPluginWithLoadError()
 {
-#if !QT_CONFIG(library) || !defined(Q_OS_UNIX) || defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
+#if !QT_CONFIG(library) || defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
     QSKIP("Test not applicable in this configuration.");
-#elif defined(Q_OS_QNX)
-    QSKIP("Attempting to load the badplugin causes the dynamic linker to crash on exit "
-          "(QTBUG-114682)");
 #else
     // When several plugins offer the same capability (here, the same interface
     // IID) and the one found first fails to load, qLoadPlugin() must fall back
@@ -279,21 +291,27 @@ void tst_QFactoryLoader::qLoadPluginWithLoadError()
     const QString goodParent = QFileInfo(binFolder).absolutePath();
     const QString badParent = goodParent + QLatin1String("/bad");
 
-    // Search badplugin's directory before plugin2's, so the broken plugin is
-    // found first.
+    // Search the broken plugins' directory before plugin2's
     QCoreApplication::setLibraryPaths({ badParent, goodParent });
 
     const QString suffix = QLatin1Char('/') + QLatin1String(binFolderC);
     QFactoryLoader loader(PluginInterface2_iid, suffix);
 
-    // Confirm that the plugins were found in the order we expected:
+    // Confirm that the plugins were found in the order we expected: the broken
+    // plugins (in some order) first, then plugin2.
     const QFactoryLoader::MetaDataList md = loader.metaData();
-    QCOMPARE(md.size(), 2);
-    QCOMPARE(md[0].value(QtPluginMetaDataKeys::ClassName), "BadPlugin");
-    QCOMPARE(md[1].value(QtPluginMetaDataKeys::ClassName), "Plugin2");
+    QCOMPARE_GE(md.size(), 2);
+    for (int i = 0; i < md.size() - 1; ++i) {
+        QString className = md[i].value(QtPluginMetaDataKeys::ClassName).toString();
+        QVERIFY2(className.startsWith("BadPlugin"), qPrintable(className));
+    }
+    QCOMPARE(md.last().value(QtPluginMetaDataKeys::ClassName), "Plugin2");
 
     // There is no preference among those, so scan order must have been kept
-    QCOMPARE(loader.indexesForKey("factory"), (QList<int>{ 0, 1 }));
+    if (md.size() == 3)
+        QCOMPARE(loader.indexesForKey("factory"), (QList<int>{ 0, 1, 2 }));
+    else
+        QCOMPARE(loader.indexesForKey("factory"), (QList<int>{ 0, 1 }));
 
     PluginInterface2 *plugin =
             qLoadPlugin<PluginInterface2, FactoryInterface2>(&loader, "factory");
@@ -304,11 +322,8 @@ void tst_QFactoryLoader::qLoadPluginWithLoadError()
 
 void tst_QFactoryLoader::ranksFallbacksByMatch()
 {
-#if !QT_CONFIG(library) || !defined(Q_OS_UNIX) || defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
+#if !QT_CONFIG(library) || defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
     QSKIP("Test not applicable in this configuration.");
-#elif defined(Q_OS_QNX)
-    QSKIP("Attempting to load the badplugin causes the dynamic linker to crash on exit "
-          "(QTBUG-114682)");
 #elif QT_VERSION_MINOR == 0
     // oldplugin fakes Qt minor version 0; if the real Qt minor is also 0, it is
     // an exact match rather than a worse one, so it would not sort to the tail.
@@ -316,11 +331,13 @@ void tst_QFactoryLoader::ranksFallbacksByMatch()
 #else
     // Same as above, but test the whole match quality:
     //
-    // Three plugins offer the "factory" key: the exact-version plugin2 and
-    // badplugin, and the worse-version oldplugin. They are searched in the
-    // order plugin2, oldplugin, badplugin, so scan order alone would give {0,
-    // 1, 2}. Instead the two exact matches must come first (ties broken by
-    // discovery order) and the old-version plugin must drop to the tail.
+    // Several plugins offer the "factory" key: the exact-version plugin2, one
+    // or more broken plugins, plus the worse-version oldplugin. They are
+    // searched in the order plugin2, oldplugin, then the broken plugins, so
+    // scan order alone would keep oldplugin in the middle. Instead the exact
+    // matches must come first (ties broken by discovery order) and the
+    // old-version plugin must drop to the tail.
+
     auto restoreLibraryPaths = qScopeGuard([&] {
         QCoreApplication::setLibraryPaths(QStringList());
     });
@@ -334,17 +351,24 @@ void tst_QFactoryLoader::ranksFallbacksByMatch()
     const QString suffix = QLatin1Char('/') + QLatin1String(binFolderC);
     QFactoryLoader loader(PluginInterface2_iid, suffix);
 
-    // Confirm that the plugins were found in the order we expected:
+    // Confirm that the plugins were found in the order we expected: plugin2,
+    // then oldplugin, then the broken plugins (in some order).
     const QFactoryLoader::MetaDataList md = loader.metaData();
-    QCOMPARE(md.size(), 3);
+    QCOMPARE_GE(md.size(), 3);
     QCOMPARE(md[0].value(QtPluginMetaDataKeys::ClassName), "Plugin2");
     QCOMPARE(md[1].value(QtPluginMetaDataKeys::ClassName), "OldPlugin");
-    QCOMPARE(md[2].value(QtPluginMetaDataKeys::ClassName), "BadPlugin");
+    for (int i = 2; i < md.size(); ++i) {
+        QString className = md[i].value(QtPluginMetaDataKeys::ClassName).toString();
+        QVERIFY2(className.startsWith("BadPlugin"), qPrintable(className));
+    }
 
-    // Ranked best-first: the exact-version plugin2 and badplugin lead (plugin2
-    // before badplugin, as it was scanned first), and oldplugin is the last
-    // resort. Scan order would have produced {0, 1, 2}.
-    QCOMPARE(loader.indexesForKey("factory"), (QList<int>{ 0, 2, 1 }));
+    // Ranked best-first: the exact-version plugin2 and the exact-version broken
+    // plugins lead (in scan order), and the worse-version oldplugin is the last
+    // resort. Scan order would have kept oldplugin (index 1) in the middle.
+    if (md.size() == 3)
+        QCOMPARE(loader.indexesForKey("factory"), (QList<int>{ 0, 2, 1 }));
+    else
+        QCOMPARE(loader.indexesForKey("factory"), (QList<int>{ 0, 2, 3, 1 }));
 #endif
 }
 
