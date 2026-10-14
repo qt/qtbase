@@ -86,6 +86,11 @@ private slots:
     void setFieldGrowthPolicy();
     void setRowWrapPolicy();
     void setLabelAlignment();
+    void styleLabelVerticalAlignment();
+    void labelItemAlignment();
+    void expandingLabelIgnoresStyleVerticalAlignment();
+    void labelItemNonPositionAlignmentFallsBack();
+    void labelLayoutOwnAlignmentIgnored();
     void setFormAlignment();
 
 /*
@@ -490,8 +495,169 @@ void tst_QFormLayout::setRowWrapPolicy()
 {
 }
 
+class LabelAlignmentStyle final : public QProxyStyle
+{
+public:
+    explicit LabelAlignmentStyle(Qt::Alignment labelAlignment)
+        : QProxyStyle(QStyleFactory::create("windows")), m_labelAlignment(labelAlignment)
+    {
+    }
+
+    int styleHint(
+        StyleHint hint, const QStyleOption *option, const QWidget *widget,
+        QStyleHintReturn *returnData) const override
+    {
+        if (hint == SH_FormLayoutLabelAlignment)
+            return int(m_labelAlignment);
+        return QProxyStyle::styleHint(hint, option, widget, returnData);
+    }
+
+private:
+    Qt::Alignment m_labelAlignment;
+};
+
+static constexpr QSize tallFieldSize(100, 80);
+static constexpr QSize formWindowSize(400, 400);
+static constexpr int centeringRoundingTolerance = 1;
+
+static QWidget *createTallField()
+{
+    auto *field = new QWidget;
+    field->setFixedSize(tallFieldSize);
+    return field;
+}
+
+static int verticalCenter(const QWidget *widget)
+{
+    return widget->y() + widget->height() / 2;
+}
+
 void tst_QFormLayout::setLabelAlignment()
 {
+}
+
+void tst_QFormLayout::styleLabelVerticalAlignment()
+{
+    LabelAlignmentStyle style(Qt::AlignRight | Qt::AlignVCenter);
+    QWidget window;
+    window.setStyle(&style);
+    QFormLayout layout(&window);
+    auto *label = new QLabel("Short");
+    QWidget *field = createTallField();
+    layout.addRow(label, field);
+    layout.addRow(new QLabel("A considerably longer label"), new QWidget);
+    window.resize(formWindowSize);
+
+    layout.activate();
+    QCOMPARE(layout.labelAlignment(), Qt::AlignRight);
+    QCOMPARE_LT(label->height(), field->height());
+    QCOMPARE_LE(qAbs(verticalCenter(label) - verticalCenter(field)), centeringRoundingTolerance);
+    QCOMPARE_GT(label->x(), layout.contentsMargins().left());
+
+    constexpr Qt::Alignment ignoredVerticalFlag = Qt::AlignTop;
+    layout.setLabelAlignment(Qt::AlignLeft | ignoredVerticalFlag);
+    layout.activate();
+    QCOMPARE(label->x(), layout.contentsMargins().left());
+    QCOMPARE_LE(qAbs(verticalCenter(label) - verticalCenter(field)), centeringRoundingTolerance);
+
+    layout.setRowWrapPolicy(QFormLayout::WrapAllRows);
+    layout.activate();
+    QCOMPARE_LE(label->y() + label->height(), field->y());
+}
+
+void tst_QFormLayout::labelItemAlignment()
+{
+    LabelAlignmentStyle style(Qt::AlignLeft | Qt::AlignVCenter);
+    QWidget window;
+    window.setStyle(&style);
+    QFormLayout layout(&window);
+    layout.setLabelAlignment(Qt::AlignLeft);
+    auto *topLabel = new QLabel("Top");
+    QWidget *topField = createTallField();
+    layout.addRow(topLabel, topField);
+    auto *bottomLabel = new QLabel("Bottom");
+    QWidget *bottomField = createTallField();
+    layout.addRow(bottomLabel, bottomField);
+    layout.addRow(new QLabel("A considerably longer label"), new QWidget);
+    window.resize(formWindowSize);
+
+    layout.activate();
+    const int leftAlignedX = topLabel->x();
+    QCOMPARE_LE(
+        qAbs(verticalCenter(topLabel) - verticalCenter(topField)), centeringRoundingTolerance);
+
+    layout.setAlignment(topLabel, Qt::AlignRight | Qt::AlignTop);
+    layout.setAlignment(bottomLabel, Qt::AlignBottom);
+    layout.activate();
+    QCOMPARE_GT(topLabel->x(), leftAlignedX);
+    QCOMPARE(topLabel->y(), topField->y());
+    QCOMPARE(bottomLabel->x(), leftAlignedX);
+    QCOMPARE(bottomLabel->y() + bottomLabel->height(), bottomField->y() + bottomField->height());
+}
+
+void tst_QFormLayout::expandingLabelIgnoresStyleVerticalAlignment()
+{
+    LabelAlignmentStyle style(Qt::AlignLeft | Qt::AlignVCenter);
+    QWidget window;
+    window.setStyle(&style);
+    QFormLayout layout(&window);
+    auto *label = new QLabel("Expanding");
+    label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+    QWidget *field = createTallField();
+    layout.addRow(label, field);
+    window.resize(formWindowSize);
+
+    layout.activate();
+    QCOMPARE_LE(label->y(), field->y());
+    QCOMPARE_GE(label->y() + label->height(), field->y() + field->height());
+}
+
+void tst_QFormLayout::labelItemNonPositionAlignmentFallsBack()
+{
+    LabelAlignmentStyle style(Qt::AlignLeft | Qt::AlignVCenter);
+    QWidget window;
+    window.setStyle(&style);
+    QFormLayout layout(&window);
+    layout.setLabelAlignment(Qt::AlignRight);
+    auto *label = new QLabel("Short");
+    QWidget *field = createTallField();
+    layout.addRow(label, field);
+    layout.addRow(new QLabel("A considerably longer label"), new QWidget);
+    window.resize(formWindowSize);
+
+    layout.activate();
+    const int labelX = label->x();
+
+    layout.setAlignment(label, Qt::AlignJustify);
+    layout.activate();
+    QCOMPARE(label->x(), labelX);
+
+    layout.setAlignment(label, Qt::AlignBaseline);
+    layout.activate();
+    QCOMPARE(label->x(), labelX);
+    QCOMPARE_LE(qAbs(verticalCenter(label) - verticalCenter(field)), centeringRoundingTolerance);
+}
+
+void tst_QFormLayout::labelLayoutOwnAlignmentIgnored()
+{
+    LabelAlignmentStyle style(Qt::AlignRight | Qt::AlignVCenter);
+    QWidget window;
+    window.setStyle(&style);
+    QFormLayout layout(&window);
+    auto *labelLayout = new QHBoxLayout;
+    labelLayout->addWidget(new QLabel("Layout"));
+    layout.setLayout(0, QFormLayout::LabelRole, labelLayout);
+    layout.setWidget(0, QFormLayout::FieldRole, createTallField());
+    layout.addRow(new QLabel("A considerably longer label"), new QWidget);
+    window.resize(formWindowSize);
+
+    layout.activate();
+    const QRect styleAlignedGeometry = labelLayout->geometry();
+
+    labelLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    layout.invalidate();
+    layout.activate();
+    QCOMPARE(labelLayout->geometry(), styleAlignedGeometry);
 }
 
 void tst_QFormLayout::setFormAlignment()
