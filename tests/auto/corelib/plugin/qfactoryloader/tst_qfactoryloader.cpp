@@ -154,8 +154,7 @@ void tst_QFactoryLoader::extraSearchPath()
 
 void tst_QFactoryLoader::multiplePaths()
 {
-#if !QT_CONFIG(library) || !(defined(Q_OS_UNIX) && !defined(Q_OS_DARWIN)) \
-    || defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
+#if !QT_CONFIG(library) || !defined(Q_OS_UNIX) || defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
     QSKIP("Test not applicable in this configuration.");
 #else
     auto restoreLibraryPaths = qScopeGuard([&] {
@@ -174,9 +173,16 @@ void tst_QFactoryLoader::multiplePaths()
     const QString suffix = QLatin1Char('/') + QLatin1String(binFolderC);
     QFactoryLoader loader1(PluginInterface1_iid, suffix);
 
-    QLibraryPrivate *library1 = loader1.library("plugin1");
-    QVERIFY(library1);
-    QCOMPARE(library1->loadHints(), QLibrary::PreventUnloadHint);
+    // it should have found the same plugin twice, but the second time it gets
+    // ignored as providing no useful new content (no better)
+    QCOMPARE(loader1.metaData().size(), 1);
+
+    PluginInterface1 *plugin1 = qobject_cast<PluginInterface1 *>(loader1.instance(0));
+    QVERIFY2(plugin1,
+             qPrintable(QString::fromLatin1("Cannot load plugin '%1'")
+                        .arg(QLatin1String(PluginInterface1_iid))));
+
+    QCOMPARE(plugin1->pluginName(), QLatin1String("Plugin1 ok"));
 #endif
 }
 

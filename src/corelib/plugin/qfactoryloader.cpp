@@ -402,16 +402,6 @@ QFactoryLoader::~QFactoryLoader()
     }
 }
 
-#if defined(Q_OS_UNIX) && !defined (Q_OS_DARWIN)
-QLibraryPrivate *QFactoryLoader::library(const QString &key) const
-{
-    const auto it = d->keyMap.find(d->cs ? key : key.toLower());
-    if (it == d->keyMap.cend())
-        return nullptr;
-    return it->second;
-}
-#endif
-
 void QFactoryLoader::refreshAll()
 {
     if (qt_factoryloader_global.exists()) {
