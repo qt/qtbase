@@ -72,6 +72,9 @@ public:
 
 private:
     struct Private {
+        Private(const char *iid, Qt::CaseSensitivity cs)
+            : iid(iid), cs(cs)
+        {}
         QByteArray iid;
         mutable QMutex mutex;
         mutable QList<QtPluginInstanceFunction> usedStaticInstances;
@@ -81,10 +84,10 @@ private:
         std::map<QString, QLibraryPrivate*> keyMap;
         QString suffix;
         QString extraSearchPath;
-        Qt::CaseSensitivity cs;
         QLibrary::LoadHints loadHints;
         void updateSinglePath(const QString &pluginDir);
 #endif
+        Qt::CaseSensitivity cs;
 
         // for compat when we d was a pointer
         auto operator->() { return this; }

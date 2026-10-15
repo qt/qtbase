@@ -431,13 +431,12 @@ void QFactoryLoader::refreshAll()
 QFactoryLoader::QFactoryLoader(const char *iid,
                                const QString &suffix,
                                Qt::CaseSensitivity cs)
+    : d(iid, cs)
 {
     Q_ASSERT_X(suffix.startsWith(u'/'), "QFactoryLoader",
                "For historical reasons, the suffix must start with '/' (and it can't be empty)");
 
-    d->iid = iid;
 #if QT_CONFIG(library)
-    d->cs = cs;
     d->suffix = suffix;
 # ifdef Q_OS_ANDROID
     if (!d->suffix.isEmpty() && d->suffix.at(0) == u'/')
@@ -449,7 +448,6 @@ QFactoryLoader::QFactoryLoader(const char *iid,
     qt_factoryloader_global->loaders.append(this);
 #else
     Q_UNUSED(suffix);
-    Q_UNUSED(cs);
 #endif
 }
 
@@ -601,7 +599,7 @@ int QFactoryLoader::indexOf(const QString &needle) const
     for (int i = 0; i < int(metaDataList.size()); ++i) {
         const QCborArray &keys = metaDataList[i];
         for (QCborValueConstRef key : keys) {
-            if (key.toString().compare(needle, Qt::CaseInsensitive) == 0)
+            if (key.toString().compare(needle, d->cs) == 0)
                 return i;
         }
     }

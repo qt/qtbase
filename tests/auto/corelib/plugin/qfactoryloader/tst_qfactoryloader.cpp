@@ -60,7 +60,7 @@ void tst_QFactoryLoader::usingTwoFactoriesFromSameDir()
     QVersionNumber qtVersion(QT_VERSION_MAJOR, 0);
 
     const QString suffix = QLatin1Char('/') + QLatin1String(binFolderC);
-    QFactoryLoader loader1(PluginInterface1_iid, suffix);
+    QFactoryLoader loader1(PluginInterface1_iid, suffix, Qt::CaseInsensitive);
     const QFactoryLoader::MetaDataList list1 = loader1.metaData();
     const QList<QCborArray> keys1 = loader1.metaDataKeys();
     QCOMPARE(list1.size(), 1);
