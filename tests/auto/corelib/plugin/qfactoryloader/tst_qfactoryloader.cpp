@@ -34,7 +34,7 @@ private slots:
     void staticPlugin();
 };
 
-static const char binFolderC[] = "bin";
+static const QLatin1StringView binFolderC("bin");
 
 void tst_QFactoryLoader::initTestCase()
 {
@@ -154,7 +154,7 @@ void tst_QFactoryLoader::extraSearchPath()
 
 void tst_QFactoryLoader::multiplePaths()
 {
-#if !QT_CONFIG(library) || !defined(Q_OS_UNIX) || defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
+#if !QT_CONFIG(library) || defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
     QSKIP("Test not applicable in this configuration.");
 #else
     auto restoreLibraryPaths = qScopeGuard([&] {
@@ -163,10 +163,11 @@ void tst_QFactoryLoader::multiplePaths()
 
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
+    QDir(dir.path()).mkdir(binFolderC);
 
-    QString pluginsPath = QFileInfo(binFolder, binFolderC).absolutePath();
-    QString linkPath = dir.filePath(binFolderC);
-    QVERIFY(QFile::link(pluginsPath, linkPath));
+    // copy "plugin1"'s file(s)
+    for (const QFileInfo &src : QDir(binFolder).entryInfoList({ "*plugin1*" }))
+        QVERIFY(QFile::copy(src.filePath(), dir.filePath(binFolderC + '/' + src.fileName())));
 
     QCoreApplication::setLibraryPaths({ QFileInfo(binFolder).absolutePath(), dir.path() });
 
