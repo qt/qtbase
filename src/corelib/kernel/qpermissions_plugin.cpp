@@ -37,8 +37,8 @@ QPermissionPlugin *permissionPlugin(const QPermission &permission)
         if (permissions.contains(QString::fromUtf8(permissionType))) {
             auto className = metaDataList.at(i).value(QtPluginMetaDataKeys::ClassName).toString();
             qCDebug(lcPermissions) << "Found matching plugin" << qUtf8Printable(className);
-            auto *plugin = static_cast<QPermissionPlugin*>(pluginLoader()->instance(i));
-            return plugin;
+            if (auto *plugin = static_cast<QPermissionPlugin*>(pluginLoader()->instance(i)))
+                return plugin;
         }
     }
 

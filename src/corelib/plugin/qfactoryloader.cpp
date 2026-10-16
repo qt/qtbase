@@ -21,6 +21,8 @@
 
 #include <qtcore_tracepoints_p.h>
 
+#include <algorithm>
+
 QT_BEGIN_NAMESPACE
 
 using namespace Qt::StringLiterals;
@@ -614,35 +616,48 @@ QMultiMap<int, QString> QFactoryLoader::keyMap() const
 // (the best Qt-version/config match), or -1 if there is none.
 int QFactoryLoader::indexOf(const QString &needle) const
 {
-    const auto isBetterProvider = [&]([[maybe_unused]] int candidate,
-                                      [[maybe_unused]] int cur) -> bool {
-#if QT_CONFIG(library)
-        const int dynamicCount = int(d->libraries.size());
-        if (candidate < dynamicCount && cur < dynamicCount) {
-            return isPluginBetterMatch(d->libraries[candidate].get(), candidate,
-                                       d->libraries[cur].get(), cur);
-        }
-#endif
-        return false;
-    };
+    return indexesForKey(needle).value(0, -1);
+}
 
-    int bestMatch = -1;
+// Returns the indexes of all plugins that offer \a needle as a key, sorted by
+// preference (see isPluginBetterMatch()).
+QList<int> QFactoryLoader::indexesForKey(const QString &needle) const
+{
+    QList<int> result;
     const QList<QCborArray> metaDataList = metaDataKeys();
+
+    int dynamicCount = 0;
+#if QT_CONFIG(library)
+    dynamicCount = int(d->libraries.size());
+#endif
+
+    qsizetype dynamicEnd = 0;
     for (int i = 0; i < int(metaDataList.size()); ++i) {
         const QCborArray &keys = metaDataList[i];
         for (QCborValueConstRef key : keys) {
-            if (key.toString().compare(needle, d->cs) != 0)
-                continue;
-            if (bestMatch < 0) {
-                bestMatch = i;
-                continue;
+            if (key.toString().compare(needle, d->cs) == 0) {
+                result.append(i);
+                if (i < dynamicCount)
+                    dynamicEnd = result.size();
+                break;
             }
-
-            // is this a better match?
-            if (isBetterProvider(i, bestMatch))
-                bestMatch = i;
         }
     }
-    return bestMatch;
+
+#if QT_CONFIG(library)
+    // Rank only the dynamic candidates best-match-first; the already-loaded
+    // (hence compatible) static plugins keep their order. The first element
+    // thus matches the preferred provider recorded in keyMap during update(),
+    // which library() reports too.
+    QMutexLocker locker(&d->mutex);
+    std::stable_sort(result.begin(), result.begin() + dynamicEnd, [&](int a, int b) {
+        return isPluginBetterMatch(d->libraries[a].get(), a,
+                                   d->libraries[b].get(), b);
+    });
+#else
+    Q_UNUSED(dynamicEnd);
+#endif
+    return result;
 }
+
 QT_END_NAMESPACE

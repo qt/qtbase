@@ -1126,10 +1126,12 @@ void QIcon::addPixmap(const QPixmap &pixmap, Mode mode, State state)
 static QIconEngine *iconEngineFromSuffix(const QString &fileName, const QString &suffix)
 {
     if (!suffix.isEmpty()) {
-        const int index = iceLoader()->indexOf(suffix);
-        if (index != -1) {
+        // More than one plugin may support the same suffix.
+        const QList<int> indexes = iceLoader()->indexesForKey(suffix);
+        for (int index : indexes) {
             if (QIconEnginePlugin *factory = qobject_cast<QIconEnginePlugin*>(iceLoader()->instance(index))) {
-                return factory->create(fileName);
+                if (QIconEngine *engine = factory->create(fileName))
+                    return engine;
             }
         }
     }
@@ -1963,12 +1965,14 @@ QDataStream &operator>>(QDataStream &s, QIcon &icon)
             icon.d = new QIconPrivate(new QThemeIconEngine);
             icon.d->engine->read(s);
         } else {
-            const int index = iceLoader()->indexOf(key);
-            if (index != -1) {
+            // More than one plugin may provide the same key.
+            const QList<int> indexes = iceLoader()->indexesForKey(key);
+            for (int index : indexes) {
                 if (QIconEnginePlugin *factory = qobject_cast<QIconEnginePlugin*>(iceLoader()->instance(index))) {
                     if (QIconEngine *engine= factory->create()) {
                         icon.d = new QIconPrivate(engine);
                         engine->read(s);
+                        break;
                     } // factory
                 } // instance
             } // index

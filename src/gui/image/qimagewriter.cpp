@@ -146,12 +146,13 @@ static QImageIOHandler *createWriteHandlerHelper(QIODevice *device,
         // suffix.
         qCDebug(lcImageWriter) << "Checking if any plugins have explicitly declared support"
                                << "for the format" << testFormat;
-        const int index = keyMap.key(QString::fromLatin1(suffix), -1);
-        if (index != -1) {
+        const QList<int> indexes = l->indexesForKey(QString::fromLatin1(suffix));
+        for (int index : indexes) {
             QImageIOPlugin *plugin = qobject_cast<QImageIOPlugin *>(l->instance(index));
             if (plugin && (plugin->capabilities(device, suffix) & QImageIOPlugin::CanWrite)) {
                 handler = plugin->create(device, suffix);
                 qCDebug(lcImageWriter) << plugin << "can write the format" << testFormat;
+                break;
             }
         }
     }

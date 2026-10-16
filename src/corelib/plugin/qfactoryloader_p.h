@@ -57,7 +57,9 @@ public:
 
     void setExtraSearchPath(const QString &path);
     QMultiMap<int, QString> keyMap() const;
+
     int indexOf(const QString &needle) const;
+    QList<int> indexesForKey(const QString &needle) const;
 
     using MetaDataList = QList<QPluginParsedMetaData>;
 
@@ -97,8 +99,8 @@ private:
 template <class FactoryInterface>
 FactoryInterface *qLoadPluginInstance(const QFactoryLoader *loader, const QString &key)
 {
-    const int index = loader->indexOf(key);
-    if (index != -1) {
+    const QList<int> indexes = loader->indexesForKey(key);
+    for (int index : indexes) {
         if (FactoryInterface *factory = qobject_cast<FactoryInterface *>(loader->instance(index)))
             return factory;
     }
@@ -111,11 +113,14 @@ FactoryInterface *qLoadPluginInstance(const QFactoryLoader *loader, const QStrin
 template <class PluginInterface, class FactoryInterface, typename ...Args>
 PluginInterface *qLoadPlugin(const QFactoryLoader *loader, const QString &key, Args &&...args)
 {
-    const int index = loader->indexOf(key);
-    if (index != -1) {
+    // More than one plugin may provide the same key. Try them in order until
+    // one succeeds loading and whose factory succeds.
+    const QList<int> indexes = loader->indexesForKey(key);
+    for (int index : indexes) {
         QObject *factoryObject = loader->instance(index);
         if (FactoryInterface *factory = qobject_cast<FactoryInterface *>(factoryObject))
-            if (PluginInterface *result = factory->create(key, std::forward<Args>(args)...))
+            // no std::move() because we may call create() more than once
+            if (PluginInterface *result = factory->create(key, args...))
                 return result;
     }
     return nullptr;
