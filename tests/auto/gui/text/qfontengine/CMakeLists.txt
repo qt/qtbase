@@ -27,12 +27,20 @@ set_source_files_properties("../../../shared/resources/testfont_glyphsize.ttf"
 set_source_files_properties("../../../shared/resources/testfont_colrv1_deep.ttf"
     PROPERTIES QT_RESOURCE_ALIAS "testfont_colrv1_deep.ttf"
 )
+set_source_files_properties("../../../shared/resources/testfont_ebdt8bit.ttf"
+    PROPERTIES QT_RESOURCE_ALIAS "testfont_ebdt8bit.ttf"
+)
+set_source_files_properties("../../../shared/resources/testfont_ebdt8bit_bitmaponly.ttf"
+    PROPERTIES QT_RESOURCE_ALIAS "testfont_ebdt8bit_bitmaponly.ttf"
+)
 set(testfonts_resource_files
     "../../../shared/resources/test.ttf"
     "../../../shared/resources/testfont.ttf"
     "../../../shared/resources/testfont_variable.ttf"
     "../../../shared/resources/testfont_glyphsize.ttf"
     "../../../shared/resources/testfont_colrv1_deep.ttf"
+    "../../../shared/resources/testfont_ebdt8bit.ttf"
+    "../../../shared/resources/testfont_ebdt8bit_bitmaponly.ttf"
 )
 
 qt_internal_add_test(tst_qfontengine
