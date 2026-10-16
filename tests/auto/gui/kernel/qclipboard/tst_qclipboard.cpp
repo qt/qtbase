@@ -461,11 +461,17 @@ void tst_QClipboard::clearBeforeSetText()
     QGuiApplication::processEvents();
     QCOMPARE(QGuiApplication::clipboard()->text(), text);
 
-    // same with clear()
+    // same with clear(): we must give up ownership. We can't assert that the
+    // system clipboard is empty on xcb, since a desktop clipboard manager may
+    // immediately reclaim the selection and republish its own persisted content.
     QGuiApplication::clipboard()->clear();
-    QVERIFY(QGuiApplication::clipboard()->text().isEmpty());
+    QVERIFY(!QGuiApplication::clipboard()->ownsClipboard());
+    if (!QGuiApplication::platformName().startsWith("xcb"_L1))
+        QVERIFY(QGuiApplication::clipboard()->text().isEmpty());
     QGuiApplication::processEvents();
-    QVERIFY(QGuiApplication::clipboard()->text().isEmpty());
+    QVERIFY(!QGuiApplication::clipboard()->ownsClipboard());
+    if (!QGuiApplication::platformName().startsWith("xcb"_L1))
+        QVERIFY(QGuiApplication::clipboard()->text().isEmpty());
 
     // setText() again
     QGuiApplication::clipboard()->setText(text);
@@ -475,7 +481,9 @@ void tst_QClipboard::clearBeforeSetText()
 
     // clear() immediately followed by setText() should still return the text
     QGuiApplication::clipboard()->clear();
-    QVERIFY(QGuiApplication::clipboard()->text().isEmpty());
+    QVERIFY(!QGuiApplication::clipboard()->ownsClipboard());
+    if (!QGuiApplication::platformName().startsWith("xcb"_L1))
+        QVERIFY(QGuiApplication::clipboard()->text().isEmpty());
     QGuiApplication::clipboard()->setText(text);
     QCOMPARE(QGuiApplication::clipboard()->text(), text);
     QGuiApplication::processEvents();
@@ -497,11 +505,14 @@ void tst_QClipboard::clearBeforeSetMimeData() // QTBUG-108346
     // clear() immediately followed by setMimeData() should expose the new data,
     // with no stale leftover formats from before the clear(). On platforms where
     // a desktop clipboard manager can race in to claim the selection after clear()
-    // releases it (e.g. to persist the outgoing content via the ICCCM SAVE_TARGETS protocol),
+    // releases it (e.g. to persist the outgoing content),
     // reusing a stale cached ownership timestamp when re-claiming it in setMimeData() would
     // lose that race, and this would then fail or time out below.
     QGuiApplication::clipboard()->clear();
-    QVERIFY(QGuiApplication::clipboard()->mimeData()->formats().isEmpty());
+    QVERIFY(!QGuiApplication::clipboard()->ownsClipboard());
+    // QTBUG-108346 regression check; not valid on xcb, where a clipboard manager may reclaim
+    if (!QGuiApplication::platformName().startsWith("xcb"_L1))
+        QVERIFY(QGuiApplication::clipboard()->mimeData()->formats().isEmpty());
 
     auto *mimeData = new QMimeData;
     mimeData->setHtml(html);

@@ -522,15 +522,17 @@ void QXcbClipboard::handleSelectionRequest(xcb_selection_request_event_t *req)
 
     d = m_clientClipboard[mode];
 
-    if (!d) {
-        qCWarning(lcQpaClipboard, "QXcbClipboard: Cannot transfer data, no data available");
+    // Check whether e.g. a clipboard manager raced in right after we released ownership via
+    // QClipboard::clear() or setMimeData(), or the request predates our current ownership: it's ok, don't warn
+    if (m_timestamp[mode] == XCB_CURRENT_TIME // we don't own the selection anymore
+            || (req->time != XCB_CURRENT_TIME && req->time < m_timestamp[mode])) {
+        qCDebug(lcQpaClipboard, "QXcbClipboard: SelectionRequest too old, or we no longer own the selection");
         xcb_send_event(xcb_connection(), false, req->requestor, XCB_EVENT_MASK_NO_EVENT, (const char *)&event);
         return;
     }
 
-    if (m_timestamp[mode] == XCB_CURRENT_TIME // we don't own the selection anymore
-            || (req->time != XCB_CURRENT_TIME && req->time < m_timestamp[mode])) {
-        qCDebug(lcQpaClipboard, "QXcbClipboard: SelectionRequest too old");
+    if (!d) {
+        qCWarning(lcQpaClipboard, "QXcbClipboard: Cannot transfer data, no data available");
         xcb_send_event(xcb_connection(), false, req->requestor, XCB_EVENT_MASK_NO_EVENT, (const char *)&event);
         return;
     }
