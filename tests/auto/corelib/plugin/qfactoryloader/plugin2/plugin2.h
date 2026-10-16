@@ -7,14 +7,15 @@
 #include <QtCore/qplugin.h>
 #include "plugininterface2.h"
 
-class Plugin2 : public QObject, public PluginInterface2
+class Plugin2 : public QObject, public PluginInterface2, public FactoryInterface2
 {
     Q_OBJECT
-    Q_PLUGIN_METADATA(IID "org.qt-project.Qt.autotests.plugininterface2")
-    Q_INTERFACES(PluginInterface2)
+    Q_PLUGIN_METADATA(IID "org.qt-project.Qt.autotests.plugininterface2" FILE "plugin2.json")
+    Q_INTERFACES(PluginInterface2 FactoryInterface2)
 
 public:
-    virtual QString pluginName() const override;
+    QString pluginName() const override;
+    PluginInterface2 *create(const QString &key) override;
 };
 
 #endif // THEPLUGIN_H

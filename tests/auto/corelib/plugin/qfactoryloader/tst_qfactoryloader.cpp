@@ -87,9 +87,12 @@ void tst_QFactoryLoader::usingTwoFactoriesFromSameDir()
     QCOMPARE(list2[0].value(QtPluginMetaDataKeys::IID), PluginInterface2_iid);
     QCOMPARE(list2[0].value(QtPluginMetaDataKeys::ClassName), "Plugin2");
 
-    // plugin2's Q_PLUGIN_METADATA does not have FILE
-    QCOMPARE(list2[0].value(QtPluginMetaDataKeys::MetaData), QCborValue());
-    QCOMPARE(keys2[0], QCborArray());
+    // plugin2's Q_PLUGIN_METADATA has FILE "plugin2.json"
+    QCborValue metadata2 = list2[0].value(QtPluginMetaDataKeys::MetaData);
+    QCOMPARE(metadata2.type(), QCborValue::Map);
+    QCOMPARE(metadata2["Keys"], QCborArray{ "factory" });
+    QCOMPARE(keys2[0], QCborArray{ "factory" });
+    QCOMPARE(loader2.indexOf("factory"), 0);
     QCOMPARE(loader2.indexOf("Plugin1"), -1);
     QCOMPARE(loader2.indexOf("Plugin2"), -1);
 
@@ -106,6 +109,9 @@ void tst_QFactoryLoader::usingTwoFactoriesFromSameDir()
              qPrintable(QString::fromLatin1("Cannot load plugin '%1'")
                         .arg(QLatin1String(PluginInterface2_iid))));
     QCOMPARE(obj2->metaObject()->className(), "Plugin2");
+    auto interface2 = qLoadPluginInstance<FactoryInterface2>(&loader2, "factory");
+    QVERIFY(interface2);
+    QCOMPARE(interface2->create("factory"), plugin2);
 
     QCOMPARE(plugin1->pluginName(), QLatin1String("Plugin1 ok"));
     QCOMPARE(plugin2->pluginName(), QLatin1String("Plugin2 ok"));

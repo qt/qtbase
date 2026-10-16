@@ -91,6 +91,24 @@ private:
     inline QObject *instanceHelper_locked(int index) const;
 };
 
+// Returns the first plugin providing `key` that loads and casts to
+// FactoryInterface. Use this when you need the factory/plugin object itself
+// (to call a create() overload with custom arguments, query it, etc.); for the
+// common "create(key, args...)" case use qLoadPlugin().
+template <class FactoryInterface>
+FactoryInterface *qLoadPluginInstance(const QFactoryLoader *loader, const QString &key)
+{
+    const int index = loader->indexOf(key);
+    if (index != -1) {
+        if (FactoryInterface *factory = qobject_cast<FactoryInterface *>(loader->instance(index)))
+            return factory;
+    }
+    return nullptr;
+}
+
+// Returns the object of type PluginInterface created by the first plugin
+// providing `key`, which has a plugin factory of class FactoryInterface.
+// The factory's create() method is called as "create(key, args...)".
 template <class PluginInterface, class FactoryInterface, typename ...Args>
 PluginInterface *qLoadPlugin(const QFactoryLoader *loader, const QString &key, Args &&...args)
 {

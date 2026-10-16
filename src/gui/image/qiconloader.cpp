@@ -664,10 +664,9 @@ QIconEngine *QIconLoader::iconEngine(const QString &iconName) const
 
     if (!m_factory) {
         qCDebug(lcIconLoader) << "Finding a plugin for theme" << themeName();
-        // try to find a plugin that supports the current theme
-        const int factoryIndex = qt_iconEngineFactoryLoader()->indexOf(themeName());
-        if (factoryIndex >= 0)
-            m_factory = qobject_cast<QIconEnginePlugin *>(qt_iconEngineFactoryLoader()->instance(factoryIndex));
+        auto factory = qLoadPluginInstance<QIconEnginePlugin>(qt_iconEngineFactoryLoader(), themeName());
+        if (factory)
+            m_factory = factory;
     }
     if (m_factory && *m_factory)
         iconEngine.reset(m_factory.value()->create(iconName));

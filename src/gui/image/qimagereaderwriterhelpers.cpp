@@ -25,21 +25,15 @@ static void appendImagePluginFormats(QFactoryLoader *loader,
                                      QList<QByteArray> *result)
 {
     typedef QMultiMap<int, QString> PluginKeyMap;
-    typedef PluginKeyMap::const_iterator PluginKeyMapConstIterator;
 
     const PluginKeyMap keyMap = loader->keyMap();
-    const PluginKeyMapConstIterator cend = keyMap.constEnd();
-    int i = -1;
-    QImageIOPlugin *plugin = nullptr;
     result->reserve(result->size() + keyMap.size());
-    for (PluginKeyMapConstIterator it = keyMap.constBegin(); it != cend; ++it) {
-        if (it.key() != i) {
-            i = it.key();
-            plugin = qobject_cast<QImageIOPlugin *>(loader->instance(i));
+    for (const QString &keyStr : keyMap) {
+        if (auto *plugin = qLoadPluginInstance<QImageIOPlugin>(loader, keyStr)) {
+            const QByteArray key = keyStr.toLatin1();
+            if ((plugin->capabilities(nullptr, key) & cap) != 0)
+                result->append(key);
         }
-        const QByteArray key = it.value().toLatin1();
-        if (plugin && (plugin->capabilities(nullptr, key) & cap) != 0)
-            result->append(key);
     }
 }
 

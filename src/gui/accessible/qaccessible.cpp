@@ -806,10 +806,8 @@ QAccessibleInterface *QAccessible::queryAccessibleInterface(QObject *object)
         // Find a QAccessiblePlugin (factory) for the class name. If there's
         // no entry in the cache try to create it using the plugin loader.
         if (!qAccessiblePlugins()->contains(cn)) {
-            QAccessiblePlugin *factory = nullptr; // 0 means "no plugin found". This is cached as well.
-            const int index = acLoader()->indexOf(cn);
-            if (index != -1)
-                factory = qobject_cast<QAccessiblePlugin *>(acLoader()->instance(index));
+            // nullptr means "no plugin found". This is cached as well.
+            QAccessiblePlugin *factory = qLoadPluginInstance<QAccessiblePlugin>(acLoader(), cn);
             qAccessiblePlugins()->insert(cn, factory);
         }
 
