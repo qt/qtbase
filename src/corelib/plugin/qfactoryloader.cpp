@@ -255,6 +255,38 @@ struct QFactoryLoaderGlobals
 
 Q_GLOBAL_STATIC(QFactoryLoaderGlobals, qt_factoryloader_global)
 
+static qint64 versionFromLib(const QLibraryPrivate *lib)
+{
+    return lib->metaData.value(QtPluginMetaDataKeys::QtVersion).toInteger();
+}
+
+// Ranks plugin \a a before plugin \a b when both provide the same key.
+static bool isPluginBetterMatch(const QLibraryPrivate *a, int aIndex,
+                                const QLibraryPrivate *b, int bIndex)
+{
+    // a plugin whose debug/release config matches this build of Qt outranks
+    // one that does not
+    constexpr bool QtBuildIsDebug = QT_CONFIG(debug);
+    const bool aIsDebug = a->metaData.value(QtPluginMetaDataKeys::IsDebug).toBool();
+    const bool bIsDebug = b->metaData.value(QtPluginMetaDataKeys::IsDebug).toBool();
+    const bool aMatchesConfig = aIsDebug == QtBuildIsDebug;
+    const bool bMatchesConfig = bIsDebug == QtBuildIsDebug;
+    if (aMatchesConfig != bMatchesConfig)
+        return aMatchesConfig; // the config-matching plugin ranks first
+
+    // the highest version is most compatible (QLibraryPrivate scan has already
+    // rejected any future versions)
+    const qint64 aVersion = versionFromLib(a);
+    const qint64 bVersion = versionFromLib(b);
+    Q_ASSERT(aVersion <= QT_VERSION_CHECK(QT_VERSION_MAJOR, QT_VERSION_MINOR, 0));
+    Q_ASSERT(bVersion <= QT_VERSION_CHECK(QT_VERSION_MAJOR, QT_VERSION_MINOR, 0));
+    if (aVersion != bVersion)
+        return aVersion > bVersion; // the higher compatible version ranks first
+
+    // otherwise, obey library path scan order
+    return aIndex < bIndex;
+}
+
 inline void QFactoryLoader::Private::updateSinglePath(const QString &path)
 {
     qCDebug(lcFactoryLoader) << "checking directory path" << path << "...";
@@ -266,10 +298,6 @@ inline void QFactoryLoader::Private::updateSinglePath(const QString &path)
                 QStringList("libplugins_%1_*.so"_L1.arg(suffix)),
 #endif
                 QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::ResolveSymlinks);
-
-    auto versionFromLib = [](const QLibraryPrivate *lib) {
-        return lib->metaData.value(QtPluginMetaDataKeys::QtVersion).toInteger();
-    };
 
     for (const auto &dirEntry : plugins) {
         const QString &fileName = dirEntry.fileName();
@@ -320,35 +348,14 @@ inline void QFactoryLoader::Private::updateSinglePath(const QString &path)
             }
         }
 
-        int keyUsageCount = 0;
-        for (const QString &key : std::as_const(keys)) {
-            QLibraryPrivate *&keyMapEntry = keyMap[key];
-            if (QLibraryPrivate *existingLibrary = keyMapEntry) {
-                static constexpr bool QtBuildIsDebug = QT_CONFIG(debug);
-                bool existingIsDebug = existingLibrary->metaData.value(QtPluginMetaDataKeys::IsDebug).toBool();
-                bool thisIsDebug = library->metaData.value(QtPluginMetaDataKeys::IsDebug).toBool();
-                bool configsAreDifferent = thisIsDebug != existingIsDebug;
-                bool thisConfigDoesNotMatchQt = thisIsDebug != QtBuildIsDebug;
-                if (configsAreDifferent && thisConfigDoesNotMatchQt)
-                    continue; // Existing library matches Qt's build config
-
-                // Prioritize the library with the highest version number.
-                // Since QLibraryPrivate::isPlugin() rejects any built with a
-                // future version, the highest possible here is the current
-                // version (the best match).
-                qint64 existingVersion = versionFromLib(existingLibrary);
-                if (thisVersion <= existingVersion)
-                    continue;
-            }
-
-            keyMapEntry = library.get();
-            ++keyUsageCount;
-        }
-        if (keyUsageCount || keys.isEmpty()) {
-            library->setLoadHints(QLibrary::PreventUnloadHint); // once loaded, don't unload
-            QMutexLocker locker(&mutex);
-            libraries.push_back(std::move(library));
-        }
+        // Keep every plugin that matches our IID, even one whose keys are all
+        // already provided by a preferred plugin. That way, if that preferred
+        // provider fails to load at runtime, callers can then fall back to an
+        // alternative. The preferred provider of each key is determined on
+        // demand by indexOf() / keyMap().
+        library->setLoadHints(QLibrary::PreventUnloadHint); // once loaded, don't unload
+        QMutexLocker locker(&mutex);
+        libraries.push_back(std::move(library));
     };
 
     loadedLibraries.resize(libraries.size());
@@ -457,7 +464,6 @@ void QFactoryLoader::setExtraSearchPath(const QString &path)
         }
         d->loadedLibraries.fill(false);
         d->libraries.clear();
-        d->keyMap.clear();
         update();
     }
 #else
@@ -567,27 +573,76 @@ inline QObject *QFactoryLoader::instanceHelper_locked(int index) const
 
 QMultiMap<int, QString> QFactoryLoader::keyMap() const
 {
-    QMultiMap<int, QString> result;
     const QList<QCborArray> metaDataList = metaDataKeys();
+
+    // Mirror the preference that indexOf() computes.
+    const auto isBetterProvider = [&]([[maybe_unused]] int candidate,
+                                      [[maybe_unused]] int cur) -> bool {
+#if QT_CONFIG(library)
+        const int dynamicCount = int(d->libraries.size());
+        if (candidate < dynamicCount && cur < dynamicCount) {
+            return isPluginBetterMatch(d->libraries[candidate].get(), candidate,
+                                       d->libraries[cur].get(), cur);
+        }
+#endif
+        return false;
+    };
+
+    struct Entry { int index = -1; QString key; };
+    QMap<QString, Entry> entries;
     for (int i = 0; i < int(metaDataList.size()); ++i) {
-        const QCborArray &keys = metaDataList[i];
-        for (QCborValueConstRef key : keys)
-            result.insert(i, key.toString());
+        for (QCborValueConstRef key : metaDataList[i]) {
+            QString keyStr = key.toString();
+            const QString folded = d->cs ? keyStr : keyStr.toLower();
+            Entry &entry = entries[folded];
+            if (entry.index == -1) {
+                entry.index = i;
+                entry.key = std::move(keyStr);
+            } else if (isBetterProvider(i, entry.index)) {
+                entry.index = i;
+            }
+        }
     }
+
+    QMultiMap<int, QString> result;
+    for (const Entry &e : entries)
+        result.insert(e.index, e.key);
     return result;
 }
 
+// Returns the index of the plugin that is the preferred provider of \a needle
+// (the best Qt-version/config match), or -1 if there is none.
 int QFactoryLoader::indexOf(const QString &needle) const
 {
+    const auto isBetterProvider = [&]([[maybe_unused]] int candidate,
+                                      [[maybe_unused]] int cur) -> bool {
+#if QT_CONFIG(library)
+        const int dynamicCount = int(d->libraries.size());
+        if (candidate < dynamicCount && cur < dynamicCount) {
+            return isPluginBetterMatch(d->libraries[candidate].get(), candidate,
+                                       d->libraries[cur].get(), cur);
+        }
+#endif
+        return false;
+    };
+
+    int bestMatch = -1;
     const QList<QCborArray> metaDataList = metaDataKeys();
     for (int i = 0; i < int(metaDataList.size()); ++i) {
         const QCborArray &keys = metaDataList[i];
         for (QCborValueConstRef key : keys) {
-            if (key.toString().compare(needle, d->cs) == 0)
-                return i;
+            if (key.toString().compare(needle, d->cs) != 0)
+                continue;
+            if (bestMatch < 0) {
+                bestMatch = i;
+                continue;
+            }
+
+            // is this a better match?
+            if (isBetterProvider(i, bestMatch))
+                bestMatch = i;
         }
     }
-    return -1;
+    return bestMatch;
 }
-
 QT_END_NAMESPACE

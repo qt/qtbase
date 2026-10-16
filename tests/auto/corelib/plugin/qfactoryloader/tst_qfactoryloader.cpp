@@ -30,6 +30,7 @@ private slots:
     void extraSearchPath();
     void multiplePaths();
     void ignoresFutureQtVersion();
+    void prefersBetterQtVersionMatch();
     void staticPlugin_data();
     void staticPlugin();
 };
@@ -180,9 +181,8 @@ void tst_QFactoryLoader::multiplePaths()
     const QString suffix = QLatin1Char('/') + QLatin1String(binFolderC);
     QFactoryLoader loader1(PluginInterface1_iid, suffix);
 
-    // it should have found the same plugin twice, but the second time it gets
-    // ignored as providing no useful new content (no better)
-    QCOMPARE(loader1.metaData().size(), 1);
+    // it should have found the same plugin twice
+    QCOMPARE(loader1.metaData().size(), 2);
 
     PluginInterface1 *plugin1 = qobject_cast<PluginInterface1 *>(loader1.instance(0));
     QVERIFY2(plugin1,
@@ -211,6 +211,48 @@ void tst_QFactoryLoader::ignoresFutureQtVersion()
     QFactoryLoader loader(PluginInterface2_iid, suffix);
 
     QCOMPARE(loader.metaData().size(), 0);
+#endif
+}
+
+void tst_QFactoryLoader::prefersBetterQtVersionMatch()
+{
+#if !QT_CONFIG(library) || defined(Q_OS_ANDROID)
+    QSKIP("Test not applicable in this configuration.");
+#elif QT_VERSION_MINOR == 0
+    // oldplugin fakes Qt minor version 0; if the real Qt minor is also 0, it is
+    // an exact match rather than a worse one, so there is nothing to reorder.
+    QSKIP("Test needs a non-zero Qt minor version to make a worse match.");
+#else
+    // When several plugins offer the same key, QFactoryLoader ranks them by
+    // how well their Qt version matches the running Qt, not merely by the
+    // order in which they are found.
+
+    auto restoreLibraryPaths = qScopeGuard([&] {
+        QCoreApplication::setLibraryPaths(QStringList());
+    });
+
+    const QString goodParent = QFileInfo(binFolder).absolutePath();
+    const QString oldParent = goodParent + QLatin1String("/old");
+
+    // Search oldplugin's directory before plugin2's, so it is found first.
+    QCoreApplication::setLibraryPaths({ oldParent, goodParent });
+
+    const QString suffix = QLatin1Char('/') + QLatin1String(binFolderC);
+    QFactoryLoader loader(PluginInterface2_iid, suffix);
+
+    // Confirm that the plugins were found in the order we expected:
+    const QFactoryLoader::MetaDataList md = loader.metaData();
+    QCOMPARE(md.size(), 2);
+    QCOMPARE(md[0].value(QtPluginMetaDataKeys::ClassName), "OldPlugin");
+    QCOMPARE(md[1].value(QtPluginMetaDataKeys::ClassName), "Plugin2");
+
+    // plugin2 is the better Qt-version match (it's an exact match), so
+    // although it is scanned second it is the preferred provider of "factory"
+    // and is returned first.
+    PluginInterface2 *plugin =
+            qLoadPlugin<PluginInterface2, FactoryInterface2>(&loader, "factory");
+    QVERIFY(plugin);
+    QCOMPARE(plugin->pluginName(), QLatin1String("Plugin2 ok"));
 #endif
 }
 

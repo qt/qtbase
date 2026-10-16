@@ -34,6 +34,7 @@ add_subdirectory(plugin1)
 add_subdirectory(plugin2)
 if(QT_FEATURE_library)
     add_subdirectory(futureplugin)
+    add_subdirectory(oldplugin)
 endif()
 add_subdirectory(staticplugin)
 

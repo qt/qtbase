@@ -76,7 +76,6 @@ private:
 #if QT_CONFIG(library)
         std::vector<QLibraryPrivate::UniquePtr> libraries;
         mutable QList<bool> loadedLibraries;
-        std::map<QString, QLibraryPrivate*> keyMap;
         QString suffix;
         QString extraSearchPath;
         void updateSinglePath(const QString &pluginDir);
