@@ -357,10 +357,8 @@ inline void QFactoryLoader::Private::updateSinglePath(const QString &path)
         // demand by indexOf() / keyMap().
         library->setLoadHints(QLibrary::PreventUnloadHint); // once loaded, don't unload
         QMutexLocker locker(&mutex);
-        libraries.push_back(std::move(library));
+        libraries.emplace_back(std::move(library));
     };
-
-    loadedLibraries.resize(libraries.size());
 }
 
 void QFactoryLoader::update()
@@ -396,11 +394,10 @@ QFactoryLoader::~QFactoryLoader()
     }
 
 #if QT_CONFIG(library)
-    for (qsizetype i = 0; i < d->loadedLibraries.size(); ++i) {
-        if (d->loadedLibraries.at(i)) {
-            auto &plugin = d->libraries[i];
-            delete plugin->inst.data();
-            plugin->unload();
+    for (const auto &e : d->libraries) {
+        if (e.loaded) {
+            delete e.library->inst.data();
+            e.library->unload();
         }
     }
 #endif
@@ -458,13 +455,10 @@ void QFactoryLoader::setExtraSearchPath(const QString &path)
         d->updateSinglePath(d->extraSearchPath);
     } else {
         // must re-scan everything
-        for (qsizetype i = 0; i < d->loadedLibraries.size(); ++i) {
-            if (d->loadedLibraries.at(i)) {
-                auto &plugin = d->libraries[i];
-                delete plugin->inst.data();
-            }
+        for (const auto &e : d->libraries) {
+            if (e.loaded)
+                delete e.library->inst.data();
         }
-        d->loadedLibraries.fill(false);
         d->libraries.clear();
         update();
     }
@@ -479,8 +473,8 @@ QFactoryLoader::MetaDataList QFactoryLoader::metaData() const
 #if QT_CONFIG(library)
     QMutexLocker locker(&d->mutex);
     metaData.reserve(qsizetype(d->libraries.size()));
-    for (const auto &library : d->libraries)
-        metaData.append(library->metaData);
+    for (const auto &e : d->libraries)
+        metaData.append(e.library->metaData);
     locker.unlock();
 #endif
 
@@ -505,8 +499,8 @@ QList<QCborArray> QFactoryLoader::metaDataKeys() const
 #if QT_CONFIG(library)
     QMutexLocker locker(&d->mutex);
     metaData.reserve(qsizetype(d->libraries.size()));
-    for (const auto &library : d->libraries) {
-        const QCborValue md = library->metaData.value(QtPluginMetaDataKeys::MetaData);
+    for (const auto &e : d->libraries) {
+        const QCborValue md = e.library->metaData.value(QtPluginMetaDataKeys::MetaData);
         metaData.append(md["Keys"_L1].toArray());
     }
     locker.unlock();
@@ -545,9 +539,9 @@ inline QObject *QFactoryLoader::instanceHelper_locked(int index) const
 {
 #if QT_CONFIG(library)
     if (size_t(index) < d->libraries.size()) {
-        QLibraryPrivate *library = d->libraries[index].get();
-        d->loadedLibraries[index] = true;
-        return library->pluginInstance();
+        auto &e = d->libraries[index];
+        e.loaded = true;    // let destructor know we did load
+        return e.library->pluginInstance();
     }
     // we know d->libraries.size() <= index <= numeric_limits<decltype(index)>::max() → no overflow
     index -= static_cast<int>(d->libraries.size());
@@ -583,8 +577,8 @@ QMultiMap<int, QString> QFactoryLoader::keyMap() const
 #if QT_CONFIG(library)
         const int dynamicCount = int(d->libraries.size());
         if (candidate < dynamicCount && cur < dynamicCount) {
-            return isPluginBetterMatch(d->libraries[candidate].get(), candidate,
-                                       d->libraries[cur].get(), cur);
+            return isPluginBetterMatch(d->libraries[candidate].library.get(), candidate,
+                                       d->libraries[cur].library.get(), cur);
         }
 #endif
         return false;
@@ -651,8 +645,8 @@ QList<int> QFactoryLoader::indexesForKey(const QString &needle) const
     // which library() reports too.
     QMutexLocker locker(&d->mutex);
     std::stable_sort(result.begin(), result.begin() + dynamicEnd, [&](int a, int b) {
-        return isPluginBetterMatch(d->libraries[a].get(), a,
-                                   d->libraries[b].get(), b);
+        return isPluginBetterMatch(d->libraries[a].library.get(), a,
+                                   d->libraries[b].library.get(), b);
     });
 #else
     Q_UNUSED(dynamicEnd);

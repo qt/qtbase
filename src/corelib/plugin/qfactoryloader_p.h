@@ -76,8 +76,18 @@ private:
         mutable QMutex mutex;
         mutable QList<QtPluginInstanceFunction> usedStaticInstances;
 #if QT_CONFIG(library)
-        std::vector<QLibraryPrivate::UniquePtr> libraries;
-        mutable QList<bool> loadedLibraries;
+        // A dynamically-discovered plugin together with whether instance() has
+        // loaded it (so the destructor knows to unload it).
+        struct Library {
+            QLibraryPrivate::UniquePtr library;
+            bool loaded = false;
+
+            explicit Library(QLibraryPrivate::UniquePtr lib) noexcept
+                : library(std::move(lib)) {}
+        };
+
+        // mutable: instance() latches the per-plugin loaded flag in place.
+        mutable std::vector<Library> libraries;
         QString suffix;
         QString extraSearchPath;
         void updateSinglePath(const QString &pluginDir);
