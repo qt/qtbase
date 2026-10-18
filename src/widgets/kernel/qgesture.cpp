@@ -12,6 +12,8 @@
 #include <private/qdebug_p.h>
 #ifndef QT_NO_GESTURES
 
+using namespace std::chrono_literals;
+
 QT_BEGIN_NAMESPACE
 
 QT_IMPL_METATYPE_EXTERN_TAGGED(Qt::GestureState, Qt__GestureState)
@@ -795,6 +797,19 @@ void QTapAndHoldGesture::setPosition(const QPointF &value)
 */
 void QTapAndHoldGesture::setTimeout(int msecs)
 {
+    QTapAndHoldGesturePrivate::Timeout = std::chrono::milliseconds(msecs);
+}
+
+/*!
+    Set the timeout before the gesture triggers.
+
+    The recognizer will detect a touch down and if \a msecs
+    later the touch is still down, it will trigger the QTapAndHoldGesture.
+    The default value is 700 milliseconds.
+    \since 6.13
+*/
+void QTapAndHoldGesture::setTimeout(std::chrono::milliseconds msecs)
+{
     QTapAndHoldGesturePrivate::Timeout = msecs;
 }
 
@@ -807,10 +822,25 @@ void QTapAndHoldGesture::setTimeout(int msecs)
 */
 int QTapAndHoldGesture::timeout()
 {
+    return QTapAndHoldGesturePrivate::Timeout.count();
+}
+
+/*!
+    Gets the timeout before the gesture triggers.
+
+    The recognizer will detect a touch down and if timeoutAsDuration()
+    later the touch is still down, it will trigger the QTapAndHoldGesture.
+    The default value is 700 milliseconds.
+
+    \sa timeout(), setTimeout()
+    \since 6.13
+*/
+std::chrono::milliseconds QTapAndHoldGesture::timeoutAsDuration()
+{
     return QTapAndHoldGesturePrivate::Timeout;
 }
 
-int QTapAndHoldGesturePrivate::Timeout = 700; // in ms
+std::chrono::milliseconds QTapAndHoldGesturePrivate::Timeout = 700ms;
 
 
 /*!

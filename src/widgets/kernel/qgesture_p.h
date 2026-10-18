@@ -157,7 +157,7 @@ public:
 
     QPointF position;
     QBasicTimer tapAndHoldTimer;
-    static int Timeout;
+    static std::chrono::milliseconds Timeout;
 };
 
 QT_END_NAMESPACE

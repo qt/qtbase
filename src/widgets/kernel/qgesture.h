@@ -234,7 +234,9 @@ public:
     void setPosition(const QPointF &pos);
 
     static void setTimeout(int msecs);
+    static void setTimeout(std::chrono::milliseconds msecs);
     static int timeout();
+    static std::chrono::milliseconds timeoutAsDuration();
 
     friend class QTapAndHoldGestureRecognizer;
 };
