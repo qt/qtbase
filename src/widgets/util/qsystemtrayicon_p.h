@@ -32,6 +32,8 @@
 #include "QtCore/qstring.h"
 #include "QtCore/qpointer.h"
 
+#include <chrono>
+
 QT_BEGIN_NAMESPACE
 
 class QSystemTrayIconSys;
@@ -55,7 +57,7 @@ public:
     void updateMenu_sys();
     QRect geometry_sys() const;
     void showMessage_sys(const QString &title, const QString &msg, const QIcon &icon,
-                         QSystemTrayIcon::MessageIcon msgIcon, int msecs);
+                         QSystemTrayIcon::MessageIcon msgIcon, std::chrono::milliseconds msecs);
 
     void destroyIcon();
 
@@ -85,16 +87,17 @@ class QBalloonTip : public QWidget
 public:
     static void showBalloon(const QIcon &icon, const QString &title,
                             const QString &msg, QSystemTrayIcon *trayIcon,
-                            const QPoint &pos, int timeout, bool showArrow = true);
+                            QPoint pos, std::chrono::milliseconds timeout,
+                            bool showArrow = true);
     static void hideBalloon();
     static bool isBalloonVisible();
-    static void updateBalloonPosition(const QPoint& pos);
+    static void updateBalloonPosition(QPoint pos);
 
 private:
     QBalloonTip(const QIcon &icon, const QString &title,
                 const QString &msg, QSystemTrayIcon *trayIcon);
     ~QBalloonTip();
-    void balloon(const QPoint&, int, bool);
+    void balloon(QPoint pos, std::chrono::milliseconds timeout, bool showArrow);
 
 protected:
     void paintEvent(QPaintEvent *) override;

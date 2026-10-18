@@ -302,11 +302,14 @@ bool QSystemTrayIconPrivate::supportsMessages_sys()
 }
 
 void QSystemTrayIconPrivate::showMessage_sys(const QString &title, const QString &message,
-                                   const QIcon &icon, QSystemTrayIcon::MessageIcon msgIcon, int msecs)
+                                             const QIcon &icon,
+                                             QSystemTrayIcon::MessageIcon msgIcon,
+                                             std::chrono::milliseconds msecs)
 {
     if (qpa_sys) {
         qpa_sys->showMessage(title, message, icon,
-                         static_cast<QPlatformSystemTrayIcon::MessageIcon>(msgIcon), msecs);
+                             static_cast<QPlatformSystemTrayIcon::MessageIcon>(msgIcon),
+                             msecs.count());
         return;
     }
     if (!sys)

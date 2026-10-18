@@ -388,8 +388,26 @@ bool QSystemTrayIcon::supportsMessages()
 
     \sa show(), supportsMessages()
   */
-void QSystemTrayIcon::showMessage(const QString& title, const QString& msg,
-                            QSystemTrayIcon::MessageIcon msgIcon, int msecs)
+void QSystemTrayIcon::showMessage(const QString &title, const QString &msg,
+                                  QSystemTrayIcon::MessageIcon msgIcon, int msecs)
+{
+    showMessage(title, msg, msgIcon, std::chrono::milliseconds(msecs));
+}
+
+/*!
+    \fn void QSystemTrayIcon::showMessage(const QString &title, const QString &message, MessageIcon icon, std::chrono::milliseconds millisecondsTimeoutHint)
+
+    \overload showMessage()
+
+    Shows a balloon message for the entry with the given \a title, \a message and
+    \a icon for the time specified in \a millisecondsTimeoutHint. \a title and \a message
+    must be plain text strings.
+
+    \since 6.13
+*/
+void QSystemTrayIcon::showMessage(const QString &title, const QString &msg,
+                                  QSystemTrayIcon::MessageIcon msgIcon,
+                                  std::chrono::milliseconds msecs)
 {
     Q_D(QSystemTrayIcon);
     if (d->visible)
@@ -406,8 +424,24 @@ void QSystemTrayIcon::showMessage(const QString& title, const QString& msg,
 
     \since 5.9
 */
-void QSystemTrayIcon::showMessage(const QString &title, const QString &msg,
-                            const QIcon &icon, int msecs)
+void QSystemTrayIcon::showMessage(const QString &title, const QString &msg, const QIcon &icon,
+                                  int msecs)
+{
+    showMessage(title, msg, icon, std::chrono::milliseconds(msecs));
+}
+
+/*!
+    \fn void QSystemTrayIcon::showMessage(const QString &title, const QString &message, const QIcon &icon, std::chrono::milliseconds millisecondsTimeoutHint)
+
+    \overload showMessage()
+
+    Shows a balloon message for the entry with the given \a title, \a message,
+    and custom icon \a icon for the time specified in \a millisecondsTimeoutHint.
+
+    \since 6.13
+*/
+void QSystemTrayIcon::showMessage(const QString &title, const QString &msg, const QIcon &icon,
+                                  std::chrono::milliseconds msecs)
 {
     Q_D(QSystemTrayIcon);
     if (d->visible)
@@ -425,15 +459,16 @@ static QBalloonTip *theSolitaryBalloonTip = nullptr;
 
 void QBalloonTip::showBalloon(const QIcon &icon, const QString &title,
                               const QString &message, QSystemTrayIcon *trayIcon,
-                              const QPoint &pos, int timeout, bool showArrow)
+                              QPoint pos, std::chrono::milliseconds timeout,
+                              bool showArrow)
 {
     hideBalloon();
     if (message.isEmpty() && title.isEmpty())
         return;
 
     theSolitaryBalloonTip = new QBalloonTip(icon, title, message, trayIcon);
-    if (timeout < 0)
-        timeout = 10000; //10 s default
+    if (timeout < 0ms)
+        timeout = 10s; //10 s default
     theSolitaryBalloonTip->balloon(pos, timeout, showArrow);
 }
 
@@ -446,12 +481,12 @@ void QBalloonTip::hideBalloon()
     theSolitaryBalloonTip = nullptr;
 }
 
-void QBalloonTip::updateBalloonPosition(const QPoint& pos)
+void QBalloonTip::updateBalloonPosition(QPoint pos)
 {
     if (!theSolitaryBalloonTip)
         return;
     theSolitaryBalloonTip->hide();
-    theSolitaryBalloonTip->balloon(pos, 0, theSolitaryBalloonTip->showArrow);
+    theSolitaryBalloonTip->balloon(pos, 0ms, theSolitaryBalloonTip->showArrow);
 }
 
 bool QBalloonTip::isBalloonVisible()
@@ -564,7 +599,7 @@ void QBalloonTip::resizeEvent(QResizeEvent *ev)
     QWidget::resizeEvent(ev);
 }
 
-void QBalloonTip::balloon(const QPoint& pos, int msecs, bool showArrow)
+void QBalloonTip::balloon(QPoint pos, std::chrono::milliseconds timeout, bool showArrow)
 {
     this->showArrow = showArrow;
     QScreen *screen = QGuiApplication::screenAt(pos);
@@ -651,8 +686,8 @@ void QBalloonTip::balloon(const QPoint& pos, int msecs, bool showArrow)
     painter2.setBrush(palette().color(QPalette::Window));
     painter2.drawPath(path);
 
-    if (msecs > 0)
-        timer.start(msecs * 1ms, this);
+    if (timeout > 0ms)
+        timer.start(timeout, this);
     show();
 }
 

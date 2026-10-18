@@ -66,9 +66,14 @@ public Q_SLOTS:
     void setVisible(bool visible);
     inline void show() { setVisible(true); }
     inline void hide() { setVisible(false); }
-    void showMessage(const QString &title, const QString &msg, const QIcon &icon, int msecs = 10000);
+    void showMessage(const QString &title, const QString &msg, const QIcon &icon, int msecs);
+    void showMessage(const QString &title, const QString &msg, const QIcon &icon,
+                     std::chrono::milliseconds msecs = std::chrono::milliseconds(10000));
+    void showMessage(const QString &title, const QString &msg, QSystemTrayIcon::MessageIcon icon,
+                     int msecs);
     void showMessage(const QString &title, const QString &msg,
-                     QSystemTrayIcon::MessageIcon icon = QSystemTrayIcon::Information, int msecs = 10000);
+                     QSystemTrayIcon::MessageIcon icon = QSystemTrayIcon::Information,
+                     std::chrono::milliseconds msecs = std::chrono::milliseconds(10000));
 
 Q_SIGNALS:
     void activated(QSystemTrayIcon::ActivationReason reason);
