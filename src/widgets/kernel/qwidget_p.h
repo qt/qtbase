@@ -678,7 +678,7 @@ public:
     QRegion dirty;
 #if QT_CONFIG(tooltip)
     QString toolTip;
-    int toolTipDuration;
+    std::chrono::milliseconds toolTipDuration;
 #endif
 #if QT_CONFIG(statustip)
     QString statusTip;

@@ -11785,10 +11785,37 @@ QString QWidget::toolTip() const
 void QWidget::setToolTipDuration(int msec)
 {
     Q_D(QWidget);
-    d->toolTipDuration = msec;
+    d->toolTipDuration = std::chrono::milliseconds(msec);
 }
 
 int QWidget::toolTipDuration() const
+{
+    Q_D(const QWidget);
+    return d->toolTipDuration.count();
+}
+
+/*!
+  \since 6.13
+  \overload
+
+  Sets the tooltip duration to \a msec.
+  A value of -1ms (default) calculates the duration depending on the length of the tooltip.
+
+  \sa toolTipDurationAsDuration()
+*/
+void QWidget::setToolTipDuration(std::chrono::milliseconds msec)
+{
+    Q_D(QWidget);
+    d->toolTipDuration = msec;
+}
+
+/*!
+  \since 6.13
+
+  Returns how long the tooltip will be displayed.
+  If the value is -1 (default) the duration is calculated depending on the length of the tooltip.
+*/
+std::chrono::milliseconds QWidget::toolTipDurationAsDuration() const
 {
     Q_D(const QWidget);
     return d->toolTipDuration;

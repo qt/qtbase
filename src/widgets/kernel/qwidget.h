@@ -393,6 +393,8 @@ public:
     QString toolTip() const;
     void setToolTipDuration(int msec);
     int toolTipDuration() const;
+    void setToolTipDuration(std::chrono::milliseconds msec);
+    std::chrono::milliseconds toolTipDurationAsDuration() const;
 #endif
 #if QT_CONFIG(statustip)
     void setStatusTip(const QString &);
