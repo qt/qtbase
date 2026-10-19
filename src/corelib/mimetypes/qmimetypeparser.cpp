@@ -12,8 +12,9 @@
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDebug>
 #include <QtCore/QDir>
+#if QT_CONFIG(xmlstreamreader)
 #include <QtCore/QXmlStreamReader>
-#include <QtCore/QXmlStreamWriter>
+#endif
 #include <QtCore/QStack>
 
 QT_BEGIN_NAMESPACE

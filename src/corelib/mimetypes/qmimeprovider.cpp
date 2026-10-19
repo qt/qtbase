@@ -10,7 +10,9 @@
 #include <qstandardpaths.h>
 #include "qmimemagicrulematcher_p.h"
 
+#if QT_CONFIG(xmlstreamreader)
 #include <QXmlStreamReader>
+#endif
 #include <QBuffer>
 #include <QDir>
 #include <QFile>

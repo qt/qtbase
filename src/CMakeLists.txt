@@ -71,6 +71,39 @@ endif()
 
 add_subdirectory(tools)
 
+# QtCore builds without the xmlstream features, but these components use them unconditionally.
+# Tools taken from a host Qt do not count.
+set(xmlstreamreader_users rcc uic qvkgen qtwaylandscanner androiddeployqt androidtestrunner)
+set(xmlstreamwriter_users uic windeployqt)
+foreach(feature IN ITEMS xmlstreamreader xmlstreamwriter)
+    if(QT_FEATURE_${feature})
+        continue()
+    endif()
+    set(xmlstream_users "")
+    foreach(tool IN LISTS ${feature}_users)
+        qt_get_tool_target_name(tool_target ${tool})
+        if(TARGET ${tool_target})
+            list(APPEND xmlstream_users ${tool})
+        endif()
+    endforeach()
+    if(feature STREQUAL "xmlstreamreader")
+        if(QT_FEATURE_xml)
+            list(APPEND xmlstream_users "Qt XML")
+        endif()
+        if(QT_FEATURE_dbus)
+            list(APPEND xmlstream_users "Qt D-Bus")
+        endif()
+    endif()
+    if(xmlstream_users)
+        list(JOIN xmlstream_users ", " xmlstream_users)
+        qt_configure_add_report_entry(
+            TYPE ERROR
+            MESSAGE "Qt requires the ${feature} feature because the following components are \
+built and use it: ${xmlstream_users}."
+        )
+    endif()
+endforeach()
+
 if(QT_FEATURE_gui)
     add_subdirectory(gui)
 

@@ -1491,7 +1491,7 @@ qt_feature("pdf" PUBLIC
     SECTION "Painting"
     LABEL "QPdf"
     PURPOSE "Provides a PDF backend for QPainter."
-    CONDITION QT_FEATURE_temporaryfile
+    CONDITION QT_FEATURE_temporaryfile AND QT_FEATURE_xmlstreamwriter
 )
 qt_feature_definition("pdf" "QT_NO_PDF" NEGATE VALUE "1")
 qt_feature("desktopservices" PUBLIC
