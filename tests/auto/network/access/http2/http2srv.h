@@ -90,6 +90,8 @@ public:
     Q_INVOKABLE void startServer();
     bool sendProtocolSwitchReply();
     Q_INVOKABLE void sendServerSettings();
+    // Sends a SETTINGS frame with a single entry, e.g. to change a limit mid-connection.
+    Q_INVOKABLE void sendServerSetting(Http2::Settings identifier, quint32 value);
     Q_INVOKABLE void sendGOAWAY(quint32 streamID, quint32 error,
                                 quint32 lastStreamID);
     Q_INVOKABLE void sendRST_STREAM(quint32 streamID, quint32 error);
