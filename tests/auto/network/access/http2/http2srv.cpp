@@ -221,6 +221,17 @@ void Http2Server::sendServerSettings()
     settingsSent = true;
 }
 
+void Http2Server::sendServerSetting(Settings identifier, quint32 value)
+{
+    Q_ASSERT(socket);
+
+    writer.start(FrameType::SETTINGS, FrameFlag::EMPTY, connectionStreamID);
+    writer.append(identifier);
+    writer.append(value);
+    writer.write(*socket);
+    waitingClientAck = true;
+}
+
 void Http2Server::sendGOAWAY(quint32 streamID, quint32 error, quint32 lastStreamID)
 {
     Q_ASSERT(socket);

@@ -135,6 +135,8 @@ private slots:
 
     void maxHeaderTableSize();
 
+    void failedHeadersSendIsFinal();
+
 protected slots:
     // Slots to listen to our in-process server:
     void serverStarted(quint16 port);
@@ -2179,6 +2181,78 @@ void tst_Http2::maxHeaderTableSize()
     QCOMPARE(nRequests, 0);
     for (const auto &reply : replies)
         QCOMPARE(reply->error(), QNetworkReply::NoError);
+}
+
+void tst_Http2::failedHeadersSendIsFinal()
+{
+    static QBasicAtomicInt headersSendFailures;
+    headersSendFailures.storeRelaxed(0);
+    static QtMessageHandler priorMessageHandler = nullptr;
+    constexpr auto failedHeadersMessageHandler =
+            [](QtMsgType type, const QMessageLogContext &context, const QString &message) {
+                // Expected, and logged on the HTTP thread, so count it instead of using
+                // QTest::ignoreMessage().
+                if (message.contains(u"failed to send HEADERS frame(s)"))
+                    headersSendFailures.fetchAndAddRelaxed(1);
+                else
+                    priorMessageHandler(type, context, message);
+            };
+
+    // QTBUG-151327
+    clearHTTP2State();
+    serverPort = 0;
+
+    const H2Type connectionType = defaultConnectionType();
+    ServerPtr srv(newServer(defaultServerSettings, connectionType));
+    QMetaObject::invokeMethod(srv.get(), "startServer", Qt::QueuedConnection);
+    runEventLoop();
+    QCOMPARE_NE(serverPort, quint16(0));
+
+    auto requestFor = [this, connectionType](const QString &path) {
+        QNetworkRequest request;
+        request.setAttribute(QNetworkRequest::Http2CleartextAllowedAttribute, true);
+        request.setAttribute(QNetworkRequest::Http2AllowedAttribute, true);
+        QUrl url = requestUrl(connectionType);
+        url.setPath(path);
+        request.setUrl(url);
+        return request;
+    };
+    auto setHeaderListLimit = [&](quint32 limit) {
+        serverGotSettingsACK = false;
+        QMetaObject::invokeMethod(srv.get(), &Http2Server::sendServerSetting,
+                                  Http2::Settings::MAX_HEADER_LIST_SIZE_ID, limit);
+        return QTest::qWaitFor([this] { return serverGotSettingsACK; });
+    };
+    auto waitForReply = [](const QNetworkReply *reply) {
+        return QTest::qWaitFor([reply] { return reply->isFinished(); });
+    };
+
+    priorMessageHandler = qInstallMessageHandler(failedHeadersMessageHandler);
+    const auto restoreHandler = qScopeGuard([] {
+            qInstallMessageHandler(std::exchange(priorMessageHandler, nullptr));
+        });
+
+    std::unique_ptr<QNetworkReply> first(manager->get(requestFor(u"/first"_s)));
+    first->ignoreSslErrors();
+    QVERIFY(waitForReply(first.get()));
+    QCOMPARE(first->error(), QNetworkReply::NoError);
+    QTRY_VERIFY(serverGotSettingsACK);
+
+    QVERIFY(setHeaderListLimit(60)); // Too small for the pseudo-headers of any request.
+    std::unique_ptr<QNetworkReply> second(manager->post(requestFor(u"/second"_s), "payload"_ba));
+    second->ignoreSslErrors();
+    QTRY_COMPARE(headersSendFailures.loadRelaxed(), 1);
+    QEXPECT_FAIL("", "Reply is never finished, to be fixed", Continue);
+    QVERIFY(waitForReply(second.get()));
+
+    // Increase the header list limit so the next response can be processed.
+    QVERIFY(setHeaderListLimit(16 * 1024));
+    std::unique_ptr<QNetworkReply> third(manager->get(requestFor(u"/third"_s)));
+    third->ignoreSslErrors();
+    QVERIFY(waitForReply(third.get()));
+    QCOMPARE(third->error(), QNetworkReply::NoError);
+    // No new errors:
+    QCOMPARE(headersSendFailures.loadRelaxed(), 1);
 }
 
 void tst_Http2::serverStarted(quint16 port)

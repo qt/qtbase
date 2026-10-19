@@ -238,12 +238,14 @@ bool QHttp2ProtocolHandler::sendRequest()
         if (!sendHEADERS(stream, request)) {
             finishStreamWithError(stream, QNetworkReply::UnknownNetworkError,
                     "failed to send HEADERS frame(s)"_L1);
+            it = requests.erase(it);
             continue;
         }
         if (request.uploadByteDevice()) {
             if (!sendDATA(stream, httpPair.second)) {
                 finishStreamWithError(stream, QNetworkReply::UnknownNetworkError,
                                       "failed to send DATA frame(s)"_L1);
+                it = requests.erase(it);
                 continue;
             }
         }
