@@ -148,8 +148,13 @@ struct TagTest : QObject {
     Q_OBJECT
 
     Q_INVOKABLE Q_NOREPLY inline int test() {return 0;}
+    // QTBUG-90771: the tag must not be merged into the return type.
+    Q_SLOT Q_NOREPLY int taggedSlotWithBuiltinReturnType() { return 0; }
 public slots:
     Q_NOREPLY virtual inline void pamOpen(int){}
+    Q_NOREPLY int taggedSlotInSlotsSection() { return 0; }
+signals:
+    Q_NOREPLY int taggedSignalWithBuiltinReturnType();
 };
 
 
@@ -5727,6 +5732,17 @@ void tst_Moc::virtualInlineTaggedSlot()
     QVERIFY(method.isValid());
     QCOMPARE(method.tag(), "Q_NOREPLY");
     QCOMPARE(method.returnMetaType(), QMetaType::fromType<int>());
+
+    const auto checkTaggedMethod = [&mo](const char *signature) {
+        const auto methodIndex = mo.indexOfMethod(signature);
+        const auto taggedMethod = mo.method(methodIndex);
+        QVERIFY2(taggedMethod.isValid(), signature);
+        QCOMPARE(taggedMethod.tag(), "Q_NOREPLY");
+        QCOMPARE(taggedMethod.returnMetaType(), QMetaType::fromType<int>());
+    };
+    checkTaggedMethod("taggedSlotWithBuiltinReturnType()");
+    checkTaggedMethod("taggedSlotInSlotsSection()");
+    checkTaggedMethod("taggedSignalWithBuiltinReturnType()");
 }
 
 void tst_Moc::tokenStartingWithNumber()
