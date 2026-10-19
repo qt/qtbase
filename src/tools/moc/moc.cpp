@@ -181,7 +181,11 @@ Type Moc::parseType()
                 prev();
                 break;
             }
-            Q_FALLTHROUGH();
+            // If we encounter a meta-method tag here, we do not want to merge
+            // it with a following built-in type keyword. Contrast
+            // "MYTAG int f()" with "long int f()".
+            type.name += lexemView();
+            break;
         case CHAR:
         case SHORT:
         case INT:
