@@ -943,8 +943,12 @@ macro(qt_feature_check_and_save_internal_value
     if ((NOT condition) AND result)
         _qt_internal_dump_expression_values(conditionDump "${conditionExpression}")
         string(JOIN " " conditionString ${conditionExpression})
+        # Other condition tokens could clash with keywords when the report entry is parsed.
+        set(compile_tests ${conditionExpression})
+        list(FILTER compile_tests INCLUDE REGEX "^TEST_")
         qt_configure_add_report_error("Feature \"${feature}\": Forcing to \"${result}\" breaks its \
-condition:\n    ${conditionString}\nCondition values dump:\n    ${conditionDump}\n" RECORD_ON_FEATURE_EVALUATION)
+condition:\n    ${conditionString}\nCondition values dump:\n    ${conditionDump}\n" RECORD_ON_FEATURE_EVALUATION
+            COMPILE_TESTS_TO_SHOW_ON_ERROR ${compile_tests})
     endif()
 
     if (DEFINED "QT_FEATURE_${feature}")
@@ -1768,18 +1772,23 @@ function(qt_run_config_compile_test name)
         endif()
         message(STATUS "Performing Test ${arg_LABEL} - ${status_label}")
     else()
+        set(missing_targets "")
         foreach(library IN ITEMS ${arg_LIBRARIES})
             if(NOT TARGET "${library}")
                 # If the dependency looks like a cmake target, then make this compile test
                 # fail instead of cmake abort later via CMAKE_REQUIRED_LIBRARIES.
                 string(FIND "${library}" "::" cmake_target_namespace_separator)
                 if(NOT cmake_target_namespace_separator EQUAL -1)
-                    message(STATUS "Performing Test ${arg_LABEL} - Failed because ${library} not found")
-                    set(HAVE_${name} FALSE)
-                    break()
+                    list(APPEND missing_targets "${library}")
                 endif()
             endif()
         endforeach()
+        if(missing_targets)
+            list(JOIN missing_targets " " missing_targets)
+            set(try_compile_output "The following targets were not found: ${missing_targets}")
+            message(STATUS "Performing Test ${arg_LABEL} - Failed. ${try_compile_output}")
+            set(HAVE_${name} FALSE)
+        endif()
 
         if(NOT DEFINED HAVE_${name})
             set(_save_CMAKE_C_STANDARD "${CMAKE_C_STANDARD}")

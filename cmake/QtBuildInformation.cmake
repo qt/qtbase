@@ -564,8 +564,8 @@ function(qt_configure_add_report_error error)
 endfunction()
 
 # Goes through each token in given in `CONDITION` or `COMPILE_TESTS_TO_SHOW_ON_ERROR`, checks if
-# the token starts with TEST_ which means it represents a Qt compile test, queries its
-# compile output if available, and appends it to `out_var`.
+# the token starts with TEST_ which means it represents a Qt compile test, and if that test failed,
+# queries its compile output if available, and appends it to `out_var`.
 # The compile output for a test is only available on first configuration, because we don't cache it
 # across cmake invocations.
 function(qt_internal_get_try_compile_output_from_tests_in_condition out_var)
@@ -583,6 +583,10 @@ function(qt_internal_get_try_compile_output_from_tests_in_condition out_var)
     foreach(token IN LISTS arg_CONDITION arg_COMPILE_TESTS_TO_SHOW_ON_ERROR)
         if(token MATCHES "TEST_(.+)")
             set(name "${CMAKE_MATCH_1}")
+            # Successful tests also store their output, but it doesn't help to explain an error.
+            if(TEST_${name})
+                continue()
+            endif()
             get_cmake_property(try_compile_output _qt_run_config_compile_test_output_${name})
 
             if(try_compile_output)
