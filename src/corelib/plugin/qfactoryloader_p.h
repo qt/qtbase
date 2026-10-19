@@ -51,7 +51,6 @@ public:
 #if QT_CONFIG(library)
     ~QFactoryLoader();
 
-    void setLoadHints(QLibrary::LoadHints hints);
     void update();
     static void refreshAll();
 
@@ -84,7 +83,6 @@ private:
         std::map<QString, QLibraryPrivate*> keyMap;
         QString suffix;
         QString extraSearchPath;
-        QLibrary::LoadHints loadHints;
         void updateSinglePath(const QString &pluginDir);
 #endif
         Qt::CaseSensitivity cs;
