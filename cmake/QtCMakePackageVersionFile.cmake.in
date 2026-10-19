@@ -65,10 +65,20 @@ elseif(QT_REPO_MODULE_VERSION AND __qt_package_version_incompatible)
         set(__qt_package_version_message_prefix "Version ${PACKAGE_FIND_VERSION}")
     endif()
 
+    if(QT_INTERNAL_CALLED_FROM_CONFIGURE AND (QT_SUPERBUILD OR PROJECT_NAME STREQUAL "QtBase"))
+        set(__qt_package_version_check_opt_out
+            "run 'configure <options> QT_NO_PACKAGE_VERSION_CHECK=TRUE'")
+    elseif(QT_INTERNAL_CALLED_FROM_CONFIGURE)
+        set(__qt_package_version_check_opt_out
+            "run 'qt-configure-module <source-dir> QT_NO_PACKAGE_VERSION_CHECK=TRUE'")
+    else()
+        set(__qt_package_version_check_opt_out "pass -DQT_NO_PACKAGE_VERSION_CHECK=TRUE")
+    endif()
+
     message(WARNING
         "${__qt_package_version_message_prefix} of package ${PACKAGE_FIND_NAME} was requested but "
-        "an incompatible version was found: ${PACKAGE_VERSION}. You can pass "
-        "-DQT_NO_PACKAGE_VERSION_CHECK=TRUE to disable the version check and force the "
+        "an incompatible version was found: ${PACKAGE_VERSION}. You can "
+        "${__qt_package_version_check_opt_out} to disable the version check and force the "
         "incompatible version to be used. There is no guarantee the build will succeed. "
         "Use at your own risk. "
         "You can silence this warning by passing -DQT_NO_PACKAGE_VERSION_INCOMPATIBLE_WARNING=TRUE")
@@ -77,6 +87,7 @@ endif()
 unset(__qt_disable_package_version_check)
 unset(__qt_disable_package_version_check_due_to_developer_build)
 unset(__qt_package_version_message_prefix)
+unset(__qt_package_version_check_opt_out)
 unset(__qt_package_version_incompatible)
 unset(__qt_version_base_impl_file)
 unset(__qt_version_base_impl_package_version)
