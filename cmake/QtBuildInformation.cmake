@@ -133,12 +133,13 @@ function(qt_print_build_instructions)
     list(APPEND msg
         "\nTo configure and build other Qt modules, you can use the following convenience script:
         ${local_install_prefix}/${INSTALL_BINDIR}/${configure_module_command}")
-    list(APPEND msg "\nIf reconfiguration fails for some reason, try removing 'CMakeCache.txt' \
-from the build directory")
-    if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
-        list(APPEND msg "Alternatively, you can add the --fresh flag to your CMake flags.\n")
+    if(QT_INTERNAL_CALLED_FROM_CONFIGURE)
+        list(APPEND msg "\nIf reconfiguration fails for some reason, try running configure \
+with the -redo option. It reconfigures from scratch with the previously used options.\n")
     else()
-        list(APPEND msg "\n")
+        list(APPEND msg "\nIf reconfiguration fails for some reason, try removing \
+'CMakeCache.txt' from the build directory")
+        list(APPEND msg "Alternatively, you can add the --fresh flag to your CMake flags.\n")
     endif()
 
     list(JOIN msg "\n" msg)
