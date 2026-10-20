@@ -232,6 +232,10 @@ Component selection:
                          The list should be separated with commas, e.g.
                          -submodules qtsvg,qtnetworkauth
                          [default is to build all checked out repositories]
+  -no-optional-deps .... Do not build optional dependencies of the
+                         repositories given with -submodules. It still builds
+                         required dependencies. With -init-submodules, it does
+                         not clone optional dependencies either. [no]
   -skip <repo>[,<repo>]  Exclude one or more entire repositories from the
                          build. The list should be separated with commas.
                          e.g. -skip qtimageformats,qtsvg
