@@ -869,7 +869,13 @@ std::unique_ptr<QWaylandXdgSurface::Positioner> QWaylandXdgSurface::createPositi
         offset = offsetVariant.toPoint();
 
     // set_popup expects a position relative to the parent
-    QRect windowGeometry = m_window->windowContentGeometry();
+    QSize windowSize = m_window->windowContentGeometry().size();
+    if (windowSize.isEmpty()) {
+        qCWarning(lcQpaWayland) << "Popup shown without a valid size set. This is an application bug.";
+        // set an arbitrary default size, it's better than throwing an error
+        windowSize = QSize(100, 100);
+    }
+
     QMargins parentMargins = parent->windowContentMargins() - parent->clientSideMargins();
     placementAnchor.translate(-parentMargins.left(), -parentMargins.top());
 
@@ -879,7 +885,7 @@ std::unique_ptr<QWaylandXdgSurface::Positioner> QWaylandXdgSurface::createPositi
                                 placementAnchor.height());
     positioner->set_anchor(anchorFromEdge(anchor));
     positioner->set_gravity(gravityFromEdge(gravity));
-    positioner->set_size(windowGeometry.width(), windowGeometry.height());
+    positioner->set_size(windowSize.width(), windowSize.height());
     positioner->set_constraint_adjustment(constraintAdjustment);
     positioner->set_offset(offset.x(), offset.y());
     return positioner;
