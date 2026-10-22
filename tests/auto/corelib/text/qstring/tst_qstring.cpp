@@ -12,6 +12,8 @@
 #include <private/qglobal_p.h> // for the icu feature test
 #include <QtTest/private/qcomparisontesthelper_p.h>
 #include <QTest>
+#include <QtTest/qtestassert.h>
+
 #include <QString>
 #include <QStringBuilder>
 #if QT_CONFIG(regularexpression)
@@ -1765,6 +1767,28 @@ QT_WARNING_POP
         QCOMPARE(QString::asprintf("%ho", n), "104653"_L1);
         QCOMPARE(QString::asprintf("%hx", n), "89ab"_L1);
         QCOMPARE(QString::asprintf("%hX", n), "89AB"_L1);
+
+        // now compare it's the same as what std::sprintf() returns:
+        auto stdSprintF = [buf = std::array<char, 128>{}] (const char *fmt, int n) mutable {
+            const auto r = std::snprintf(buf.data(), buf.size(), fmt, n);
+            QTEST_ASSERT(r >= 0);
+            QTEST_ASSERT(size_t(r) < buf.size());
+            return buf.data();
+        };
+
+        QCOMPARE(stdSprintF("%hhd", n), "-85");
+        QCOMPARE(stdSprintF("%hhi", n), "-85");
+        QCOMPARE(stdSprintF("%hhu", n), "171");
+        QCOMPARE(stdSprintF("%hho", n), "253");
+        QCOMPARE(stdSprintF("%hhx", n), "ab");
+        QCOMPARE(stdSprintF("%hhX", n), "AB");
+
+        QCOMPARE(stdSprintF("%hd", n), "-30293");
+        QCOMPARE(stdSprintF("%hi", n), "-30293");
+        QCOMPARE(stdSprintF("%hu", n), "35243");
+        QCOMPARE(stdSprintF("%ho", n), "104653");
+        QCOMPARE(stdSprintF("%hx", n), "89ab");
+        QCOMPARE(stdSprintF("%hX", n), "89AB");
     }
 }
 
