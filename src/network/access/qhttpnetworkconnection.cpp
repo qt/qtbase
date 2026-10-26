@@ -366,7 +366,7 @@ void QHttpNetworkConnectionPrivate::emitReplyError(QIODevice *socket,
 
     if (reply) {
         // this error matters only to this reply
-        reply->d_func()->errorString = errorDetail(errorCode, socket);
+        reply->d_func()->setError(errorCode, errorDetail(errorCode, socket));
         emit reply->finishedWithError(errorCode, reply->d_func()->errorString);
         // remove the corrupt data if any
         reply->d_func()->eraseData();
@@ -508,7 +508,7 @@ bool QHttpNetworkConnectionPrivate::handleAuthenticateChallenge(QIODevice *socke
                 isProxy
                 ? QNetworkReply::ProxyAuthenticationRequiredError
                 : QNetworkReply::AuthenticationRequiredError;
-            reply->d_func()->errorString = errorDetail(errorCode, socket);
+            reply->d_func()->setError(errorCode, errorDetail(errorCode, socket));
             emit reply->finishedWithError(errorCode, reply->d_func()->errorString);
             // ### at this point the reply could be deleted
             return true;

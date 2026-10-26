@@ -283,7 +283,9 @@ void QHttpNetworkConnectionChannel::handleUnexpectedEOF()
         // too many errors reading/receiving/parsing the status, close the socket and emit error
         requeueCurrentlyPipelinedRequests();
         close();
-        reply->d_func()->errorString = connection->d_func()->errorDetail(QNetworkReply::RemoteHostClosedError, socket);
+        reply->d_func()->setError(
+                QNetworkReply::RemoteHostClosedError,
+                connection->d_func()->errorDetail(QNetworkReply::RemoteHostClosedError, socket));
         emit reply->finishedWithError(QNetworkReply::RemoteHostClosedError, reply->d_func()->errorString);
         reply = nullptr;
         if (protocolHandler)
@@ -683,7 +685,8 @@ void QHttpNetworkConnectionChannel::handleStatus()
             QNetworkReply::NetworkError errorCode = (statusCode == 407)
                 ? QNetworkReply::ProxyAuthenticationRequiredError
                 : QNetworkReply::AuthenticationRequiredError;
-            reply->d_func()->errorString = connection->d_func()->errorDetail(errorCode, socket);
+            reply->d_func()->setError(errorCode,
+                                      connection->d_func()->errorDetail(errorCode, socket));
             emit reply->finishedWithError(errorCode, reply->d_func()->errorString);
         }
         break;
@@ -1210,8 +1213,7 @@ void QHttpNetworkConnectionChannel::_q_error(QAbstractSocket::SocketError socket
             connection->d_func()->dequeueRequest(socket);
 
         if (reply) {
-            reply->d_func()->errorString = errorString;
-            reply->d_func()->httpErrorCode = errorCode;
+            reply->d_func()->setError(errorCode, errorString);
             emit reply->finishedWithError(errorCode, errorString);
             reply = nullptr;
             if (protocolHandler)
@@ -1226,8 +1228,7 @@ void QHttpNetworkConnectionChannel::_q_error(QAbstractSocket::SocketError socket
         for (const auto &httpMessagePair : h2RequestsToSendCopy) {
             // emit error for all replies
             QHttpNetworkReply *currentReply = httpMessagePair.second;
-            currentReply->d_func()->errorString = errorString;
-            currentReply->d_func()->httpErrorCode = errorCode;
+            currentReply->d_func()->setError(errorCode, errorString);
             Q_ASSERT(currentReply);
             emit currentReply->finishedWithError(errorCode, errorString);
         }
@@ -1283,12 +1284,15 @@ void QHttpNetworkConnectionChannel::emitFinishedWithError(QNetworkReply::Network
 void QHttpNetworkConnectionChannel::emitFinishedWithError(QNetworkReply::NetworkError error,
                                                           const QString &message)
 {
-    if (reply)
+    if (reply) {
+        reply->d_func()->setError(error, message);
         emit reply->finishedWithError(error, message);
+    }
     const auto h2RequestsToSendCopy = h2RequestsToSend;
     for (const auto &httpMessagePair : h2RequestsToSendCopy) {
         QHttpNetworkReply *currentReply = httpMessagePair.second;
         Q_ASSERT(currentReply);
+        currentReply->d_func()->setError(error, message);
         emit currentReply->finishedWithError(error, message);
     }
 }

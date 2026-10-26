@@ -596,6 +596,7 @@ void QHttp2ProtocolHandler::finishStreamWithError(QHttp2Stream *stream,
         httpReply->disconnect(this);
 
         // TODO: error message must be translated!!! (tr)
+        httpReply->d_func()->setError(error, message);
         emit httpReply->finishedWithError(error, message);
     }
 
@@ -633,6 +634,7 @@ QHttp2Stream *QHttp2ProtocolHandler::createNewStream(const HttpMessagePair &mess
         const char *cstr = "Failed to initialize HTTP/2 stream with errorcode: %1";
         const QString errorString = QCoreApplication::translate("QHttp", cstr)
                                             .arg(QDebug::toString(streamResult.error()));
+        reply->d_func()->setError(QNetworkReply::ProtocolFailure, errorString);
         emit reply->finishedWithError(QNetworkReply::ProtocolFailure, errorString);
         return nullptr;
     }
