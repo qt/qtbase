@@ -2242,8 +2242,8 @@ void tst_Http2::failedHeadersSendIsFinal()
     std::unique_ptr<QNetworkReply> second(manager->post(requestFor(u"/second"_s), "payload"_ba));
     second->ignoreSslErrors();
     QTRY_COMPARE(headersSendFailures.loadRelaxed(), 1);
-    QEXPECT_FAIL("", "Reply is never finished, to be fixed", Continue);
     QVERIFY(waitForReply(second.get()));
+    QCOMPARE(second->error(), QNetworkReply::UnknownNetworkError);
 
     // Increase the header list limit so the next response can be processed.
     QVERIFY(setHeaderListLimit(16 * 1024));

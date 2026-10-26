@@ -177,6 +177,13 @@ public:
     qint64 readHeader(QIODevice *socket);
     void parseHeader(QByteArrayView header);
     void appendHeaderField(const QByteArray &name, const QByteArray &data);
+    // Call before emitting finishedWithError(); the delegate may not be connected yet and then
+    // checks httpErrorCode instead.
+    void setError(QNetworkReply::NetworkError code, const QString &message)
+    {
+        httpErrorCode = code;
+        errorString = message;
+    }
     qint64 readBody(QIODevice *socket, QByteDataBuffer *out);
     qint64 readBodyVeryFast(QIODevice *socket, char *b);
     qint64 readBodyFast(QIODevice *socket, QByteDataBuffer *rb);
