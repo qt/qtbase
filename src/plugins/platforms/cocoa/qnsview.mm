@@ -22,6 +22,7 @@
 #include <QtCore/QDebug>
 #include <QtCore/QPointer>
 #include <QtCore/QSet>
+#include <QtCore/QScopedValueRollback>
 #include <QtCore/private/qcore_mac_p.h>
 #include <QtGui/QAccessible>
 #include <QtGui/QImage>
@@ -62,7 +63,17 @@ QT_NAMESPACE_ALIAS_OBJC_CLASS(QNSViewMouseMoveHelper);
 - (void)mouseExitedImpl:(NSEvent *)theEvent;
 @end
 
-@interface QNSView (Touch)
+QT_DECLARE_NAMESPACED_OBJC_INTERFACE(QTouchEventRecognizer, NSGestureRecognizer
+@property (readonly) QNSView *view;
+@property (assign) const QPointingDevice *activeDevice;
+@property (readonly) NSEvent *firstOutstandingEvent;
+- (void)enumerateOutstandingEvents:(void (^)(NSEvent *))block;
+)
+
+@interface QNSView (Touch) <NSGestureRecognizerDelegate>
+- (void)initTouch;
+- (void)handleTouchEvents:(NSGestureRecognizer *)gestureRecognizer;
+- (const QPointingDevice*)touchDeviceForEvent:(NSEvent*)event;
 @end
 
 @interface QNSView (Tablet)
@@ -99,6 +110,7 @@ QT_NAMESPACE_ALIAS_OBJC_CLASS(QNSViewMenuHelper);
 @property (assign) NSWindow* previousWindow;
 @property (retain) QNSViewMenuHelper* menuHelper;
 @property (nonatomic, retain) NSColorSpace *colorSpace;
+@property (nonatomic, assign) NSGestureRecognizer *touchEventRecognizer;
 @end
 
 @implementation QNSView {
@@ -128,6 +140,7 @@ QT_NAMESPACE_ALIAS_OBJC_CLASS(QNSViewMenuHelper);
 }
 
 @synthesize colorSpace = m_colorSpace;
+@synthesize touchEventRecognizer = m_touchEventRecognizer;
 
 - (instancetype)initWithCocoaWindow:(QCocoaWindow *)platformWindow
 {
@@ -148,6 +161,7 @@ QT_NAMESPACE_ALIAS_OBJC_CLASS(QNSViewMenuHelper);
 
         [self initDrawing];
         [self initMouse];
+        [self initTouch];
         [self registerDragTypes];
 
         m_updatingDrag = false;
