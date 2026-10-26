@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only
 
 #include <private/qhighdpiscaling_p.h>
+#include <private/qwindow_p.h>
+#include <qpa/qwindowsysteminterface.h>
 #include <qpa/qplatformintegrationfactory_p.h>
 #include <qpa/qplatformscreen.h>
 #include <qpa/qplatformnativeinterface.h>
@@ -68,6 +70,7 @@ private slots:
     void setScreenFactorEmits();
     void moveWindowBetweenScreens();
     void resizeWithPendingScreenChange();
+    void windowDevicePixelSize();
 };
 
 /// Offscreen platform plugin test setup
@@ -1014,6 +1017,37 @@ void tst_QHighDpi::resizeWithPendingScreenChange()
     QTRY_COMPARE(window.screen(), highDpiScreen);
     QCOMPARE(window.geometry(), QRect(highDpiGeometry.topLeft(), QSize(30, 30)));
     QCOMPARE(window.handle()->geometry(), QRect(nativePosition, QSize(60, 60)));
+}
+
+void tst_QHighDpi::windowDevicePixelSize()
+{
+    std::unique_ptr<QGuiApplication> app(createStandardOffscreenApp(QList<qreal>{ 120, 144, 168 }));
+    auto devicePixelSize = [](QWindow *w) {
+        return QWindowPrivate::get(w)->devicePixelSize();
+    };
+
+    for (QScreen *screen : app->screens()) {
+        QWindow window;
+        window.setGeometry(QRect(screen->geometry().center(), QSize(101, 51)));
+        window.create();
+        QCOMPARE(window.screen(), screen);
+
+        // The offscreen platform plugin has a default native DPR of 1, verify
+        // that devicePixelSize() is equivalent to the platform window size.
+        QCOMPARE(devicePixelSize(&window), window.handle()->geometry().size());
+
+        // Verify that that native geometry changes are reflected in devicePixelSize()
+        const QRect native = window.handle()->geometry();
+        QWindowSystemInterface::handleGeometryChange<QWindowSystemInterface::SynchronousDelivery>(
+                &window, QRect(native.topLeft(), native.size() - QSize(1, 1)));
+        QCOMPARE(devicePixelSize(&window), window.handle()->geometry().size());
+
+        // Verify that child window devicePixelSize() matches the platform window size
+        QWindow child(&window);
+        child.setGeometry(7, 13, 51, 27);
+        child.create();
+        QCOMPARE(devicePixelSize(&child), child.handle()->geometry().size());
+    }
 }
 
 #include "tst_qhighdpi.moc"

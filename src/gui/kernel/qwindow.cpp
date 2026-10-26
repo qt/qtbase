@@ -1469,6 +1469,26 @@ bool QWindowPrivate::updateDevicePixelRatio()
     return true;
 }
 
+/*
+    Returns the window's size in device pixels.
+
+    This is the size of the window's surface, and should be used instead
+    of multiplying the device independent size by the device pixel ratio.
+    Use this function when content must match the window's pixels exactly,
+    for example to size a render target.
+
+    Using this function avoids rounding errors due to scaled and rounded device
+    independent geometry when using fractional scale factors.
+*/
+QSize QWindowPrivate::devicePixelSize() const
+{
+    Q_Q(const QWindow);
+    if (!platformWindow)
+        return q->size() * q->devicePixelRatio();
+    const qreal platformDpr = platformWindow->devicePixelRatio();
+    return platformWindow->geometry().size() * platformDpr;
+}
+
 Qt::WindowState QWindowPrivate::effectiveState(Qt::WindowStates state)
 {
     if (state & Qt::WindowMinimized)

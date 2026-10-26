@@ -111,6 +111,7 @@ public:
     { positionAutomatic = resizeAutomatic = a; }
 
     bool updateDevicePixelRatio();
+    QSize devicePixelSize() const;
 
     static QWindowPrivate *get(QWindow *window) { return window->d_func(); }
 
