@@ -40,6 +40,7 @@ public:
     * event and view when handling an event in QNSView
     */
     void setLastInputEvent(NSEvent *event, QT_MANGLE_NAMESPACE(QNSView) *view);
+    NSEvent *lastInputEvent() const { return m_lastEvent; }
 
     void setAcceptedAction(Qt::DropAction act);
     void exitDragLoop();

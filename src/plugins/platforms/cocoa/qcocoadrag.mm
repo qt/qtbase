@@ -211,10 +211,26 @@ Qt::DropAction QCocoaDrag::drag(QDrag *o)
     }
 
     if (dragItems.count) {
-        [sourceView beginDraggingSessionWithItems:dragItems event:m_lastEvent source:sourceView];
-        QEventLoop eventLoop;
-        QScopedValueRollback updateGuard(m_internalDragLoop, &eventLoop);
-        eventLoop.exec();
+        NSDraggingSession *session = nil;
+        if (m_lastEvent.type == NSEventTypeDirectTouch) {
+#if QT_APPLE_SDK_EQUAL_OR_ABOVE(MACOS(27))
+            if (@available(macOS 27, *)) {
+                session = [sourceView beginDraggingSessionWithItems:dragItems
+                    gesture:sourceView.touchEventRecognizer source:sourceView];
+            }
+#else
+            // Fall back to beginDraggingSessionWithItems, which works, but warns
+#endif
+        }
+
+        if (!session)
+            session = [sourceView beginDraggingSessionWithItems:dragItems event:m_lastEvent source:sourceView];
+
+        if (session) {
+            QEventLoop eventLoop;
+            QScopedValueRollback updateGuard(m_internalDragLoop, &eventLoop);
+            eventLoop.exec();
+        }
     }
 
     m_drag = nullptr;
