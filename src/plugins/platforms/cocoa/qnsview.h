@@ -29,6 +29,12 @@ QT_DECLARE_NAMESPACED_OBJC_INTERFACE(QNSView, NSView
 - (void)resetMouseButtons;
 @end
 
+Q_FORWARD_DECLARE_OBJC_CLASS(NSGestureRecognizer);
+
+@interface QNSView (TouchAPI)
+@property (nonatomic, readonly) NSGestureRecognizer *touchEventRecognizer;
+@end
+
 @interface QNSView (ComplexTextAPI)
 - (void)unmarkText;
 - (void)cancelComposingText;
