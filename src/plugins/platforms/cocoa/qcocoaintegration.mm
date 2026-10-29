@@ -244,6 +244,7 @@ bool QCocoaIntegration::hasCapability(QPlatformIntegration::Capability cap) cons
     case ApplicationState:
     case ApplicationIcon:
     case BackingStoreStaticContents:
+    case OffscreenSurface:
         return true;
     default:
         return QPlatformIntegration::hasCapability(cap);
@@ -424,8 +425,9 @@ QPlatformKeyMapper *QCocoaIntegration::keyMapper() const
 void QCocoaIntegration::setApplicationIcon(const QIcon &icon) const
 {
     // Fall back to a size that looks good on the highest resolution screen available
-    auto fallbackSize = NSApp.dockTile.size.width * qGuiApp->devicePixelRatio();
-    NSApp.applicationIconImage = [NSImage imageFromQIcon:icon withSize:fallbackSize];
+    // for icon engines that don't have an intrinsic size (like SVG).
+    auto fallbackSize = QSizeF::fromCGSize(NSApp.dockTile.size) * qGuiApp->devicePixelRatio();
+    NSApp.applicationIconImage = [NSImage imageFromQIcon:icon withSize:fallbackSize.toSize()];
 }
 
 void QCocoaIntegration::setApplicationBadge(qint64 number)

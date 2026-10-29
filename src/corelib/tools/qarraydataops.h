@@ -88,7 +88,7 @@ public:
     {
         Q_ASSERT(this->isMutable());
         Q_ASSERT(!this->isShared());
-        Q_ASSERT(newSize < size_t(this->size));
+        Q_ASSERT(newSize <= size_t(this->size));
 
         this->size = qsizetype(newSize);
     }
@@ -96,7 +96,7 @@ public:
     void destroyAll() noexcept // Call from destructors, ONLY!
     {
         Q_ASSERT(this->d);
-        Q_ASSERT(this->d->m_ref.loadRelaxed() == 0);
+        Q_ASSERT(this->d->ref_.loadRelaxed() == 0);
 
         // As this is to be called only from destructor, it doesn't need to be
         // exception safe; size not updated.
@@ -360,7 +360,7 @@ public:
     {
         Q_ASSERT(this->isMutable());
         Q_ASSERT(!this->isShared());
-        Q_ASSERT(newSize < size_t(this->size));
+        Q_ASSERT(newSize <= size_t(this->size));
 
         std::destroy(this->begin() + newSize, this->end());
         this->size = newSize;
@@ -372,7 +372,7 @@ public:
         // As this is to be called only from destructor, it doesn't need to be
         // exception safe; size not updated.
 
-        Q_ASSERT(this->d->m_ref.loadRelaxed() == 0);
+        Q_ASSERT(this->d->ref_.loadRelaxed() == 0);
 
         std::destroy(this->begin(), this->end());
     }

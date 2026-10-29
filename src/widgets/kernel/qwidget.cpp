@@ -1,6 +1,7 @@
 // Copyright (C) 2017 The Qt Company Ltd.
 // Copyright (C) 2016 Intel Corporation.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+// Qt-Security score:significant reason:default
 
 #include "qapplication.h"
 #include "qapplication_p.h"
@@ -10585,6 +10586,10 @@ void QWidget::setWindowFlags(Qt::WindowFlags flags)
 
     Sets the window flag \a flag on this widget if \a on is true;
     otherwise clears the flag.
+
+    \note This function calls setParent() when changing the flags for
+    a window, causing the widget to be hidden. You must call show() to make
+    the widget visible again.
 
     \sa setWindowFlags(), windowFlags(), windowType()
 */

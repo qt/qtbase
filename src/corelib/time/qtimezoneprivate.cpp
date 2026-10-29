@@ -836,7 +836,7 @@ findUtcOffsetPrefix(QStringView text, const QLocale &locale)
     QStringIterator iter(offset);
     qsizetype hourEnd = 0, hmMid = 0, minEnd = 0;
     int digits = 0;
-    char32_t ch;
+    char32_t ch = 0;
     while (iter.hasNext()) {
         ch = iter.next();
         if (!QChar::isDigit(ch))
@@ -1041,12 +1041,6 @@ QList<QByteArray> QTimeZonePrivate::windowsIdToIanaIds(const QByteArray &windows
     }
 
     return list;
-}
-
-// Define template for derived classes to reimplement so QSharedDataPointer clone() works correctly
-template<> QTimeZonePrivate *QSharedDataPointer<QTimeZonePrivate>::clone()
-{
-    return d->clone();
 }
 
 static bool isEntryInIanaList(QByteArrayView id, QByteArrayView ianaIds)

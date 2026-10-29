@@ -4,6 +4,7 @@
     "Name": "Unicode Character Database (UCD)",
     "QDocModule": "qtcore",
     "QtUsage": "Qt Core uses data obtained from UCD files for working with characters and strings.",
+    "SecurityCritical": false,
     "Comment": {
         "Files": "For update, see qtbase/util/unicode/README",
         "General": "no relevant CPE and PURL found"
@@ -27,6 +28,7 @@
     "Name": "Unicode Common Locale Data Repository (CLDR)",
     "QDocModule": "qtcore",
     "QtUsage": "Used in Qt Core (QTimeZone, QLocale).",
+    "SecurityCritical": false,
     "Comment": {
         "Files": "For update, see qtbase/util/locale_database/cldr2qlocalexml.py",
         "General": "no relevant CPE and PURL found"
@@ -40,7 +42,7 @@
  world's languages, with the largest and most extensive standard repository of locale data
  available.",
     "Homepage": "https://cldr.unicode.org/",
-    "Version": "v47",
+    "Version": "v48",
     "License": "Unicode License v3",
     "LicenseId": "Unicode-3.0",
     "Copyright": "Copyright (C) 2004-2025 Unicode, Inc."

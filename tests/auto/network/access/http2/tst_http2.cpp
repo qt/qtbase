@@ -637,6 +637,8 @@ void tst_Http2::goaway()
 
     // No request processed, no 'replyFinished' slot calls:
     QCOMPARE(nRequests, 0);
+    for (const auto &reply : replies)
+        QCOMPARE(reply->error(), QNetworkReply::InternalServerError);
     // Our server did not bother to send anything except a single GOAWAY frame:
     QVERIFY(!prefaceOK);
     QVERIFY(!serverGotSettingsACK);
@@ -972,7 +974,7 @@ void tst_Http2::moreActivitySignals()
     QFETCH(H2Type, connectionType);
     ServerPtr srv(newServer(defaultServerSettings, connectionType));
     QMetaObject::invokeMethod(srv.data(), "startServer", Qt::QueuedConnection);
-    runEventLoop(100);
+    runEventLoop();
     QVERIFY(serverPort != 0);
     auto url = requestUrl(connectionType);
     url.setPath(QString("/stream1.html"));

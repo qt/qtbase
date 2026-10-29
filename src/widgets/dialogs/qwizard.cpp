@@ -247,11 +247,14 @@ bool QWizardLayoutInfo::operator==(const QWizardLayoutInfo &other) const
 
 class QWizardHeader : public QWidget
 {
-public:
+protected:
     enum RulerType { Ruler };
 
+    explicit
     inline QWizardHeader(RulerType /* ruler */, QWidget *parent = nullptr)
         : QWidget(parent) { setFixedHeight(2); }
+public:
+    explicit
     QWizardHeader(QWidget *parent = nullptr);
 
     void setup(const QWizardLayoutInfo &info, const QString &title,

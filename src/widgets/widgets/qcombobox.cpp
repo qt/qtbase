@@ -1,5 +1,6 @@
 // Copyright (C) 2020 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+// Qt-Security score:significant reason:default
 
 #include "qcombobox.h"
 
@@ -48,13 +49,152 @@
 #if QT_CONFIG(accessibility)
 #include "qaccessible.h"
 #endif
+
 #include <array>
 
 #include <QtCore/qpointer.h>
 
+#include <chrono>
+
 QT_BEGIN_NAMESPACE
 
 using namespace Qt::StringLiterals;
+using namespace std::chrono_literals;
+
+//
+// QComboBoxListView
+//
+
+QComboBoxListView::QComboBoxListView(QComboBox *cmb) : combo(cmb)
+{
+    if (cmb)
+        setScreen(cmb->screen());
+}
+
+QComboBoxListView::~QComboBoxListView()
+    = default;
+
+void QComboBoxListView::resizeEvent(QResizeEvent *event)
+{
+    resizeContents(viewport()->width(), contentsSize().height());
+    QListView::resizeEvent(event);
+}
+
+void QComboBoxListView::initViewItemOption(QStyleOptionViewItem *option) const
+{
+    QListView::initViewItemOption(option);
+    option->showDecorationSelected = true;
+    if (combo)
+        option->font = combo->font();
+}
+
+void QComboBoxListView::paintEvent(QPaintEvent *e)
+{
+    if (combo) {
+        QStyleOptionComboBox opt;
+        opt.initFrom(combo);
+        opt.editable = combo->isEditable();
+        if (combo->style()->styleHint(QStyle::SH_ComboBox_Popup, &opt, combo)) {
+            //we paint the empty menu area to avoid having blank space that can happen when scrolling
+            QStyleOptionMenuItem menuOpt;
+            menuOpt.initFrom(this);
+            menuOpt.palette = palette();
+            menuOpt.state = QStyle::State_None;
+            menuOpt.checkType = QStyleOptionMenuItem::NotCheckable;
+            menuOpt.menuRect = e->rect();
+            menuOpt.maxIconWidth = 0;
+            menuOpt.reservedShortcutWidth = 0;
+            QPainter p(viewport());
+            combo->style()->drawControl(QStyle::CE_MenuEmptyArea, &menuOpt, &p, this);
+        }
+    }
+    QListView::paintEvent(e);
+}
+
+//
+// QComboBoxPrivateScroller
+//
+
+QComboBoxPrivateScroller::QComboBoxPrivateScroller(QAbstractSlider::SliderAction action,
+                                                   QWidget *parent)
+    : QWidget(parent),
+      sliderAction(action)
+{
+    setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+    setAttribute(Qt::WA_NoMousePropagation);
+}
+
+QComboBoxPrivateScroller::~QComboBoxPrivateScroller()
+    = default;
+
+QSize QComboBoxPrivateScroller::sizeHint() const
+{
+    return QSize(20, style()->pixelMetric(QStyle::PM_MenuScrollerHeight, nullptr, this));
+}
+
+void QComboBoxPrivateScroller::stopTimer()
+{
+    timer.stop();
+}
+
+void QComboBoxPrivateScroller::startTimer() {
+    timer.start(100ms, this);
+    fast = false;
+}
+
+void QComboBoxPrivateScroller::enterEvent(QEnterEvent *)
+{
+    startTimer();
+}
+
+void QComboBoxPrivateScroller::leaveEvent(QEvent *)
+{
+    stopTimer();
+}
+
+void QComboBoxPrivateScroller::timerEvent(QTimerEvent *e)
+{
+    if (e->timerId() == timer.timerId()) {
+        emit doScroll(sliderAction);
+        if (fast) {
+            emit doScroll(sliderAction);
+            emit doScroll(sliderAction);
+        }
+    }
+}
+
+void QComboBoxPrivateScroller::hideEvent(QHideEvent *)
+{
+    stopTimer();
+}
+
+void QComboBoxPrivateScroller::mouseMoveEvent(QMouseEvent *e)
+{
+    // Enable fast scrolling if the cursor is directly above or below the popup.
+    const int mouseX = e->position().toPoint().x();
+    const int mouseY = e->position().toPoint().y();
+    const bool horizontallyInside = pos().x() < mouseX && mouseX < rect().right() + 1;
+    const bool verticallyOutside = (sliderAction == QAbstractSlider::SliderSingleStepAdd) ?
+                rect().bottom() + 1 < mouseY : mouseY < pos().y();
+
+    fast = horizontallyInside && verticallyOutside;
+}
+
+void QComboBoxPrivateScroller::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    QStyleOptionMenuItem menuOpt;
+    menuOpt.initFrom(this);
+    menuOpt.checkType = QStyleOptionMenuItem::NotCheckable;
+    menuOpt.menuRect = rect();
+    menuOpt.maxIconWidth = 0;
+    menuOpt.reservedShortcutWidth = 0;
+    menuOpt.menuItemType = QStyleOptionMenuItem::Scroller;
+    if (sliderAction == QAbstractSlider::SliderSingleStepAdd)
+        menuOpt.state |= QStyle::State_DownArrow;
+    p.eraseRect(rect());
+    style()->drawControl(QStyle::CE_MenuScroller, &menuOpt, &p);
+}
 
 QComboBoxPrivate::QComboBoxPrivate()
     : QWidgetPrivate(),
@@ -72,6 +212,34 @@ QComboBoxPrivate::~QComboBoxPrivate()
 #ifdef Q_OS_MAC
     cleanupNativePopup();
 #endif
+}
+
+//
+// QComboMenuDelegate
+//
+
+QComboMenuDelegate::QComboMenuDelegate(QObject *parent, QComboBox *cmb)
+    : QAbstractItemDelegate(parent), mCombo(cmb), pressedIndex(-1)
+{
+}
+
+QComboMenuDelegate::~QComboMenuDelegate()
+    = default;
+
+void QComboMenuDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option,
+                               const QModelIndex &index) const
+{
+    const QStyleOptionMenuItem opt = getStyleOption(option, index);
+    painter->fillRect(option.rect, opt.palette.window());
+    mCombo->style()->drawControl(QStyle::CE_MenuItem, &opt, painter, mCombo);
+}
+
+QSize QComboMenuDelegate::sizeHint(const QStyleOptionViewItem &option,
+                                   const QModelIndex &index) const
+{
+    const QStyleOptionMenuItem opt = getStyleOption(option, index);
+    return mCombo->style()->sizeFromContents(QStyle::CT_MenuItem, &opt,
+                                             option.rect.size(), mCombo);
 }
 
 QStyleOptionMenuItem QComboMenuDelegate::getStyleOption(const QStyleOptionViewItem &option,
@@ -202,6 +370,60 @@ bool QComboMenuDelegate::editorEvent(QEvent *event, QAbstractItemModel *model,
                             ? Qt::Unchecked : Qt::Checked;
     return model->setData(index, newState, Qt::CheckStateRole);
 }
+
+//
+// QComboBoxDelegate
+//
+
+QComboBoxDelegate::QComboBoxDelegate(QObject *parent, QComboBox *cmb)
+    : QStyledItemDelegate(parent),
+      mCombo(cmb)
+{}
+
+QComboBoxDelegate::~QComboBoxDelegate()
+    = default;
+
+bool QComboBoxDelegate::isSeparator(const QModelIndex &index)
+{
+    return index.data(Qt::AccessibleDescriptionRole).toString() == "separator"_L1;
+}
+
+void QComboBoxDelegate::setSeparator(QAbstractItemModel *model, const QModelIndex &index)
+{
+    // don't use u""_s; model (QtCore) may outlive QtWidgets DLL, alloc dynamically:
+    static const QString sepString = "separator"_L1;
+    model->setData(index, sepString, Qt::AccessibleDescriptionRole);
+    if (QStandardItemModel *m = qobject_cast<QStandardItemModel*>(model))
+        if (QStandardItem *item = m->itemFromIndex(index))
+            item->setFlags(item->flags() & ~(Qt::ItemIsSelectable|Qt::ItemIsEnabled));
+}
+
+void QComboBoxDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option,
+                              const QModelIndex &index) const
+{
+    if (isSeparator(index)) {
+        QRect rect = option.rect;
+        if (const QAbstractItemView *view = qobject_cast<const QAbstractItemView*>(option.widget))
+            rect.setWidth(view->viewport()->width());
+        QStyleOption opt;
+        opt.rect = rect;
+        mCombo->style()->drawPrimitive(QStyle::PE_IndicatorToolBarSeparator,
+                                       &opt, painter, mCombo);
+    } else {
+        QStyledItemDelegate::paint(painter, option, index);
+    }
+}
+
+QSize QComboBoxDelegate::sizeHint(const QStyleOptionViewItem &option,
+                                  const QModelIndex &index) const
+{
+    if (isSeparator(index)) {
+        const int pm = mCombo->style()->pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, mCombo);
+        return QSize(pm, pm);
+    }
+    return QStyledItemDelegate::sizeHint(option, index);
+}
+
 
 #if QT_CONFIG(completer)
 void QComboBoxPrivate::completerActivated(const QModelIndex &index)
@@ -2649,8 +2871,8 @@ void QComboBox::showPopup()
 #ifdef Q_OS_MAC
     if (usePopup
         && (!d->container
-            || (view()->metaObject()->className() == QByteArray("QComboBoxListView")
-                && view()->itemDelegate()->metaObject()->className() == QByteArray("QComboMenuDelegate")))
+            || (qobject_cast<QComboBoxListView*>(view())
+                && qobject_cast<QComboMenuDelegate*>(view()->itemDelegate())))
         && style->styleHint(QStyle::SH_ComboBox_UseNativePopup, &opt, this)
         && d->showNativePopup())
         return;

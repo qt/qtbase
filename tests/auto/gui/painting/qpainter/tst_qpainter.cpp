@@ -288,6 +288,8 @@ private slots:
     void hdrColors();
 #endif
 
+    void floatRounding();
+
 private:
     void fillData();
     void setPenColor(QPainter& p);
@@ -3839,26 +3841,23 @@ void tst_QPainter::linearGradientSymmetry_data()
     QTest::addColumn<QGradientStops>("stops");
 
     if (sizeof(qreal) != sizeof(float)) {
-        QGradientStops stops;
-        stops << qMakePair(qreal(0.0), QColor(Qt::blue));
-        stops << qMakePair(qreal(0.2), QColor(220, 220, 220, 0));
-        stops << qMakePair(qreal(0.6), QColor(Qt::red));
-        stops << qMakePair(qreal(0.9), QColor(220, 220, 220, 255));
-        stops << qMakePair(qreal(1.0), QColor(Qt::black));
+        QGradientStops stops = {{qreal(0.0), QColor(Qt::blue)},
+                                {qreal(0.2), QColor(220, 220, 220, 0)},
+                                {qreal(0.6), QColor(Qt::red)},
+                                {qreal(0.9), QColor(220, 220, 220, 255)},
+                                {qreal(1.0), QColor(Qt::black)}};
         QTest::newRow("multiple stops") << stops;
     }
 
     {
-        QGradientStops stops;
-        stops << qMakePair(qreal(0.0), QColor(Qt::blue));
-        stops << qMakePair(qreal(1.0), QColor(Qt::black));
+        QGradientStops stops = {{qreal(0.0), QColor(Qt::blue)},
+                                {qreal(1.0), QColor(Qt::black)}};
         QTest::newRow("two stops") << stops;
     }
 
     if (sizeof(qreal) != sizeof(float)) {
-        QGradientStops stops;
-        stops << qMakePair(qreal(0.3), QColor(Qt::blue));
-        stops << qMakePair(qreal(0.6), QColor(Qt::black));
+        QGradientStops stops = {{qreal(0.3), QColor(Qt::blue)},
+                                {qreal(0.6), QColor(Qt::black)}};
         QTest::newRow("two stops 2") << stops;
     }
 }
@@ -3909,12 +3908,10 @@ void tst_QPainter::gradientPixelFormat()
     QImage a(8, 64, QImage::Format_ARGB32_Premultiplied);
     QImage b(8, 64, format);
 
-
-    QGradientStops stops;
-    stops << qMakePair(qreal(0.0), QColor(Qt::blue));
-    stops << qMakePair(qreal(0.3), QColor(Qt::red));
-    stops << qMakePair(qreal(0.6), QColor(Qt::green));
-    stops << qMakePair(qreal(1.0), QColor(Qt::black));
+    QGradientStops stops = {{qreal(0.0), QColor(Qt::blue)},
+                            {qreal(0.3), QColor(Qt::red)},
+                            {qreal(0.6), QColor(Qt::green)},
+                            {qreal(1.0), QColor(Qt::black)}};
 
     a.fill(0);
     b.fill(0);
@@ -5605,6 +5602,30 @@ void tst_QPainter::hdrColors()
     QCOMPARE(img2.pixelColor(5, 5), color);
 }
 #endif
+
+void tst_QPainter::floatRounding()
+{
+    // oss-fuzz issue 429123947
+    // The following triggered an assert in QDashStroker::processCurrentSubpath(): "dpos >= 0"
+    // when it expected the calculation's result to be zero but it was actually smaller:
+    // qreal(4) + qreal(0.1) - qreal(0.1) - qreal(4)
+    // actual result: -4.440892098500626e-16
+    QImage img(5, 5, QImage::Format_RGB888);
+    QPainter p(&img);
+
+    QList<qreal> pattern {0.1, 0.3, 0.1, 0.1, 0.3, 0.1};
+    QPainterPathStroker stroker;
+    stroker.setDashPattern(pattern);
+
+    QPainterPath pp;
+    pp.moveTo(4.0, 0.0);
+    pp.lineTo(0.1, 0.0);
+    pp.lineTo(0.0, 0.0);
+    pp.lineTo(0.0, 5.0);
+
+    QPolygonF poly = stroker.createStroke(pp).toFillPolygon();
+    p.drawPolygon(poly);
+}
 
 QTEST_MAIN(tst_QPainter)
 

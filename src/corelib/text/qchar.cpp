@@ -1646,20 +1646,13 @@ char32_t QChar::toTitleCase(char32_t ucs4) noexcept
     return convertCase_helper(ucs4, QUnicodeTables::TitleCase);
 }
 
-static inline char32_t foldCase(const char16_t *ch, const char16_t *start)
+static inline char32_t foldCase(const char16_t *cur, const char16_t *start)
 {
-    char32_t ucs4 = *ch;
-    if (QChar::isLowSurrogate(ucs4) && ch > start && QChar::isHighSurrogate(*(ch - 1)))
-        ucs4 = QChar::surrogateToUcs4(*(ch - 1), ucs4);
-    return convertCase_helper(ucs4, QUnicodeTables::CaseFold);
-}
-
-static inline char32_t foldCase(char32_t ch, char32_t &last) noexcept
-{
-    char32_t ucs4 = ch;
-    if (QChar::isLowSurrogate(ucs4) && QChar::isHighSurrogate(last))
-        ucs4 = QChar::surrogateToUcs4(last, ucs4);
-    last = ch;
+    char32_t ucs4;
+    if (QChar::isLowSurrogate(*cur) && cur > start && QChar::isHighSurrogate(cur[-1]))
+        ucs4 = QChar::surrogateToUcs4(cur[-1], *cur);
+    else
+        ucs4 = *cur;
     return convertCase_helper(ucs4, QUnicodeTables::CaseFold);
 }
 
@@ -1815,7 +1808,7 @@ QDataStream &operator>>(QDataStream &in, QChar &chr)
 
     The following code creates a QLatin1Char:
     \code
-    using namespace Qt::Literals::StringLiterals;
+    using namespace Qt::StringLiterals;
 
     auto ch = 'a'_L1;
     \endcode
@@ -1837,13 +1830,18 @@ static void decomposeHelper(QString *str, bool canonical, QChar::UnicodeVersion 
     const unsigned short *utf16 = reinterpret_cast<unsigned short *>(s.data());
     const unsigned short *uc = utf16 + s.size();
     while (uc != utf16 + from) {
-        char32_t ucs4 = *(--uc);
-        if (QChar(ucs4).isLowSurrogate() && uc != utf16) {
+        const char16_t c = *(--uc);
+        char32_t ucs4;
+        if (QChar::isLowSurrogate(c) && uc != utf16) {
             ushort high = *(uc - 1);
             if (QChar(high).isHighSurrogate()) {
                 --uc;
-                ucs4 = QChar::surrogateToUcs4(high, ucs4);
+                ucs4 = QChar::surrogateToUcs4(high, c);
+            } else {
+                ucs4 = c; // keep lone surrogate
             }
+        } else {
+            ucs4 = c;
         }
 
         if (QChar::unicodeVersion(ucs4) > version)
@@ -1941,13 +1939,18 @@ static void composeHelper(QString *str, QChar::UnicodeVersion version, qsizetype
     qsizetype pos = from;
     while (pos < s.size()) {
         qsizetype i = pos;
-        char32_t uc = s.at(pos).unicode();
-        if (QChar(uc).isHighSurrogate() && pos < s.size()-1) {
+        char32_t uc;
+        const char16_t c = s.at(pos).unicode();
+        if (QChar::isHighSurrogate(c) && pos < s.size() - 1) {
             ushort low = s.at(pos+1).unicode();
             if (QChar(low).isLowSurrogate()) {
-                uc = QChar::surrogateToUcs4(uc, low);
+                uc = QChar::surrogateToUcs4(c, low);
                 ++pos;
+            } else {
+                uc = c; // keep lone surrogate
             }
+        } else {
+            uc = c;
         }
 
         const QUnicodeTables::Properties *p = qGetProp(uc);
@@ -1991,35 +1994,40 @@ static void canonicalOrderHelper(QString *str, QChar::UnicodeVersion version, qs
     QString &s = *str;
     const qsizetype l = s.size()-1;
 
-    char32_t u1, u2;
-    char16_t c1, c2;
-
     qsizetype pos = from;
     while (pos < l) {
         qsizetype p2 = pos+1;
-        u1 = s.at(pos).unicode();
-        if (QChar::isHighSurrogate(u1)) {
+        char32_t u1;
+        if (const char16_t hi = s.at(pos).unicode(); QChar::isHighSurrogate(hi)) {
             const char16_t low = s.at(p2).unicode();
             if (QChar::isLowSurrogate(low)) {
-                u1 = QChar::surrogateToUcs4(u1, low);
+                u1 = QChar::surrogateToUcs4(hi, low);
                 if (p2 >= l)
                     break;
                 ++p2;
+            } else {
+                u1 = hi;
             }
+        } else {
+            u1 = hi;
         }
-        c1 = 0;
+        ushort c1 = 0;
 
     advance:
-        u2 = s.at(p2).unicode();
-        if (QChar::isHighSurrogate(u2) && p2 < l) {
+        char32_t u2;
+        if (const char16_t hi = s.at(p2).unicode(); QChar::isHighSurrogate(hi) && p2 < l) {
             const char16_t low = s.at(p2+1).unicode();
             if (QChar::isLowSurrogate(low)) {
-                u2 = QChar::surrogateToUcs4(u2, low);
+                u2 = QChar::surrogateToUcs4(hi, low);
                 ++p2;
+            } else {
+                u2 = hi;
             }
+        } else {
+            u2 = hi;
         }
 
-        c2 = 0;
+        ushort c2 = 0;
         {
             const QUnicodeTables::Properties *p = qGetProp(u2);
             if (p->unicodeVersion <= version)
@@ -2087,7 +2095,7 @@ static bool normalizationQuickCheckHelper(QString *str, QString::NormalizationFo
     uchar lastCombining = 0;
     for (qsizetype i = from; i < length; ++i) {
         qsizetype pos = i;
-        char32_t uc = string[i];
+        const char16_t uc = string[i];
         if (uc < 0x80) {
             // ASCII characters are stable code points
             lastCombining = 0;
@@ -2095,6 +2103,7 @@ static bool normalizationQuickCheckHelper(QString *str, QString::NormalizationFo
             continue;
         }
 
+        char32_t ucs4;
         if (QChar::isHighSurrogate(uc)) {
             ushort low = string[i + 1];
             if (!QChar::isLowSurrogate(low)) {
@@ -2104,10 +2113,12 @@ static bool normalizationQuickCheckHelper(QString *str, QString::NormalizationFo
                 continue;
             }
             ++i;
-            uc = QChar::surrogateToUcs4(uc, low);
+            ucs4 = QChar::surrogateToUcs4(uc, low);
+        } else {
+            ucs4 = uc;
         }
 
-        const QUnicodeTables::Properties *p = qGetProp(uc);
+        const QUnicodeTables::Properties *p = qGetProp(ucs4);
 
         if (p->combiningClass < lastCombining && p->combiningClass > 0)
             return false;

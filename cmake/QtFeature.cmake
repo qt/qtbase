@@ -4,23 +4,37 @@
 include(CheckCXXCompilerFlag)
 
 function(qt_feature_module_begin)
-    cmake_parse_arguments(PARSE_ARGV 0 arg
-        "NO_MODULE;ONLY_EVALUATE_FEATURES"
-        "LIBRARY;PRIVATE_FILE;PUBLIC_FILE"
-        "PUBLIC_DEPENDENCIES;PRIVATE_DEPENDENCIES")
+    set(opt_args
+        NO_MODULE
+        NO_HEADERS
+        ONLY_EVALUATE_FEATURES
+    )
+    set(single_args
+        LIBRARY
+        PRIVATE_FILE
+        PUBLIC_FILE
+    )
+    set(multi_args "")
+    cmake_parse_arguments(PARSE_ARGV 0 arg "${opt_args}" "${single_args}" "${multi_args}")
     _qt_internal_validate_all_args_are_parsed(arg)
 
     if(NOT arg_ONLY_EVALUATE_FEATURES)
-        if ("${arg_LIBRARY}" STREQUAL "" AND (NOT ${arg_NO_MODULE}))
+        if("${arg_LIBRARY}" STREQUAL "" AND (NOT ${arg_NO_MODULE}))
             message(FATAL_ERROR
                     "qt_feature_begin_module needs a LIBRARY name! (or specify NO_MODULE)")
         endif()
-        if ("${arg_PUBLIC_FILE}" STREQUAL "")
-            message(FATAL_ERROR "qt_feature_begin_module needs a PUBLIC_FILE name!")
+        if(NOT arg_NO_HEADERS)
+            if("${arg_PUBLIC_FILE}" STREQUAL "")
+                message(FATAL_ERROR
+                    "qt_feature_begin_module needs a PUBLIC_FILE value "
+                    "(or specify NO_HEADERS)")
+            endif()
+            if("${arg_PRIVATE_FILE}" STREQUAL "")
+                message(FATAL_ERROR "qt_feature_begin_module needs a value "
+                    "(or specify NO_HEADERS)")
+            endif()
         endif()
-        if ("${arg_PRIVATE_FILE}" STREQUAL "")
-            message(FATAL_ERROR "qt_feature_begin_module needs a PRIVATE_FILE name!")
-        endif()
+
         set(__QtFeature_only_evaluate_features OFF PARENT_SCOPE)
     else()
         set(__QtFeature_only_evaluate_features ON PARENT_SCOPE)
@@ -33,6 +47,9 @@ function(qt_feature_module_begin)
 
     set(__QtFeature_private_file "${arg_PRIVATE_FILE}" PARENT_SCOPE)
     set(__QtFeature_public_file "${arg_PUBLIC_FILE}" PARENT_SCOPE)
+    if(arg_NO_HEADERS)
+        set(__QtFeature_no_headers "TRUE" PARENT_SCOPE)
+    endif()
 
     set(__QtFeature_private_extra "" PARENT_SCOPE)
     set(__QtFeature_public_extra "" PARENT_SCOPE)
@@ -1124,10 +1141,15 @@ function(qt_feature_record_summary_entries list_of_paths)
 endfunction()
 
 function(qt_feature_module_end)
-    set(flags ONLY_EVALUATE_FEATURES)
-    set(options OUT_VAR_PREFIX)
-    set(multiopts)
-    cmake_parse_arguments(arg "${flags}" "${options}" "${multiopts}" ${ARGN})
+    set(opt_args
+        ONLY_EVALUATE_FEATURES
+    )
+    set(single_args
+        OUT_VAR_PREFIX
+    )
+    set(multi_args "")
+    cmake_parse_arguments(PARSE_ARGV 0 arg "${opt_args}" "${single_args}" "${multi_args}")
+
     set(target ${arg_UNPARSED_ARGUMENTS})
 
     # The value of OUT_VAR_PREFIX is used as a prefix for output variables that should be
@@ -1187,7 +1209,7 @@ function(qt_feature_module_end)
         unset(_QT_FEATURE_ALIASES_${feature} PARENT_SCOPE)
     endforeach()
 
-    if(NOT arg_ONLY_EVALUATE_FEATURES)
+    if(NOT arg_ONLY_EVALUATE_FEATURES AND NOT __QtFeature_no_headers)
         qt_internal_feature_write_file("${CMAKE_CURRENT_BINARY_DIR}/${__QtFeature_private_file}"
             "${__QtFeature_private_features}" "${__QtFeature_private_extra}"
         )
@@ -1222,7 +1244,10 @@ function(qt_feature_module_end)
             # Before, we didn't use to export the properties at all for INTERFACE_ libraries,
             # but we need to, because certain GlobalPrivate modules have features which are used
             # in configure-time conditions for tests.
-            qt_internal_add_genex_properties_export("${target}" ${properties_to_export})
+            qt_internal_add_custom_properties_to_export("${target}"
+                PROPERTIES_WITHOUT_GENEXES
+                    ${properties_to_export}
+            )
         else()
             set(propertyPrefix "")
             set_property(TARGET "${target}"
@@ -1281,6 +1306,7 @@ macro(qt_feature_unset_state_vars)
 
     unset(__QtFeature_private_file PARENT_SCOPE)
     unset(__QtFeature_public_file PARENT_SCOPE)
+    unset(__QtFeature_no_headers PARENT_SCOPE)
 
     unset(__QtFeature_private_extra PARENT_SCOPE)
     unset(__QtFeature_public_extra PARENT_SCOPE)
@@ -1657,6 +1683,14 @@ function(qt_get_platform_try_compile_vars out_var)
     endif()
     if(QT_NO_USE_FIND_PACKAGE_SYSTEM_ENVIRONMENT_PATH)
         list(APPEND flags_cmd_line "-DCMAKE_FIND_USE_SYSTEM_ENVIRONMENT_PATH:BOOL=OFF")
+    endif()
+
+    if(ANDROID)
+        qt_internal_get_android_cmake_policy_version_minimum_assignment(
+            android_cmake_policy_version_minimum TYPE COMMAND_LINE)
+        if(android_cmake_policy_version_minimum)
+            list(APPEND flags_cmd_line "${android_cmake_policy_version_minimum}")
+        endif()
     endif()
 
     set("${out_var}" "${flags_cmd_line}" PARENT_SCOPE)

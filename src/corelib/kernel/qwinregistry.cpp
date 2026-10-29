@@ -1,5 +1,6 @@
 // Copyright (C) 2019 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+// Qt-Security score:critical reason:data-parser
 
 #include "qwinregistry_p.h"
 #include <QtCore/qvarlengtharray.h>
@@ -126,7 +127,9 @@ QVariant QWinRegistryKey::value(QStringView subKey) const
 // Otherwise, the resulting string (which may be empty) is returned.
 QString QWinRegistryKey::stringValue(QStringView subKey) const
 {
-    return value<QString>(subKey).value_or(QString());
+    if (auto v = value<QString>(subKey))
+        return std::move(*v);
+    return QString();
 }
 
 QT_END_NAMESPACE
