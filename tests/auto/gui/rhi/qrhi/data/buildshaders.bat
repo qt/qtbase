@@ -47,3 +47,5 @@ qsb --glsl "420,430,460" -o indirect_multi_draw_sdp.frag.qsb indirect_multi_draw
 :: the two stages share 100 es but not their best GLSL ES version.
 qsb --glsl "100 es,300 es,120,150" --hlsl 50 --msl 12 -o glslversionmix.vert.qsb simple.vert
 qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o glslversionmix.frag.qsb simple.frag
+qsb --glsl "310 es,430" --hlsl 50 --msl 12 -o fragmentstorage.vert.qsb fullscreenquad.vert
+qsb --glsl "310 es,430" --hlsl 50 --msl 12 -o fragmentstorage.frag.qsb fragmentstorage.frag
