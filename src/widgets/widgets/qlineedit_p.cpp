@@ -103,12 +103,7 @@ void QLineEditPrivate::completionHighlighted(const QString &newText)
         QString text = control->text();
         q->setText(QStringView{text}.left(c) + QStringView{newText}.mid(c));
         control->moveCursor(control->end(), false);
-#ifndef Q_OS_ANDROID
-        const bool mark = true;
-#else
-        const bool mark = (imHints & Qt::ImhNoPredictiveText);
-#endif
-        control->moveCursor(c, mark);
+        control->moveCursor(c, true);
     }
 }
 
