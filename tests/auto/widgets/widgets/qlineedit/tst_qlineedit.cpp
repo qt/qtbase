@@ -3340,9 +3340,6 @@ void tst_QLineEdit::leftKeyOnSelectedText()
 
 void tst_QLineEdit::inlineCompletion()
 {
-#ifdef Q_OS_ANDROID
-    QSKIP("QCompleter does not work on Android, see QTBUG-77174");
-#endif
     QLineEdit *testWidget = ensureTestWidget();
     testWidget->clear();
     QStandardItemModel *model = new QStandardItemModel;
@@ -3737,10 +3734,6 @@ void tst_QLineEdit::task198789_currentCompletion()
 
 void tst_QLineEdit::task210502_caseInsensitiveInlineCompletion()
 {
-#ifdef Q_OS_ANDROID
-    QSKIP("QCompleter does not work on Android, see QTBUG-77174");
-#endif
-
     QString completion("ABCD");
     QStringList completions;
     completions << completion;
