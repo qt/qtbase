@@ -575,7 +575,7 @@ bool QOhosView::isWindowTransparencyRequested() const
     return m_ownerWindow->requestedFormat().hasAlpha();
 }
 
-QOhosView::QOhosView(QWindow *ownerWindow, QSharedPointer<QNativeNode> nativeNode, QOhosPropertiesProvider windowPropertyProvider)
+QOhosView::QOhosView(QWindow *ownerWindow, QSharedPointer<QNativeNode> nativeNode, QOhosPropertiesProvider windowPropertyProvider, QWindow *optLogicalParent)
     : m_windowPropertiesProvider(windowPropertyProvider)
     , m_ownerWindow(ownerWindow)
     , m_ohosWindowProxy()
@@ -585,6 +585,7 @@ QOhosView::QOhosView(QWindow *ownerWindow, QSharedPointer<QNativeNode> nativeNod
     , m_avoidAreasProvider()
     , m_requireHandheldDeviceSupport(isHandheldDeviceType())
     , m_ownerWindowId(QOhosPlatformWindow::fromQWindow(ownerWindow)->internalWindowId())
+    , m_optLogicalParent(optLogicalParent)
     , m_lastMainWindowHideMethod()
 {
     auto avoidAreasProvider = std::make_shared<AvoidAreaCache>([this](AvoidAreaCache::AvoidAreaType avoidAreaType) {
@@ -1248,7 +1249,8 @@ std::unique_ptr<QOhosView> QOhosView::createForWindow(QOhosPlatformWindow *windo
     }
 
     auto nativeNode = QSharedPointer<QNativeNode>::create(createInfo);
-    return std::make_unique<QOhosView>(qWindow, nativeNode, windowPropertiesProvider);
+    return std::make_unique<QOhosView>(qWindow, nativeNode, windowPropertiesProvider,
+                                       createInfo.optParent ? qWindow->parent() : nullptr);
 }
 
 QOhosView::ViewGeometry QOhosView::viewGeometry() const
