@@ -100,7 +100,7 @@ public:
 
     explicit QOhosView(
         QWindow *ownerWindow, QSharedPointer<QNativeNode> nativeNode,
-        QOhosPropertiesProvider propertiesProvider);
+        QOhosPropertiesProvider propertiesProvider, QWindow *optLogicalParent);
 
     void setSizeLimits(const QSize &minSize, const QSize &maxSize);
     void setPosition(const QPoint &position);
