@@ -26,10 +26,6 @@ class QAbstractItemModel;
 class QAbstractItemModelTester;
 class QAbstractItemModelTesterPrivate;
 
-namespace QTestPrivate {
-inline bool testDataGuiRoles(QAbstractItemModelTester *tester);
-}
-
 class Q_TESTLIB_EXPORT QAbstractItemModelTester : public QObject
 {
     Q_OBJECT
