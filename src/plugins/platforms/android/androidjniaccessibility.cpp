@@ -572,7 +572,9 @@ namespace QtAndroidAccessibility
         return valueStr;
     }
 
-    static QString classNameForRole(QAccessible::Role role, QAccessible::State state) {
+    static QString classNameForRole(QAccessible::Role role, QAccessible::State state,
+                                    bool isScrollable)
+    {
         switch (role) {
         case QAccessible::Role::Button:
         case QAccessible::Role::Link:
@@ -630,7 +632,6 @@ namespace QtAndroidAccessibility
         case QAccessible::Role::PageTabList:
             return QStringLiteral("android.widget.TabWidget");
         case QAccessible::Role::ScrollBar:
-            return QStringLiteral("android.widget.Scroller");
         case QAccessible::Role::Slider:
             return QStringLiteral("android.widget.SeekBar");
         case QAccessible::Role::Table:
@@ -638,8 +639,13 @@ namespace QtAndroidAccessibility
             // infos about colums, rows und items.
             return QStringLiteral("android.widget.GridView");
         case QAccessible::Role::Pane:
-            // #TODO QQuickScrollView, QQuickListView (see QTBUG-137806)
+            if (isScrollable)
+                return QStringLiteral("android.widget.ScrollView");
             return QStringLiteral("android.view.ViewGroup");
+        case QAccessible::Role::Client:
+            if (isScrollable)
+                return QStringLiteral("android.widget.ScrollView");
+            [[fallthrough]];
         case QAccessible::Role::AlertMessage:
         case QAccessible::Role::Animation:
         case QAccessible::Role::Application:
@@ -652,7 +658,6 @@ namespace QtAndroidAccessibility
         case QAccessible::Role::Caret:
         case QAccessible::Role::Cell:
         case QAccessible::Role::Chart:
-        case QAccessible::Role::Client:
         case QAccessible::Role::ColorChooser:
         case QAccessible::Role::Column:
         case QAccessible::Role::ColumnHeader:
@@ -861,7 +866,7 @@ namespace QtAndroidAccessibility
 
             info.isCollection = iface->role() == QAccessible::List;
             info.isScrollable = isScrollableNode(iface, info.actions);
-            if (info.isCollection || info.isScrollable)
+            if (info.isCollection)
                 info.collectionRowCount = iface->childCount();
         }
         return info;
@@ -880,7 +885,7 @@ namespace QtAndroidAccessibility
             return false;
         }
 
-        const QString role = classNameForRole(info.role, info.state);
+        const QString role = classNameForRole(info.role, info.state, info.isScrollable);
         jstring jrole = env->NewString((jchar*)role.constData(), (jsize)role.size());
         env->CallVoidMethod(node, m_setClassNameMethodID, jrole);
 
@@ -1004,7 +1009,7 @@ namespace QtAndroidAccessibility
             }
         }
 
-        if ((info.isCollection || info.isScrollable) && m_setCollectionInfoMethodID) {
+        if (info.isCollection && m_setCollectionInfoMethodID) {
             QJniObject collectionInfo;
             if (QtAndroidPrivate::androidSdkVersion() >= 30) {
                 collectionInfo = QJniObject(
