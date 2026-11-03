@@ -20,7 +20,6 @@ import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.accessibility.AccessibilityNodeInfo.CollectionInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 import java.util.Locale;
 
@@ -581,9 +580,6 @@ class QtAccessibilityDelegate extends View.AccessibilityDelegate
         int[] ids = QtNativeAccessibility.childIdListForAccessibleObject(virtualViewId);
         for (int id : ids)
             node.addChild(m_view, id);
-        if (node.isScrollable()) {
-            setCollectionInfo(node, ids.length, 1, false);
-        }
 
         return node;
     }
@@ -716,15 +712,5 @@ class QtAccessibilityDelegate extends View.AccessibilityDelegate
     @SuppressWarnings("deprecation")
     private void setBoundsInParent(AccessibilityNodeInfo node, Rect bounds) {
         node.setBoundsInParent(bounds);
-    }
-
-    @SuppressWarnings("deprecation")
-    private void setCollectionInfo(AccessibilityNodeInfo node, int rowCount, int columnCount,
-                                   boolean hierarchical) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            node.setCollectionInfo(new CollectionInfo(rowCount, columnCount, hierarchical));
-        } else {
-            node.setCollectionInfo(CollectionInfo.obtain(rowCount, columnCount, hierarchical));
-        }
     }
 }

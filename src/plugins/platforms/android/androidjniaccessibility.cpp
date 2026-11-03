@@ -59,6 +59,7 @@ namespace QtAndroidAccessibility
     static jmethodID m_setItemCountMethodID = 0;
     static jmethodID m_setFromIndexMethodID = 0;
     static jmethodID m_setToIndexMethodID = 0;
+    static jmethodID m_setCollectionInfoMethodID = 0;
 
     static int RANGE_TYPE_INT = 0;
     static int RANGE_TYPE_FLOAT = 0;
@@ -785,6 +786,16 @@ namespace QtAndroidAccessibility
         return childOfModalInterface(modalInterface, iface->parent());
     }
 
+    static bool isScrollableNode(QAccessibleInterface *iface, const QStringList &actions)
+    {
+        if (!iface || !iface->isValid())
+            return false;
+        if (iface->role() == QAccessible::ScrollBar || iface->role() == QAccessible::List)
+            return true;
+        return actions.contains(QAccessibleActionInterface::increaseAction())
+                || actions.contains(QAccessibleActionInterface::decreaseAction());
+    }
+
     struct NodeInfo
     {
         bool valid = false;
@@ -804,6 +815,10 @@ namespace QtAndroidAccessibility
         QVariant currentValue = 0;
         QVariant valueStepSize = 0;
         bool blockedByModal = false;
+        bool isScrollable = false;
+        bool isCollection = false;
+        int collectionRowCount = 0;
+        int collectionColumnCount = 1;
     };
 
     static NodeInfo populateNode_helper(int objectId)
@@ -843,6 +858,11 @@ namespace QtAndroidAccessibility
                 && !childOfModalInterface(interfaceFromId(m_modalInterfaces.last()), iface)) {
                 info.blockedByModal = true;
             }
+
+            info.isCollection = iface->role() == QAccessible::List;
+            info.isScrollable = isScrollableNode(iface, info.actions);
+            if (info.isCollection || info.isScrollable)
+                info.collectionRowCount = iface->childCount();
         }
         return info;
     }
@@ -872,8 +892,6 @@ namespace QtAndroidAccessibility
                 info.actions.contains(QAccessibleActionInterface::increaseAction());
         const bool hasDecreaseAction =
                 info.actions.contains(QAccessibleActionInterface::decreaseAction());
-        const bool scrollableRole =
-                info.role == QAccessible::ScrollBar || info.role == QAccessible::List;
 
         if (info.hasTextSelection && m_setTextSelectionMethodID) {
             env->CallVoidMethod(node, m_setTextSelectionMethodID, info.selectionStart,
@@ -934,7 +952,7 @@ namespace QtAndroidAccessibility
         env->CallVoidMethod(node, m_setVisibleToUserMethodID,
                             !info.state.invisible && !info.blockedByModal);
         env->CallVoidMethod(node, m_setScrollableMethodID,
-                            hasIncreaseAction || hasDecreaseAction || scrollableRole);
+                            info.isCollection || info.isScrollable);
         env->CallVoidMethod(node, m_setClickableMethodID, hasClickableAction || info.role == QAccessible::Link);
 
         // Add ACTION_CLICK
@@ -984,6 +1002,22 @@ namespace QtAndroidAccessibility
                 env->CallVoidMethod(node, m_setHintTextMethodID, jhint);
                 env->DeleteLocalRef(jhint);
             }
+        }
+
+        if ((info.isCollection || info.isScrollable) && m_setCollectionInfoMethodID) {
+            QJniObject collectionInfo;
+            if (QtAndroidPrivate::androidSdkVersion() >= 30) {
+                collectionInfo = QJniObject(
+                        "android/view/accessibility/AccessibilityNodeInfo$CollectionInfo", "(IIZ)V",
+                        info.collectionRowCount, info.collectionColumnCount, false);
+            } else {
+                collectionInfo = QJniObject::callStaticObjectMethod(
+                        "android/view/accessibility/AccessibilityNodeInfo$CollectionInfo", "obtain",
+                        "(IIZ)Landroid/view/accessibility/AccessibilityNodeInfo$CollectionInfo;",
+                        info.collectionRowCount, info.collectionColumnCount, false);
+            }
+            if (collectionInfo.isValid())
+                env->CallVoidMethod(node, m_setCollectionInfoMethodID, collectionInfo.object());
         }
 
         QJniObject(node).callMethod<void>("setViewIdResourceName", info.identifier);
@@ -1123,6 +1157,9 @@ namespace QtAndroidAccessibility
         GET_AND_CHECK_STATIC_METHOD(
                 m_setRangeInfoMethodID, nodeInfoClass, "setRangeInfo",
                 "(Landroid/view/accessibility/AccessibilityNodeInfo$RangeInfo;)V");
+        GET_AND_CHECK_STATIC_METHOD(
+                m_setCollectionInfoMethodID, nodeInfoClass, "setCollectionInfo",
+                "(Landroid/view/accessibility/AccessibilityNodeInfo$CollectionInfo;)V");
 
         jclass eventClass = env->FindClass("android/view/accessibility/AccessibilityEvent");
         GET_AND_CHECK_STATIC_METHOD(m_setMaxScrollXMethodID, eventClass, "setMaxScrollX", "(I)V");
