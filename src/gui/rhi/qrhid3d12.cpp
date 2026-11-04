@@ -7670,8 +7670,7 @@ bool QD3D12SwapChain::createOrResize()
         destroy();
 
     window = m_window;
-    m_currentPixelSize = surfacePixelSize();
-    pixelSize = m_currentPixelSize;
+    pixelSize = surfacePixelSize();
 
     if (pixelSize.isEmpty())
         return false;
@@ -7951,6 +7950,7 @@ bool QD3D12SwapChain::createOrResize()
 
     rhiD->registerResource(this);
 
+    m_currentPixelSize = pixelSize;
     return true;
 }
 
