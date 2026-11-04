@@ -4,5 +4,9 @@
 # Add a finalizer function for the current CMake list file.
 # It will be processed just before leaving the current source directory scope.
 function(qt_add_list_file_finalizer func)
-    cmake_language(EVAL CODE "cmake_language(DEFER CALL \"${func}\" ${ARGN}) ")
+    set(args "")
+    foreach(arg IN LISTS ARGN)
+        string(APPEND args " [==[${arg}]==]")
+    endforeach()
+    cmake_language(EVAL CODE "cmake_language(DEFER CALL \"${func}\"${args})")
 endfunction()
