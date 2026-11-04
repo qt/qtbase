@@ -10005,8 +10005,7 @@ bool QVkSwapChain::createOrResize()
         destroy();
 
     window = m_window;
-    m_currentPixelSize = surfacePixelSize();
-    pixelSize = m_currentPixelSize;
+    pixelSize = surfacePixelSize();
 
     if (!rhiD->recreateSwapChain(this)) {
         qWarning("Failed to create new swapchain");
@@ -10147,6 +10146,7 @@ bool QVkSwapChain::createOrResize()
     if (needsRegistration)
         rhiD->registerResource(this);
 
+    m_currentPixelSize = pixelSize;
     return true;
 }
 
