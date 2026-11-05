@@ -366,6 +366,13 @@ QVariant QCompletionModel::data(const QModelIndex& index, int role) const
     return d->model->data(mapToSource(index), role);
 }
 
+Qt::ItemFlags QCompletionModel::flags(const QModelIndex &index) const
+{
+    if (!index.isValid())
+        return Qt::NoItemFlags;
+    return QAbstractProxyModel::flags(index);
+}
+
 void QCompletionModel::modelDestroyed()
 {
     QAbstractProxyModel::setSourceModel(nullptr); // switch to static empty model

@@ -112,6 +112,7 @@ private slots:
     void unsortedEngineRowCount();
 
     void currentRow();
+    void rootFlags();
     void sortedEngineMapFromSource();
     void unsortedEngineMapFromSource();
 
@@ -838,6 +839,22 @@ void tst_QCompleter::currentRow()
     // invalid text
     completer->setCompletionPrefix("well");
     QCOMPARE(completer->currentRow(), -1);
+}
+
+void tst_QCompleter::rootFlags()
+{
+    delete completer;
+    completer = new CsvCompleter;
+    setSourceModel(CASE_SENSITIVELY_SORTED_MODEL);
+
+    // When completing the children of P0 that start with "c"
+    completer->setCompletionPrefix("P0,c");
+    auto completionModel = qobject_cast<const QAbstractProxyModel *>(completer->completionModel());
+    QCOMPARE(completionModel->mapToSource(QModelIndex()).data().toString(), "P0");
+
+    // Then
+    QCOMPARE(completionModel->rowCount(), 5);
+    QCOMPARE(completionModel->flags(QModelIndex()), Qt::NoItemFlags);
 }
 
 void tst_QCompleter::sortedEngineMapFromSource()
