@@ -1925,18 +1925,32 @@ char *QLatin1::convertFromUnicode(char *out, QStringView in, QStringConverter::S
     return out;
 }
 
+// The buffers are sized for UTF-8, see fromUtf8Len() and toUtf8Len(), so a UTF-8 local encoding
+// converts straight into them, without a temporary string.
 static QChar *fromLocal8Bit(QChar *out, QByteArrayView in, QStringConverter::State *state)
 {
-    QString s = QLocal8Bit::convertToUnicode(in, state);
+#if !defined(Q_OS_WIN) || defined(QT_BOOTSTRAPPED)
+    return QUtf8::convertToUnicode(out, in, state);
+#else
+    if (QLocal8Bit::isUtf8())
+        return QUtf8::convertToUnicode(out, in, state);
+    QString s = QLocal8Bit::convertToUnicode_sys(in, state);
     memcpy(out, s.constData(), s.size()*sizeof(QChar));
     return out + s.size();
+#endif
 }
 
 static char *toLocal8Bit(char *out, QStringView in, QStringConverter::State *state)
 {
-    QByteArray s = QLocal8Bit::convertFromUnicode(in, state);
+#if !defined(Q_OS_WIN) || defined(QT_BOOTSTRAPPED)
+    return QUtf8::convertFromUnicode(out, in, state);
+#else
+    if (QLocal8Bit::isUtf8())
+        return QUtf8::convertFromUnicode(out, in, state);
+    QByteArray s = QLocal8Bit::convertFromUnicode_sys(in, state);
     memcpy(out, s.constData(), s.size());
     return out + s.size();
+#endif
 }
 
 
