@@ -1559,10 +1559,20 @@ bool QItemSelectionModel::isRowSelected(int row, const QModelIndex &parent) cons
     if (!colCount)
         return false; // no columns means no selected items
 
+    auto intersects = [](int row, const QModelIndex &parent) {
+        return [row, &parent] (const QItemSelectionRange &r) {
+            return r.top() <= row && row <= r.bottom() && r.parent() == parent;
+        };
+    };
+
     QVarLengthArray<QItemSelectionRangeRefCache, 32> cache;
     cache.reserve(d->currentSelection.size() + d->ranges.size());
-    std::copy(d->currentSelection.begin(), d->currentSelection.end(), std::back_inserter(cache));
-    std::copy(d->ranges.begin(), d->ranges.end(), std::back_inserter(cache));
+    // add ranges and currentSelection with the same parent and intersecting 'row':
+    for (const auto *range : {&d->currentSelection, &d->ranges}) {
+        std::copy_if(range->begin(), range->end(),
+                     std::back_inserter(cache),
+                     intersects(row, parent));
+    }
 
     // each cell in the row must be either unselectable or selected:
     bool foundSelectedCell = false;
@@ -1640,10 +1650,20 @@ bool QItemSelectionModel::isColumnSelected(int column, const QModelIndex &parent
     if (!rowCount)
         return false; // no rows means no selected items
 
+    auto intersects = [](int col, const QModelIndex &parent) {
+        return [col, &parent] (const QItemSelectionRange &r) {
+            return r.left() <= col && col <= r.right() && r.parent() == parent;
+        };
+    };
+
     QVarLengthArray<QItemSelectionRangeRefCache, 32> cache;
     cache.reserve(d->currentSelection.size() + d->ranges.size());
-    std::copy(d->currentSelection.begin(), d->currentSelection.end(), std::back_inserter(cache));
-    std::copy(d->ranges.begin(), d->ranges.end(), std::back_inserter(cache));
+    // add ranges and currentSelection with the same parent and intersecting 'column':
+    for (const auto *range : {&d->currentSelection, &d->ranges}) {
+        std::copy_if(range->begin(), range->end(),
+                     std::back_inserter(cache),
+                     intersects(column, parent));
+    }
 
     // each cell in the column must be either unselectable or selected:
     bool foundSelectedCell = false;
