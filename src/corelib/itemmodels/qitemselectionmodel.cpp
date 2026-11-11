@@ -25,14 +25,9 @@ struct QItemSelectionRangeRefCache
 {
     QItemSelectionRangeRefCache(const QItemSelectionRange &range)
         : m_range(range)
-    {}
-    inline bool contains(int row, int column, const QModelIndex &parentIndex)
-    {
-        populate();
-        return (m_bottom >= row && m_right >= column &&
-                m_top    <= row && m_left  <= column &&
-                parent() == parentIndex);
-    }
+    { populate(); }
+
+private:
     inline void populate()
     {
         if (m_top > -2)
@@ -42,22 +37,18 @@ struct QItemSelectionRangeRefCache
         m_bottom = m_range.bottom();
         m_right = m_range.right();
     }
-    inline const QModelIndex &parent()
-    {
-        if (!m_parent)
-            m_parent = m_range.parent();
-        return *m_parent;
-    }
+public:
     // we assume we're initialized for the next functions
     inline int bottom() const { return m_bottom; }
+    int top() const { return m_top; }
     inline int right() const { return m_right; }
+    int left() const { return m_left; }
 
 private:
     int m_top = -2;
     int m_left = 0;
     int m_bottom = 0;
     int m_right = 0;
-    std::optional<QModelIndex> m_parent;
     const QItemSelectionRange &m_range;
 };
 
@@ -1576,14 +1567,14 @@ bool QItemSelectionModel::isRowSelected(int row, const QModelIndex &parent) cons
 
     // each cell in the row must be either unselectable or selected:
     bool foundSelectedCell = false;
-    const auto end = cache.end();
+    const auto end = cache.cend();
     for (int column = 0; column < colCount; ++column) {
         // cheap check first: if unselectable, we don't need to scan the cache
         if (!isSelectable(row, column))
             continue;
         // cell selectable, so must be selected:
-        const auto it = std::find_if(cache.begin(), end,
-                                     [&](auto &e) { return e.contains(row, column, parent); });
+        const auto it = std::find_if(cache.cbegin(), end,
+                                     [&](const auto &e) { return e.left() <= column && column <= e.right(); });
         if (it == end)
             return false; // no range contains this cell, so it's not selected
         foundSelectedCell = true; // 'column' was selectable and is selected
@@ -1667,14 +1658,14 @@ bool QItemSelectionModel::isColumnSelected(int column, const QModelIndex &parent
 
     // each cell in the column must be either unselectable or selected:
     bool foundSelectedCell = false;
-    const auto end = cache.end();
+    const auto end = cache.cend();
     for (int row = 0; row < rowCount; ++row) {
         // cheap check first: if unselectable, we don't need to scan the cache
         if (!isSelectable(row, column))
             continue;
         // cell selectable, so must be selected:
-        const auto it = std::find_if(cache.begin(), end,
-                                     [&](auto &e) { return e.contains(row, column, parent); });
+        const auto it = std::find_if(cache.cbegin(), end,
+                                     [&](const auto &e) { return e.top() <= row && row <= e.bottom(); });
         if (it == end)
             return false; // no range contains this cell, so it's not selected
         foundSelectedCell = true; // 'row' was selectable and is selected
