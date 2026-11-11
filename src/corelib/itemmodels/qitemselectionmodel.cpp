@@ -20,37 +20,25 @@ QT_BEGIN_NAMESPACE
 QT_IMPL_METATYPE_EXTERN(QItemSelectionRange)
 QT_IMPL_METATYPE_EXTERN(QItemSelection)
 
-// a small helper to cache calls to QPMI functions as they are expensive
-struct QItemSelectionRangeRefCache
+// ### move to qxpalgorithm.h
+namespace qxp {
+template <typename InputIterator, typename OutputIterator, typename UnaryPredicate, typename UnaryFunction>
+constexpr
+OutputIterator transform_if(InputIterator first, InputIterator last,
+                            OutputIterator dst,
+                            UnaryPredicate pred, UnaryFunction map)
 {
-    QItemSelectionRangeRefCache(const QItemSelectionRange &range)
-        : m_range(range)
-    { populate(); }
-
-private:
-    inline void populate()
-    {
-        if (m_top > -2)
-            return;
-        m_top = m_range.top();
-        m_left = m_range.left();
-        m_bottom = m_range.bottom();
-        m_right = m_range.right();
+    while (first != last) {
+        if (std::invoke(pred, *first)) {
+            *dst = std::invoke(map, *first);
+            ++dst;
+        }
+        ++first;
     }
-public:
-    // we assume we're initialized for the next functions
-    inline int bottom() const { return m_bottom; }
-    int top() const { return m_top; }
-    inline int right() const { return m_right; }
-    int left() const { return m_left; }
-
-private:
-    int m_top = -2;
-    int m_left = 0;
-    int m_bottom = 0;
-    int m_right = 0;
-    const QItemSelectionRange &m_range;
-};
+    return dst;
+}
+} // namespace qxp
+// ### end move to qxpalgorithm.h
 
 /*!
     \class QItemSelectionRange
@@ -1556,13 +1544,25 @@ bool QItemSelectionModel::isRowSelected(int row, const QModelIndex &parent) cons
         };
     };
 
-    QVarLengthArray<QItemSelectionRangeRefCache, 32> cache;
+    struct LeftAndRight {
+        int left, right;
+
+        static LeftAndRight fromItemSelectionRange(const QItemSelectionRange &range)
+        { return {range.left(), range.right()}; }
+
+        static auto contains(int column) noexcept {
+            return [column](LeftAndRight e) { return e.left <= column && column <= e.right; };
+        }
+    };
+
+    QVarLengthArray<LeftAndRight, 192> cache;
     cache.reserve(d->currentSelection.size() + d->ranges.size());
     // add ranges and currentSelection with the same parent and intersecting 'row':
     for (const auto *range : {&d->currentSelection, &d->ranges}) {
-        std::copy_if(range->begin(), range->end(),
-                     std::back_inserter(cache),
-                     intersects(row, parent));
+        qxp::transform_if(range->begin(), range->end(),
+                          std::back_inserter(cache),
+                          intersects(row, parent),
+                          &LeftAndRight::fromItemSelectionRange);
     }
 
     // each cell in the row must be either unselectable or selected:
@@ -1573,12 +1573,11 @@ bool QItemSelectionModel::isRowSelected(int row, const QModelIndex &parent) cons
         if (!isSelectable(row, column))
             continue;
         // cell selectable, so must be selected:
-        const auto it = std::find_if(cache.cbegin(), end,
-                                     [&](const auto &e) { return e.left() <= column && column <= e.right(); });
+        const auto it = std::find_if(cache.cbegin(), end, LeftAndRight::contains(column));
         if (it == end)
             return false; // no range contains this cell, so it's not selected
         foundSelectedCell = true; // 'column' was selectable and is selected
-        column = it->right();
+        column = it->right;
     }
     // row is selected if not all cells were unselectable:
     return foundSelectedCell;
@@ -1647,13 +1646,25 @@ bool QItemSelectionModel::isColumnSelected(int column, const QModelIndex &parent
         };
     };
 
-    QVarLengthArray<QItemSelectionRangeRefCache, 32> cache;
+    struct TopAndBottom {
+        int top, bottom;
+
+        static TopAndBottom fromItemSelectionRange(const QItemSelectionRange &range)
+        { return {range.top(), range.bottom()}; }
+
+        static auto contains(int row) noexcept {
+            return [row](TopAndBottom e) { return e.top <= row && row <= e.bottom; };
+        }
+    };
+
+    QVarLengthArray<TopAndBottom, 192> cache;
     cache.reserve(d->currentSelection.size() + d->ranges.size());
     // add ranges and currentSelection with the same parent and intersecting 'column':
     for (const auto *range : {&d->currentSelection, &d->ranges}) {
-        std::copy_if(range->begin(), range->end(),
-                     std::back_inserter(cache),
-                     intersects(column, parent));
+        qxp::transform_if(range->begin(), range->end(),
+                          std::back_inserter(cache),
+                          intersects(column, parent),
+                          &TopAndBottom::fromItemSelectionRange);
     }
 
     // each cell in the column must be either unselectable or selected:
@@ -1664,12 +1675,11 @@ bool QItemSelectionModel::isColumnSelected(int column, const QModelIndex &parent
         if (!isSelectable(row, column))
             continue;
         // cell selectable, so must be selected:
-        const auto it = std::find_if(cache.cbegin(), end,
-                                     [&](const auto &e) { return e.top() <= row && row <= e.bottom(); });
+        const auto it = std::find_if(cache.cbegin(), end, TopAndBottom::contains(row));
         if (it == end)
             return false; // no range contains this cell, so it's not selected
         foundSelectedCell = true; // 'row' was selectable and is selected
-        row = it->bottom();
+        row = it->bottom;
     }
     // column is selected if not all cells were unselectable:
     return foundSelectedCell;
