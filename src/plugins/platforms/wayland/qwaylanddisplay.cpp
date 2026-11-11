@@ -667,7 +667,15 @@ void QWaylandDisplay::registry_global(uint32_t id, const QString &interface, uin
 {
     struct ::wl_registry *registry = object();
 
-    static QStringList interfaceBlacklist = qEnvironmentVariable("QT_WAYLAND_DISABLED_INTERFACES").split(u',');
+    static const QStringList interfaceBlacklist = [] {
+        QStringList blacklist = qEnvironmentVariable("QT_WAYLAND_DISABLED_INTERFACES").split(u',');
+        // Workaround a Mutter bug which incorrectly throws a Wayland error for legit usage, see QTBUG-151374
+        if (qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(u':').contains(QLatin1String("GNOME")) &&
+            !qEnvironmentVariableIsSet("QT_WAYLAND_ENABLE_XDG_SESSION_MANAGER")
+        )
+          blacklist.append(QStringLiteral("xdg_session_manager_v1"));
+        return blacklist;
+    }();
     if (interfaceBlacklist.contains(interface)) {
         return;
     }
