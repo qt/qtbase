@@ -58,6 +58,7 @@ private:
 private slots:
     void initTestCase();
     void cleanupTestCase();
+    void cleanup();
 
     void rhiTestData();
     void create_data();
@@ -343,6 +344,9 @@ private:
     // One QRhi per backend, created on demand, kept alive until the end of the
     // test run. A null value means the creation was attempted and failed.
     QHash<QRhi::Implementation, QRhi *> m_sharedRhis;
+    // Shared QRhi objects that a failing test left in the middle of a frame.
+    // These are leaked on purpose, see cleanup().
+    QList<QRhi *> m_abandonedRhis;
 };
 
 void tst_QRhi::initTestCase()
@@ -398,6 +402,28 @@ void tst_QRhi::cleanupTestCase()
 #endif
 
     delete fallbackSurface;
+}
+
+void tst_QRhi::cleanup()
+{
+    // A test function that fails (or returns early) between beginning and
+    // ending a frame leaves the shared QRhi recording. Retire such a QRhi, so
+    // that the following tests get a new one, instead of failing too. It is
+    // not safe to end the frame or to destroy the QRhi at this point: the
+    // command buffer refers to resources, and readbacks to result structs,
+    // that are gone with the test function's locals. Therefore leak it.
+    bool abandoned = false;
+    for (auto it = m_sharedRhis.begin(); it != m_sharedRhis.end(); ) {
+        if (it.value() && it.value()->isRecordingFrame()) {
+            m_abandonedRhis.append(it.value());
+            it = m_sharedRhis.erase(it);
+            abandoned = true;
+        } else {
+            ++it;
+        }
+    }
+    if (abandoned)
+        QFAIL("The shared QRhi was left recording a frame");
 }
 
 void tst_QRhi::rhiTestData()
@@ -1338,25 +1364,6 @@ void tst_QRhi::nativeBuffer()
         }
     }
 }
-
-// When using sharedRhi(), prefer using a local OffscreenFrameGuard to get an
-// automatic endOffscreenFrame() if the test function returns early due to a
-// failure.
-class OffscreenFrameGuard
-{
-public:
-    OffscreenFrameGuard(QRhi *rhi) : m_rhi(rhi) { }
-    ~OffscreenFrameGuard() { endFrame(); }
-    void endFrame()
-    {
-        if (m_rhi) {
-            m_rhi->endOffscreenFrame();
-            m_rhi = nullptr;
-        }
-    }
-private:
-    QRhi *m_rhi;
-};
 
 static bool submitResourceUpdates(QRhi *rhi, QRhiResourceUpdateBatch *batch)
 {
@@ -6192,7 +6199,6 @@ void tst_QRhi::renderToTextureAllUniformTypes()
         QRhiCommandBuffer *cb = nullptr;
         QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
         QVERIFY(cb);
-        OffscreenFrameGuard frameGuard(rhi);
 
         QRhiResourceUpdateBatch *updates = rhi->nextResourceUpdateBatch();
 
@@ -6246,7 +6252,7 @@ void tst_QRhi::renderToTextureAllUniformTypes()
         readbackBatch->readBackTexture({ texture.get() }, &readResult);
         cb->endPass(readbackBatch);
 
-        frameGuard.endFrame();
+        rhi->endOffscreenFrame();
 
         if (impl == QRhi::Null) {
             *result = 0;
@@ -7130,7 +7136,6 @@ void tst_QRhi::renderToMRTPerRenderTargetBlending()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *updates = rhi->nextResourceUpdateBatch();
 
@@ -7182,7 +7187,7 @@ void tst_QRhi::renderToMRTPerRenderTargetBlending()
     readbackBatch->readBackTexture({ texture2.get() }, &readResult2);
     cb->endPass(readbackBatch);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     QCOMPARE(result1.size(), texture->pixelSize());
     QCOMPARE(result2.size(), texture2->pixelSize());
@@ -7284,7 +7289,6 @@ void tst_QRhi::dualSourceBlending()
 
     QRhiCommandBuffer *cb = nullptr;
     QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
-    OffscreenFrameGuard frameGuard(rhi);
     QVERIFY(cb);
 
     cb->beginPass(rt.get(), Qt::cyan, { 1.0f, 0 });
@@ -7297,7 +7301,7 @@ void tst_QRhi::dualSourceBlending()
     QRhiResourceUpdateBatch *readbackBatch = rhi->nextResourceUpdateBatch();
     readbackBatch->readBackTexture(texture.get(), &readResult);
     cb->endPass(readbackBatch);
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     QCOMPARE(readResult.pixelSize, outputSize);
     QCOMPARE(readResult.data.size(), outputSize.width() * outputSize.height() * 4);
@@ -7404,7 +7408,6 @@ void tst_QRhi::indexedIndirectMultiDrawBaseline()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -7469,7 +7472,7 @@ void tst_QRhi::indexedIndirectMultiDrawBaseline()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     // cannot check rendering results with Null, because there is no rendering there
     if (impl == QRhi::Null)
@@ -7563,7 +7566,6 @@ void tst_QRhi::indirectMultiDrawWithTexture()
         QRhiCommandBuffer *cb = nullptr;
         QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
         QVERIFY(cb);
-        OffscreenFrameGuard frameGuard(rhi);
 
         QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -7674,7 +7676,7 @@ void tst_QRhi::indirectMultiDrawWithTexture()
         u2->readBackTexture({ texture.get() }, &rb);
         cb->endPass(u2);
 
-        frameGuard.endFrame();
+        rhi->endOffscreenFrame();
 
         if (impl == QRhi::Null)
             continue;
@@ -7755,7 +7757,6 @@ void tst_QRhi::indexedIndirectMultiDrawCustomStride()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -7821,7 +7822,7 @@ void tst_QRhi::indexedIndirectMultiDrawCustomStride()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     // cannot check rendering results with Null, because there is no rendering there
     if (impl == QRhi::Null)
@@ -7893,7 +7894,6 @@ void tst_QRhi::indexedIndirectMultiDrawFromCompute()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -7979,7 +7979,7 @@ void tst_QRhi::indexedIndirectMultiDrawFromCompute()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     // cannot check rendering results with Null, because there is no rendering there
     if (impl == QRhi::Null)
@@ -8090,7 +8090,6 @@ void tst_QRhi::indirectCommandBufferBaseline()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -8160,7 +8159,7 @@ void tst_QRhi::indirectCommandBufferBaseline()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -8200,7 +8199,6 @@ void tst_QRhi::indirectCommandBufferNonIndexed()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -8272,7 +8270,7 @@ void tst_QRhi::indirectCommandBufferNonIndexed()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -8316,7 +8314,6 @@ void tst_QRhi::indirectCommandBufferSubrange()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -8387,7 +8384,7 @@ void tst_QRhi::indirectCommandBufferSubrange()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -8434,7 +8431,6 @@ void tst_QRhi::indirectCommandBufferFromCompute()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -8532,7 +8528,7 @@ void tst_QRhi::indirectCommandBufferFromCompute()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -8578,7 +8574,6 @@ void tst_QRhi::indirectCommandBufferFromComputeSubrange()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -8676,7 +8671,7 @@ void tst_QRhi::indirectCommandBufferFromComputeSubrange()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -8724,7 +8719,6 @@ void tst_QRhi::indirectCommandBufferFromComputeCount()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -8828,7 +8822,7 @@ void tst_QRhi::indirectCommandBufferFromComputeCount()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -8913,7 +8907,6 @@ void tst_QRhi::indirectCommandBufferRerecord()
         QRhiCommandBuffer *cb = nullptr;
         QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
         QVERIFY(cb);
-        OffscreenFrameGuard frameGuard(rhi);
 
         QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
         if (!uploaded) {
@@ -8949,7 +8942,7 @@ void tst_QRhi::indirectCommandBufferRerecord()
         u2->readBackTexture({ texture.get() }, &rb);
         cb->endPass(u2);
 
-        frameGuard.endFrame();
+        rhi->endOffscreenFrame();
 
         if (impl == QRhi::Null)
             continue;
@@ -9054,7 +9047,6 @@ void tst_QRhi::indirectCommandBufferCpuThenBuild()
         QRhiCommandBuffer *cb = nullptr;
         QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
         QVERIFY(cb);
-        OffscreenFrameGuard frameGuard(rhi);
 
         QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
         if (!uploaded) {
@@ -9110,7 +9102,7 @@ void tst_QRhi::indirectCommandBufferCpuThenBuild()
         u2->readBackTexture({ texture.get() }, &rb);
         cb->endPass(u2);
 
-        frameGuard.endFrame();
+        rhi->endOffscreenFrame();
 
         if (impl == QRhi::Null)
             continue;
@@ -9175,7 +9167,6 @@ void tst_QRhi::indexedIndirectMultiDrawHighDrawCount()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -9269,7 +9260,7 @@ void tst_QRhi::indexedIndirectMultiDrawHighDrawCount()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     // Cannot check rendering results with Null, because there is no rendering there
     if (impl == QRhi::Null)
@@ -9400,7 +9391,6 @@ void tst_QRhi::indirectMultiDrawHighDrawCount()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -9473,7 +9463,7 @@ void tst_QRhi::indirectMultiDrawHighDrawCount()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     // Cannot check rendering results with Null, because there is no rendering there
     if (impl == QRhi::Null)
@@ -9554,7 +9544,6 @@ void tst_QRhi::indexedIndirectMultiDrawHighDrawCountViewport()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -9627,7 +9616,7 @@ void tst_QRhi::indexedIndirectMultiDrawHighDrawCountViewport()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -9712,7 +9701,6 @@ void tst_QRhi::indexedIndirectMultiDrawHighDrawCountMultisample()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -9782,7 +9770,7 @@ void tst_QRhi::indexedIndirectMultiDrawHighDrawCountMultisample()
     u2->readBackTexture({ resolveTex.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -9893,7 +9881,6 @@ void tst_QRhi::indexedIndirectMultiDrawHighDrawCountMultisampleDepthResolve()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -9966,7 +9953,7 @@ void tst_QRhi::indexedIndirectMultiDrawHighDrawCountMultisampleDepthResolve()
     u2->readBackTexture({ resolveTex.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -10063,7 +10050,6 @@ void tst_QRhi::indexedIndirectMultiDrawHighDrawCountRenderBufferDepth()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -10132,7 +10118,7 @@ void tst_QRhi::indexedIndirectMultiDrawHighDrawCountRenderBufferDepth()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -10220,7 +10206,6 @@ void tst_QRhi::indexedIndirectMultiDrawShaderDrawParams()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *beginPassUpdates = rhi->nextResourceUpdateBatch();
 
@@ -10284,7 +10269,7 @@ void tst_QRhi::indexedIndirectMultiDrawShaderDrawParams()
     inPassUpdates->readBackTexture({ texture.get() }, &readResult);
     cb->endPass(inPassUpdates);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (rhi->isYUpInFramebuffer() != rhi->isYUpInNDC())
         result.flip();
@@ -10352,7 +10337,6 @@ void tst_QRhi::dispatchIndirectBaseline()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -10402,7 +10386,7 @@ void tst_QRhi::dispatchIndirectBaseline()
     u2->readBackBuffer(outBuf.get(), 0, SlotCount * sizeof(quint32), &rb);
     cb->resourceUpdate(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -10553,7 +10537,6 @@ void tst_QRhi::dispatchIndirectFromCompute()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -10639,7 +10622,7 @@ void tst_QRhi::dispatchIndirectFromCompute()
     u2->readBackBuffer(outBuf.get(), 0, SlotCount * sizeof(quint32), &rb);
     cb->resourceUpdate(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -10710,7 +10693,6 @@ void tst_QRhi::bufferReadbackIsSnapshot()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi.get());
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -10774,7 +10756,7 @@ void tst_QRhi::bufferReadbackIsSnapshot()
     cb->dispatch(1, 1, 1);
     cb->endComputePass();
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -10816,7 +10798,6 @@ void tst_QRhi::dispatchIndirectFromComputeSamePass()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -10894,7 +10875,7 @@ void tst_QRhi::dispatchIndirectFromComputeSamePass()
     u2->readBackBuffer(outBuf.get(), 0, SlotCount * sizeof(quint32), &rb);
     cb->resourceUpdate(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -10955,7 +10936,6 @@ void tst_QRhi::dispatchIndirectConsumerReadsArgs()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -11037,7 +11017,7 @@ void tst_QRhi::dispatchIndirectConsumerReadsArgs()
     u2->readBackBuffer(outBuf.get(), 0, SlotCount * sizeof(quint32), &rb);
     cb->resourceUpdate(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -11108,7 +11088,6 @@ void tst_QRhi::indexedIndirectDrawCountFromCompute()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -11244,7 +11223,7 @@ void tst_QRhi::indexedIndirectDrawCountFromCompute()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -11334,7 +11313,6 @@ void tst_QRhi::indexedIndirectDrawCountCustomStride()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -11409,7 +11387,7 @@ void tst_QRhi::indexedIndirectDrawCountCustomStride()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -11489,7 +11467,6 @@ void tst_QRhi::indirectDrawCountCustomStride()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -11561,7 +11538,7 @@ void tst_QRhi::indirectDrawCountCustomStride()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -11646,7 +11623,6 @@ void tst_QRhi::indexedIndirectDrawCountMultisample()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -11724,7 +11700,7 @@ void tst_QRhi::indexedIndirectDrawCountMultisample()
     u2->readBackTexture({ resolveTex.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -11825,7 +11801,6 @@ void tst_QRhi::baseInstanceDraw()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
 
@@ -11907,7 +11882,7 @@ void tst_QRhi::baseInstanceDraw()
     u2->readBackTexture({ texture.get() }, &rb);
     cb->endPass(u2);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (impl == QRhi::Null)
         return;
@@ -12699,8 +12674,8 @@ void tst_QRhi::textureWithSampleCount()
 // test complete a lot faster since device creation can be fairly expensive.
 //
 // The returned QRhi is owned by the test object and lives until
-// cleanupTestCase(). Do not destroy it, and do not leave resources created from
-// it alive when returning from the test function.
+// cleanupTestCase(). Do not destroy it, do not leave resources created from it
+// alive, and always end the frame when returning from the test function.
 QRhi *tst_QRhi::sharedRhi(QRhi::Implementation impl, QRhiInitParams *initParams)
 {
     // Note that a null value is stored when the creation fails, so that it is
@@ -13030,7 +13005,6 @@ void tst_QRhi::renderbufferImportOpenGL()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
     cb->beginPass(rt.get(), Qt::red, { 1.0f, 0 }, nullptr, QRhiCommandBuffer::ExternalContent);
     cb->beginExternal();
     QByteArray tmpBuf;
@@ -13038,7 +13012,7 @@ void tst_QRhi::renderbufferImportOpenGL()
     f->glReadPixels(0, 0, size.width(), size.height(), GL_RGBA, GL_UNSIGNED_BYTE, tmpBuf.data());
     cb->endExternal();
     cb->endPass();
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     f->glDeleteRenderbuffers(1, &b);
 
@@ -13170,11 +13144,10 @@ void tst_QRhi::threeDimTexture()
         QRhiCommandBuffer *cb = nullptr;
         QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
         QVERIFY(cb);
-        OffscreenFrameGuard frameGuard(rhi);
         cb->beginPass(rt.get(), Qt::blue, { 1.0f, 0 });
         // slice 23 is now blue
         cb->endPass();
-        frameGuard.endFrame();
+        rhi->endOffscreenFrame();
 
         // Fill all other slices with some color. We should be free to do this
         // step *before* the "render to slice 23" block above as well. However,
@@ -13651,11 +13624,10 @@ void tst_QRhi::oneDimTexture()
         QRhiCommandBuffer *cb = nullptr;
         QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
         QVERIFY(cb);
-        OffscreenFrameGuard frameGuard(rhi);
         cb->beginPass(rt.get(), Qt::blue, { 1.0f, 0 }, batch);
         // texture is now blue
         cb->endPass();
-        frameGuard.endFrame();
+        rhi->endOffscreenFrame();
 
         // read back texture (blue)
         batch = rhi->nextResourceUpdateBatch();
@@ -13708,11 +13680,10 @@ void tst_QRhi::oneDimTexture()
         QRhiCommandBuffer *cb = nullptr;
         QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
         QVERIFY(cb);
-        OffscreenFrameGuard frameGuard(rhi);
         cb->beginPass(rt.get(), Qt::blue, { 1.0f, 0 }, batch);
         // slice 23 is now blue
         cb->endPass();
-        frameGuard.endFrame();
+        rhi->endOffscreenFrame();
 
         // read back slice 23 (blue)
         batch = rhi->nextResourceUpdateBatch();
@@ -13909,7 +13880,6 @@ void tst_QRhi::renderToFloatTexture()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *updates = rhi->nextResourceUpdateBatch();
 
@@ -13941,7 +13911,7 @@ void tst_QRhi::renderToFloatTexture()
     readbackBatch->readBackTexture({ texture.get() }, &readResult);
     cb->endPass(readbackBatch);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
     QCOMPARE(result.size(), texture->pixelSize());
 
     if (impl == QRhi::Null)
@@ -14002,7 +13972,6 @@ void tst_QRhi::renderToRgb10Texture()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *updates = rhi->nextResourceUpdateBatch();
 
@@ -14034,7 +14003,7 @@ void tst_QRhi::renderToRgb10Texture()
     readbackBatch->readBackTexture({ texture.get() }, &readResult);
     cb->endPass(readbackBatch);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
     QCOMPARE(result.size(), texture->pixelSize());
 
     if (impl == QRhi::Null)
@@ -14163,7 +14132,6 @@ void tst_QRhi::tessellation()
     QRhiCommandBuffer *cb = nullptr;
     QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     cb->beginPass(rt.get(), Qt::black, { 1.0f, 0 }, u);
     cb->setGraphicsPipeline(pipeline.get());
@@ -14184,7 +14152,7 @@ void tst_QRhi::tessellation()
     readbackBatch->readBackTexture({ texture.get() }, &readResult);
     cb->endPass(readbackBatch);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (rhi->isYUpInFramebuffer()) // we used clipSpaceCorrMatrix so this is different from many other tests
         result.flip();
@@ -14354,7 +14322,6 @@ void tst_QRhi::tessellationInterfaceBlocks()
     QRhiCommandBuffer *cb = nullptr;
     QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     cb->beginPass(rt.get(), Qt::black, { 1.0f, 0 }, u);
     cb->setGraphicsPipeline(pipeline.get());
@@ -14380,7 +14347,7 @@ void tst_QRhi::tessellationInterfaceBlocks()
 
     cb->endPass(readbackBatch);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     if (rhi->isYUpInFramebuffer()) // we used clipSpaceCorrMatrix so this is different from many
                                    // other tests
@@ -14604,7 +14571,6 @@ void tst_QRhi::storageBuffer()
         QRhiCommandBuffer *cb = nullptr;
         rhi->beginOffscreenFrame(&cb);
         QVERIFY(cb);
-        OffscreenFrameGuard frameGuard(rhi);
 
         QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
         QVERIFY(u);
@@ -14657,7 +14623,7 @@ void tst_QRhi::storageBuffer()
 
         cb->endComputePass(u);
 
-        frameGuard.endFrame();
+        rhi->endOffscreenFrame();
 
         QCOMPARE(readCompletedNotifications, 1);
 
@@ -14732,7 +14698,6 @@ void tst_QRhi::storageBuffer()
 
         rhi->beginOffscreenFrame(&cb);
         QVERIFY(cb);
-        OffscreenFrameGuard frameGuard(rhi);
 
         QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
         QVERIFY(u);
@@ -14772,8 +14737,11 @@ void tst_QRhi::storageBuffer()
         QScopedPointer<QRhiComputePipeline> pipeline(rhi->newComputePipeline());
         pipeline->setShaderStage({ QRhiShaderStage::Compute, s });
         pipeline->setShaderResourceBindings(srb.get());
-        if (!pipeline->create())
+        if (!pipeline->create()) {
+            u->release();
+            rhi->endOffscreenFrame();
             QSKIP("Compute pipeline could not be created (shader version not supported on this backend)");
+        }
 
         cb->beginComputePass(u);
 
@@ -14790,7 +14758,7 @@ void tst_QRhi::storageBuffer()
 
         cb->endComputePass(u);
 
-        frameGuard.endFrame();
+        rhi->endOffscreenFrame();
 
         QVERIFY(readbackCompleted > 0);
         QCOMPARE(result.data.size(), fromGpuBuffer->size());
@@ -14956,7 +14924,6 @@ void tst_QRhi::storageBufferRuntimeSizeGraphics()
     QRhiCommandBuffer *cb = nullptr;
     QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     cb->beginPass(rt.get(), Qt::black, { 1.0f, 0 }, u);
     cb->setGraphicsPipeline(pipeline.get());
@@ -14977,7 +14944,7 @@ void tst_QRhi::storageBufferRuntimeSizeGraphics()
     readbackBatch->readBackTexture({ texture.get() }, &readResult);
     cb->endPass(readbackBatch);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
     QCOMPARE(result.size(), rt->pixelSize());
 
@@ -15079,7 +15046,6 @@ void tst_QRhi::storageBufferWritesInRenderPass()
     QRhiCommandBuffer *cb = nullptr;
     QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     beginPassWithFragmentStorageWrites(cb, rt.get(), pipeline.get(), srb.get(), u, externalContent);
 
@@ -15088,7 +15054,7 @@ void tst_QRhi::storageBufferWritesInRenderPass()
     readbackBatch->readBackBuffer(counterBuf.get(), 0, sizeof(quint32), &readResult);
     cb->endPass(readbackBatch);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
 #ifdef TST_VK
     QVERIFY2(validationErrors.isEmpty(), qPrintable(validationErrors.join(u'\n')));
@@ -15180,7 +15146,6 @@ void tst_QRhi::storageImageWritesInRenderPass()
     QRhiCommandBuffer *cb = nullptr;
     QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiCommandBuffer::BeginPassFlags passFlags;
     if (!trackResources)
@@ -15205,7 +15170,7 @@ void tst_QRhi::storageImageWritesInRenderPass()
     readbackBatch->readBackTexture({ colorTexture.get() }, &readResult);
     cb->endPass(readbackBatch);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
 
 #ifdef TST_VK
     QVERIFY2(validationErrors.isEmpty(), qPrintable(validationErrors.join(u'\n')));
@@ -15342,7 +15307,6 @@ void tst_QRhi::halfPrecisionAttributes()
     QRhiCommandBuffer *cb = nullptr;
     QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
     QVERIFY(cb);
-    OffscreenFrameGuard frameGuard(rhi);
 
     QRhiResourceUpdateBatch *updates = rhi->nextResourceUpdateBatch();
 
@@ -15412,7 +15376,7 @@ void tst_QRhi::halfPrecisionAttributes()
     readbackBatch->readBackTexture({ texture.get() }, &readResult);
     cb->endPass(readbackBatch);
 
-    frameGuard.endFrame();
+    rhi->endOffscreenFrame();
     // Offscreen frames are synchronous, so the readback is guaranteed to
     // complete at this point. This would not be the case with swapchain-based
     // frames.
