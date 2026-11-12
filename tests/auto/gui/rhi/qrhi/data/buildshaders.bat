@@ -49,3 +49,5 @@ qsb --glsl "100 es,300 es,120,150" --hlsl 50 --msl 12 -o glslversionmix.vert.qsb
 qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o glslversionmix.frag.qsb simple.frag
 qsb --glsl "310 es,430" --hlsl 50 --msl 12 -o fragmentstorage.vert.qsb fullscreenquad.vert
 qsb --glsl "310 es,430" --hlsl 50 --msl 12 -o fragmentstorage.frag.qsb fragmentstorage.frag
+qsb --glsl "310 es,430" --hlsl 50 -o storageimage_fill.frag.qsb storageimage_fill.frag
+qsb --glsl "310 es,430" --hlsl 50 -o storageimage_check.frag.qsb storageimage_check.frag
