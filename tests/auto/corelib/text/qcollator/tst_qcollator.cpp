@@ -12,6 +12,7 @@
 
 #if QT_CONFIG(icu) || defined(Q_OS_WIN)
 // Generally OK support, give or take some idiosyncracies.
+#  define SORTKEY_WORKS // Same for QSortKey
 #elif defined(Q_OS_MACOS) // Q_OS_DARWIN ? But qcollator_p.h tests Q_OS_MACOS.
 // Doesn't support C locale.
 #else // Includes Android, WASM until 6.12
@@ -280,8 +281,6 @@ void tst_QCollator::compare()
 #ifdef POSIX_BACKEND
     if (collator.locale() != QLocale::c() && collator.locale() != QLocale::system().collation())
         QSKIP("POSIX implementation of collation only supports C and system collation locales");
-#elif QT_CONFIG(icu) || defined(Q_OS_WIN)
-#  define SORTKEY_WORKS
 #endif
 
     if (numericMode)
@@ -381,6 +380,9 @@ void tst_QCollator::detach()
     }
 }
 
+#ifdef SORTKEY_WORKS
+#  undef SORTKEY_WORKS
+#endif
 #ifdef POSIX_BACKEND
 #  undef POSIX_BACKEND
 #endif
