@@ -775,6 +775,10 @@ bool QOhosPlatformWindow::windowEvent(QEvent *event)
         if (auto *inputMethodEventHandler = QOhosPlatformIntegration::instance()->inputMethodEventHandler())
             inputMethodEventHandler->forgetEnteredWindow(window());
         break;
+    case QEvent::WindowBlocked:
+        if (auto *inputMethodEventHandler = QOhosPlatformIntegration::instance()->inputMethodEventHandler())
+            inputMethodEventHandler->releaseMouseButtons(window());
+        break;
     default: break;
     }
 

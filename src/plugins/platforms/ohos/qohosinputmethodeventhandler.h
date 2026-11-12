@@ -115,6 +115,7 @@ public:
     void stopAnyKeyboardGrab();
 
     void forgetEnteredWindow(QWindow *window);
+    void releaseMouseButtons(QWindow *window);
 
     QPoint cursorPosition() const;
 
