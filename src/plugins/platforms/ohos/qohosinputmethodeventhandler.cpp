@@ -441,6 +441,23 @@ void QOhosInputMethodEventHandler::forgetEnteredWindow(QWindow *window)
         m_optEnteredWindow.clear();
 }
 
+void QOhosInputMethodEventHandler::releaseMouseButtons(QWindow *window)
+{
+    if (!m_lastWsiMouseEvent || m_lastWsiMouseEvent->targetWindow != window)
+        return;
+
+    auto releaseEvent = *m_lastWsiMouseEvent;
+    releaseEvent.eventType = QEvent::MouseButtonRelease;
+    const auto buttons = m_mouseButtonsState.toInt();
+    for (uint bit = 1; bit != 0; bit <<= 1) {
+        const auto button = Qt::MouseButton(buttons & bit);
+        if (button == Qt::NoButton)
+            continue;
+        releaseEvent.button = button;
+        handleMouseEvent(releaseEvent);
+    }
+}
+
 void QOhosInputMethodEventHandler::onMouseWheelEvent(const QOhosWheelEvent &event, QWindow *window)
 {
     constexpr int angleXMin = -120;
