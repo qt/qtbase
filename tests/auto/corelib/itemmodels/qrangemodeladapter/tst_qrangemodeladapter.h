@@ -86,6 +86,7 @@ private slots:
     void removeRow();
     void removeRows();
     void erase();
+    void popBack();
     void moveRow();
     void moveRows();
 

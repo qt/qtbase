@@ -1741,6 +1741,13 @@ public:
     }
 
     template <typename I = Impl, if_canRemoveRows<I> = true>
+    void pop_back()
+    {
+        Q_PRE(!empty());
+        erase(cend() - 1);
+    }
+
+    template <typename I = Impl, if_canRemoveRows<I> = true>
     bool removeRow(int row)
     {
         return removeRows(row, 1);

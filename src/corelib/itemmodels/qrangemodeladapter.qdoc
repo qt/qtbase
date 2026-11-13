@@ -1419,6 +1419,23 @@
 */
 
 /*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> void QRangeModelAdapter<Range, Protocol, Model>::pop_back()
+    \since 6.13
+
+    Removes the last row. This is the same as calling \c{erase(cend() - 1)}.
+    The model must not be empty.
+
+    The model() emits the \l{QAbstractItemModel::}{rowsAboutToBeRemoved()}
+    and \l{QAbstractItemModel::}{rowsRemoved()} signals. If the adapter
+    operates on a tree, then all children of the removed row are removed as
+    well.
+
+    \constraints \c Range supports the removal of elements.
+
+    \sa erase(), removeRow(), push_back()
+*/
+
+/*!
     \fn template <typename Range, typename Protocol, typename Model> template <typename F, QRangeModelAdapter<Range, Protocol, Model>::if_canMoveItems<F>> bool QRangeModelAdapter<Range, Protocol, Model>::moveRow(int source, int destination)
     \overload
 
