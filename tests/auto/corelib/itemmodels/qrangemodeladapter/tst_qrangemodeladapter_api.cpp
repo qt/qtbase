@@ -80,6 +80,9 @@ API_TEST(pushBack, push_back(std::declval<typename AdapterType<Range, Protocol>:
 API_TEST(pushFront, push_front(std::declval<typename AdapterType<Range, Protocol>::value_type>()))
 API_TEST(removeRow, removeRow(0))
 API_TEST(removeRows, removeRows(0, 0))
+API_TEST(erase, erase(std::declval<typename AdapterType<Range, Protocol>::const_iterator>()))
+API_TEST(eraseRange, erase(std::declval<typename AdapterType<Range, Protocol>::const_iterator>(),
+                           std::declval<typename AdapterType<Range, Protocol>::const_iterator>()))
 API_TEST(sort, sort())
 API_TEST(moveRow, moveRow(0, 0))
 API_TEST(moveTreeRow, moveRow({0}, {0}))
@@ -802,6 +805,15 @@ void tst_QRangeModelAdapter::removeRows_API()
     static_assert(has_removeRows(d.vectorOfGadgets));
     static_assert(!has_removeRows(d.constListOfNumbers));
     static_assert(has_removeRows(d.m_tree));
+
+    static_assert(!has_erase(d.fixedArrayOfNumbers));
+    static_assert(!has_erase(d.constListOfNumbers));
+    static_assert(has_erase(d.vectorOfGadgets));
+    static_assert(has_erase(d.m_tree));
+    static_assert(!has_eraseRange(d.fixedArrayOfNumbers));
+    static_assert(!has_eraseRange(d.constListOfNumbers));
+    static_assert(has_eraseRange(d.vectorOfGadgets));
+    static_assert(has_eraseRange(d.m_tree));
 }
 
 void tst_QRangeModelAdapter::moveRow_API()

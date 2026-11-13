@@ -1375,6 +1375,50 @@
 */
 
 /*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> QRangeModelAdapter<Range, Protocol, Model>::iterator QRangeModelAdapter<Range, Protocol, Model>::erase(const_iterator pos)
+    \since 6.13
+
+    Removes the row at \a pos, and returns an iterator pointing to the row
+    that followed the removed row, which is end() if the last row was removed.
+    \a pos must be a valid and dereferenceable iterator into this adapter's
+    rows.
+
+//! [erase-signals]
+    The model() emits the \l{QAbstractItemModel::}{rowsAboutToBeRemoved()}
+    and \l{QAbstractItemModel::}{rowsRemoved()} signals. If the removal fails,
+    then this function returns end(). If the adapter operates on a tree, then
+    all children of the removed rows are removed as well.
+
+    Iterators into the adapter refer to a row number, not to an element of
+    \c Range. After the removal, an iterator to a row after the removed rows
+    refers to the row that now has that row number, which is a different
+    element than before, and iterators that are past the new end() must not
+    be dereferenced. This is also the case if \c Range is a \c{std::list}.
+//! [erase-signals]
+
+    \constraints \c Range supports the removal of elements.
+
+    \sa removeRow(), insert()
+*/
+
+/*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> QRangeModelAdapter<Range, Protocol, Model>::iterator QRangeModelAdapter<Range, Protocol, Model>::erase(const_iterator first, const_iterator last)
+    \since 6.13
+    \overload
+
+    Removes the rows in the range [\a first, \a last), and returns an iterator
+    pointing to the row that followed the last removed row. If the range is
+    empty, then no row is removed, and an iterator pointing to the same row as
+    \a first is returned.
+
+    \include qrangemodeladapter.qdoc erase-signals
+
+    \constraints \c Range supports the removal of elements.
+
+    \sa removeRows(), insert()
+*/
+
+/*!
     \fn template <typename Range, typename Protocol, typename Model> template <typename F, QRangeModelAdapter<Range, Protocol, Model>::if_canMoveItems<F>> bool QRangeModelAdapter<Range, Protocol, Model>::moveRow(int source, int destination)
     \overload
 

@@ -1456,6 +1456,107 @@ void tst_QRangeModelAdapter::removeRows()
     QCOMPARE(data, (std::vector<std::vector<int>>{{0},{4}}));
 }
 
+void tst_QRangeModelAdapter::erase()
+{
+    { // iterators refer to row numbers, not to elements
+        std::list<int> data = {0, 1, 2, 3};
+        QRangeModelAdapter adapter(std::ref(data));
+        const auto second = adapter.cbegin() + 1;
+        const auto third = adapter.cbegin() + 2;
+        const auto oldEnd = adapter.cend();
+        adapter.erase(adapter.begin());
+        QCOMPARE(*second, 2);
+        QCOMPARE(*third, 3);
+        QCOMPARE(third + 1, adapter.cend());
+        QCOMPARE_NE(oldEnd, adapter.cend());
+    }
+
+    { // list, single rows
+        std::vector<int> data = {0, 1, 2, 3, 4, 5};
+        QRangeModelAdapter adapter(std::ref(data));
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        auto it = adapter.erase(adapter.begin() + 1);
+        QCOMPARE(it, adapter.begin() + 1);
+        QCOMPARE(*it, 2);
+        QCOMPARE(removedSpy.size(), 1);
+        QCOMPARE(removedSpy.at(0).at(1).toInt(), 1);
+        QCOMPARE(removedSpy.at(0).at(2).toInt(), 1);
+
+        // erasing the last row returns end()
+        it = adapter.erase(adapter.cend() - 1);
+        QCOMPARE(it, adapter.end());
+        QCOMPARE(data, (std::vector<int>{0, 2, 3, 4}));
+
+        // the erase-in-a-loop idiom
+        for (auto it = adapter.begin(); it != adapter.end();) {
+            if (*it % 2)
+                it = adapter.erase(it);
+            else
+                ++it;
+        }
+        QCOMPARE(data, (std::vector<int>{0, 2, 4}));
+        QCOMPARE(removedSpy.size(), 3);
+    }
+
+    { // list, ranges
+        QList<int> data = {0, 1, 2, 3, 4, 5};
+        QRangeModelAdapter adapter(&data);
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        auto it = adapter.erase(adapter.cbegin() + 1, adapter.cbegin() + 3);
+        QCOMPARE(it, adapter.begin() + 1);
+        QCOMPARE(*it, 3);
+        QCOMPARE(data, (QList<int>{0, 3, 4, 5}));
+        QCOMPARE(removedSpy.size(), 1);
+        QCOMPARE(removedSpy.at(0).at(1).toInt(), 1);
+        QCOMPARE(removedSpy.at(0).at(2).toInt(), 2);
+
+        // empty range doesn't emit signals
+        it = adapter.erase(adapter.begin() + 2, adapter.begin() + 2);
+        QCOMPARE(it, adapter.begin() + 2);
+        QCOMPARE(removedSpy.size(), 1);
+
+        it = adapter.erase(adapter.begin(), adapter.end());
+        QCOMPARE(it, adapter.end());
+        QVERIFY(adapter.empty());
+        QVERIFY(data.isEmpty());
+        QCOMPARE(removedSpy.size(), 2);
+    }
+
+    { // table
+        auto data = m_data->tableOfNumbers;
+        const auto expectedFront = data.at(1);
+        QRangeModelAdapter adapter(std::ref(data));
+        auto it = adapter.erase(adapter.begin());
+        QCOMPARE(it, adapter.begin());
+        QCOMPARE(data.front(), expectedFront);
+    }
+
+    { // tree, erasing a row with children
+        auto tree = createValueTree();
+        QRangeModelAdapter adapter(std::ref(tree));
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        auto branch = adapter.at(1).children();
+        QCOMPARE(branch.size(), 3);
+        QVERIFY(branch.back().hasChildren());
+        auto it = branch.erase(branch.cend() - 1);
+        QCOMPARE(it, branch.end());
+        QCOMPARE(branch.size(), 2);
+        QCOMPARE(removedSpy.size(), 1);
+        QCOMPARE(removedSpy.at(0).at(0).value<QModelIndex>(), adapter.index(1, 0));
+        QCOMPARE(removedSpy.at(0).at(1).toInt(), 2);
+
+        // erasing a top-level row with children
+        it = adapter.erase(adapter.begin() + 1);
+        QCOMPARE((*it)->value(), u"3"_s);
+        QCOMPARE(adapter.size(), 4);
+        QCOMPARE(removedSpy.size(), 2);
+        QVERIFY(!removedSpy.at(1).at(0).value<QModelIndex>().isValid());
+    }
+}
+
 void tst_QRangeModelAdapter::moveRow()
 {
     std::list<int> data = {0, 1, 2, 3, 4};

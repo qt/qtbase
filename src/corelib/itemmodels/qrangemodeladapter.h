@@ -1723,6 +1723,24 @@ public:
     }
 
     template <typename I = Impl, if_canRemoveRows<I> = true>
+    iterator erase(const_iterator pos)
+    {
+        Q_PRE(pos != cend());
+        return erase(pos, std::next(pos));
+    }
+
+    template <typename I = Impl, if_canRemoveRows<I> = true>
+    iterator erase(const_iterator first, const_iterator last)
+    {
+        const int row = rowOf(first);
+        const int count = rowOf(last) - row;
+        Q_PRE(count >= 0);
+        if (count > 0 && !storage->removeRows(row, count, storage.root()))
+            return end();
+        return iterator{row, storage.root(), this};
+    }
+
+    template <typename I = Impl, if_canRemoveRows<I> = true>
     bool removeRow(int row)
     {
         return removeRows(row, 1);
@@ -1963,13 +1981,20 @@ private:
                       "Internal error, wrong setParentRow overload called");
     }
 
+    // Verifies that the iterator belongs to this adapter's level of the model,
+    // and returns the row it points to.
+    int rowOf(const const_iterator &it) const
+    {
+        Q_PRE(it.m_adapter && it.m_adapter->model() == model());
+        Q_PRE(it.root() == storage.root());
+        Q_PRE(it.m_row >= 0 && it.m_row <= rowCount());
+        return it.m_row;
+    }
+
     template <typename Inserter>
     iterator insertAt(const_iterator pos, int count, Inserter &&inserter)
     {
-        Q_PRE(pos.m_adapter && pos.m_adapter->model() == model());
-        Q_PRE(pos.root() == storage.root());
-        const int row = pos.m_row;
-        Q_PRE(row >= 0 && row <= rowCount());
+        const int row = rowOf(pos);
         if (count > 0 && !std::forward<Inserter>(inserter)(row))
             return end();
         return iterator{row, storage.root(), this};
