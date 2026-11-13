@@ -140,13 +140,12 @@ static void executeBlockWithoutAnimation(Block block)
 
 void showEditMenu(UIView *focusView, QPoint touchPos)
 {
-    const bool mouseTriggered = false;
     const Qt::KeyboardModifiers keyboardModifiers = Qt::NoModifier;
     QWindow *qtWindow = quiview_cast(focusView).platformWindow->window();
     const auto globalTouchPos = qtWindow->mapToGlobal(touchPos);
     const bool contextMenuEventAccepted = QWindowSystemInterface::handleContextMenuEvent<
-        QWindowSystemInterface::SynchronousDelivery>(qtWindow, mouseTriggered, touchPos,
-                                                     globalTouchPos, keyboardModifiers);
+        QWindowSystemInterface::SynchronousDelivery>(qtWindow, QInputDevice::primaryKeyboard(),
+                                                     touchPos, globalTouchPos, keyboardModifiers);
 
     if (!contextMenuEventAccepted) {
         // Fall back to show the default platform menu, like we did

@@ -1375,7 +1375,9 @@ void QWaylandInputDevice::Keyboard::handleKey(ulong timestamp, QEvent::Type type
             if (cursor) {
                 const QPoint globalPos = cursor->pos();
                 const QPoint pos = window->mapFromGlobal(globalPos);
-                QWindowSystemInterface::handleContextMenuEvent(window, false, pos, globalPos, modifiers);
+                QWindowSystemInterface::handleContextMenuEvent(window,
+                        QInputDevice::primaryKeyboard(mParent->seatname()),
+                        pos, globalPos, modifiers);
             }
         }
 

@@ -72,17 +72,6 @@ bool QPageLayout::setBottomMargin(qreal bottomMargin)
     return setBottomMargin(bottomMargin, OutOfBoundsPolicy::Reject);
 }
 
-#ifndef QT_NO_CONTEXTMENU
-#include <qpa/qwindowsysteminterface.h>
-void QWindowSystemInterface::handleContextMenuEvent(QWindow *window, bool mouseTriggered,
-                                                    const QPoint &pos, const QPoint &globalPos,
-                                                    Qt::KeyboardModifiers modifiers)
-{
-    handleContextMenuEvent<QWindowSystemInterface::DefaultDelivery>(
-        window, mouseTriggered, pos, globalPos, modifiers);
-}
-#endif // QT_NO_CONTEXTMENU
-
 // #include "qotherheader.h"
 // // implement removed functions from qotherheader.h
 // order sections alphabetically
@@ -101,3 +90,35 @@ void QWindowSystemInterface::handleContextMenuEvent(QWindow *window, bool mouseT
 // order sections alphabetically
 
 #endif // QT_GUI_REMOVED_SINCE(6, 11)
+
+#if QT_GUI_REMOVED_SINCE(6, 12)
+
+#ifndef QT_NO_CONTEXTMENU
+#include <qpa/qwindowsysteminterface.h>
+
+template<typename Delivery>
+bool QWindowSystemInterface::handleContextMenuEvent(QWindow *window, bool mouseTriggered,
+                                                    const QPoint &pos, const QPoint &globalPos,
+                                                    Qt::KeyboardModifiers modifiers)
+{
+    return handleContextMenuEvent<Delivery>(window,
+        mouseTriggered ? QPointingDevice::primaryPointingDevice()
+                       : QInputDevice::primaryKeyboard(),
+        pos, globalPos, modifiers);
+}
+
+#define INSTANTIATE_CONTEXT_MENU_HANDLER(Delivery) \
+    template Q_GUI_EXPORT bool QWindowSystemInterface::handleContextMenuEvent< \
+        QWindowSystemInterface::Delivery>(QWindow *, bool, const QPoint &, const QPoint &, \
+                                          Qt::KeyboardModifiers);
+INSTANTIATE_CONTEXT_MENU_HANDLER(DefaultDelivery)
+INSTANTIATE_CONTEXT_MENU_HANDLER(SynchronousDelivery)
+INSTANTIATE_CONTEXT_MENU_HANDLER(AsynchronousDelivery)
+#undef INSTANTIATE_CONTEXT_MENU_HANDLER
+#endif // QT_NO_CONTEXTMENU
+
+// #include "qotherheader.h"
+// // implement removed functions from qotherheader.h
+// order sections alphabetically
+
+#endif // QT_GUI_REMOVED_SINCE(6, 12)

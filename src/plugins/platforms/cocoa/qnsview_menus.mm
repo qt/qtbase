@@ -51,12 +51,12 @@
     auto *keyMapper = QCocoaIntegration::instance()->keyMapper();
     auto keyboardModifiers = keyMapper->queryKeyboardModifiers();
 
-    // We currently propagate this as QContextMenuEvent::Reason::Keyboard,
-    // but we can also get here via an accessibility ShowMenu action, in
-    // which case QContextMenuEvent::Reason::Other reason might fit better.
-    // Unfortunately QWSI/QGuiApplication/QWidgetWindow doesn't handle that
-    // yet. FIXME: Teach other parts of Qt about QContextMenuEvent::Other.
-    const bool mouseTriggered = false;
+    // We currently propagate this as coming from the keyboard, but we
+    // can also get here via an accessibility ShowMenu action, in which
+    // case a QContextMenuEvent::Reason::Other reason might fit better.
+    // Unfortunately QWidgetWindow and Qt Quick don't handle that yet.
+    // FIXME: Teach other parts of Qt about QContextMenuEvent::Other.
+    const auto *device = QInputDevice::primaryKeyboard();
 
     qCDebug(lcQpaMenus) << "Initiating context menu at"
         << windowPoint.toPoint() << "in" << m_platformWindow
@@ -64,7 +64,7 @@
 
     bool accepted = QWindowSystemInterface::handleContextMenuEvent<
         QWindowSystemInterface::SynchronousDelivery>(
-        m_platformWindow->window(), mouseTriggered,
+        m_platformWindow->window(), device,
         windowPoint.toPoint(), screenPoint.toPoint(),
         keyboardModifiers);
 

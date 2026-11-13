@@ -2056,10 +2056,55 @@ Q_IMPL_EVENT_COMMON(QIconDragEvent)
 */
 QContextMenuEvent::QContextMenuEvent(Reason reason, const QPoint &pos, const QPoint &globalPos,
                                      Qt::KeyboardModifiers modifiers)
-    : QInputEvent(ContextMenu, reason == Keyboard ? QInputDevice::primaryKeyboard()
-                                                  : QPointingDevice::primaryPointingDevice(),
-                  modifiers), m_pos(pos), m_globalPos(globalPos), m_reason(reason)
-{}
+    : QContextMenuEvent(pos, globalPos, modifiers,
+                        reason == Keyboard ? QInputDevice::primaryKeyboard()
+                                           : QPointingDevice::primaryPointingDevice())
+{
+    // Preserve explicit reason, e.g. Other, which is not resolvable from device
+    m_reason = reason;
+}
+
+/*!
+    \since 6.12
+
+    Constructs a context menu event object triggered by \a device,
+    with the accept parameter flag set to false.
+
+    The \a pos parameter specifies the position relative to the
+    receiving widget. \a globalPos is the position in absolute
+    coordinates. The \a modifiers holds the keyboard modifiers.
+
+    The \l reason() of the event is resolved from the type of the
+    \a device. Keyboards result in QContextMenuEvent::Keyboard,
+    and pointing devices such as mouse, touchscreen, touchpad,
+    and stylus result in QContextMenuEvent::Mouse. If \a device
+    is \nullptr (the default), or of any other type, the reason is
+    QContextMenuEvent::Other.
+*/
+QContextMenuEvent::QContextMenuEvent(const QPoint &pos, const QPoint &globalPos,
+                                     Qt::KeyboardModifiers modifiers, const QInputDevice *device)
+    : QInputEvent(ContextMenu, device, modifiers), m_pos(pos), m_globalPos(globalPos),
+      m_reason(Other)
+{
+    if (!device)
+        return;
+
+    switch (device->type()) {
+    case QInputDevice::DeviceType::Keyboard:
+        m_reason = Keyboard;
+        break;
+    case QInputDevice::DeviceType::Mouse:
+    case QInputDevice::DeviceType::TouchScreen:
+    case QInputDevice::DeviceType::TouchPad:
+    case QInputDevice::DeviceType::Puck:
+    case QInputDevice::DeviceType::Stylus:
+    case QInputDevice::DeviceType::Airbrush:
+        m_reason = Mouse;
+        break;
+    default:
+        break;
+    }
+}
 
 Q_IMPL_EVENT_COMMON(QContextMenuEvent)
 
