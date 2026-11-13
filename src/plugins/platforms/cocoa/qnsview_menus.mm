@@ -51,11 +51,15 @@
     auto *keyMapper = QCocoaIntegration::instance()->keyMapper();
     auto keyboardModifiers = keyMapper->queryKeyboardModifiers();
 
-    // We currently propagate this as coming from the keyboard, but we
-    // can also get here via an accessibility ShowMenu action, in which
-    // case a QContextMenuEvent::Reason::Other reason might fit better.
-    // Unfortunately QWidgetWindow and Qt Quick don't handle that yet.
-    // FIXME: Teach other parts of Qt about QContextMenuEvent::Other.
+    // We get here via contextMenuKeyDown for the system context menu
+    // shortcut, or via plain keyDown, for user-defined Cocoa Text key
+    // bindings (~/Library/KeyBindings/DefaultKeyBinding.dict), which
+    // both originate from the keyboard. The docs for the callback also
+    // mention the accessibility 'ShowMenu' action being a trigger, but
+    // our QNSView is not itself accessible, and QMacAccessibilityElement
+    // handles the NSAccessibilityShowMenuAction directly via
+    // accessibilityPerformAction, so we only need to handle the
+    // keyboard case here.
     const auto *device = QInputDevice::primaryKeyboard();
 
     qCDebug(lcQpaMenus) << "Initiating context menu at"
