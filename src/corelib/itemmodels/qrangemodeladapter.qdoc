@@ -1456,6 +1456,25 @@
 */
 
 /*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> void QRangeModelAdapter<Range, Protocol, Model>::clear()
+    \since 6.13
+
+    Removes all rows. This is the same as calling
+    \c{erase(cbegin(), cend())}.
+
+    The model() emits the \l{QAbstractItemModel::}{rowsAboutToBeRemoved()}
+    and \l{QAbstractItemModel::}{rowsRemoved()} signals if the model was not
+    empty. If the adapter operates on a tree, then all children of the
+    removed rows are removed as well. To clear the rows of a branch in the
+    tree, call this function on the adapter returned by
+    \l{QRangeModelAdapter::RowReference::}{children()}.
+
+    \constraints \c Range supports the removal of elements.
+
+    \sa erase(), removeRows(), empty()
+*/
+
+/*!
     \fn template <typename Range, typename Protocol, typename Model> template <typename F, QRangeModelAdapter<Range, Protocol, Model>::if_canMoveItems<F>> bool QRangeModelAdapter<Range, Protocol, Model>::moveRow(int source, int destination)
     \overload
 

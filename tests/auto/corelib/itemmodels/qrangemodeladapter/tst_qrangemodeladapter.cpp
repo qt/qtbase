@@ -1625,6 +1625,45 @@ void tst_QRangeModelAdapter::popFront()
     }
 }
 
+void tst_QRangeModelAdapter::clear()
+{
+    { // list
+        QList<int> data = {0, 1, 2};
+        QRangeModelAdapter adapter(&data);
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        adapter.clear();
+        QVERIFY(adapter.empty());
+        QVERIFY(data.isEmpty());
+        QCOMPARE(removedSpy.size(), 1);
+        QCOMPARE(removedSpy.at(0).at(1).toInt(), 0);
+        QCOMPARE(removedSpy.at(0).at(2).toInt(), 2);
+
+        // clearing an empty model doesn't emit signals
+        adapter.clear();
+        QCOMPARE(removedSpy.size(), 1);
+    }
+
+    { // tree, clearing a branch, and then the whole tree
+        auto tree = createValueTree();
+        QRangeModelAdapter adapter(std::ref(tree));
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        auto branch = adapter.at(1).children();
+        branch.clear();
+        QVERIFY(branch.empty());
+        QVERIFY(!adapter.at(1).hasChildren());
+        QCOMPARE(adapter.size(), 5);
+        QCOMPARE(removedSpy.size(), 1);
+        QCOMPARE(removedSpy.at(0).at(0).value<QModelIndex>(), adapter.index(1, 0));
+
+        adapter.clear();
+        QVERIFY(adapter.empty());
+        QVERIFY(tree.empty());
+        QCOMPARE(removedSpy.size(), 2);
+    }
+}
+
 void tst_QRangeModelAdapter::moveRow()
 {
     std::list<int> data = {0, 1, 2, 3, 4};
