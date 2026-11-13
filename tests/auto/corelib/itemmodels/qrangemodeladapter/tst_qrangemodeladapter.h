@@ -89,6 +89,7 @@ private slots:
     void popBack();
     void popFront();
     void clear();
+    void resize();
     void moveRow();
     void moveRows();
 

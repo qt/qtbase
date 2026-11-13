@@ -1760,6 +1760,28 @@ public:
         erase(cbegin(), cend());
     }
 
+    template <typename I = Impl, if_canInsertRows<I> = true, if_canRemoveRows<I> = true>
+    void resize(size_type newSize)
+    {
+        Q_PRE(newSize >= 0);
+        const int oldSize = size();
+        if (newSize < oldSize)
+            erase(cbegin() + newSize, cend());
+        else if (newSize > oldSize)
+            storage->insertRows(oldSize, newSize - oldSize, storage.root());
+    }
+
+    template <typename I = Impl, if_canInsertCopies<I> = true, if_canRemoveRows<I> = true>
+    void resize(size_type newSize, const value_type &value)
+    {
+        Q_PRE(newSize >= 0);
+        const int oldSize = size();
+        if (newSize < oldSize)
+            erase(cbegin() + newSize, cend());
+        else if (newSize > oldSize)
+            insert(cend(), newSize - oldSize, value);
+    }
+
     template <typename I = Impl, if_canRemoveRows<I> = true>
     bool removeRow(int row)
     {

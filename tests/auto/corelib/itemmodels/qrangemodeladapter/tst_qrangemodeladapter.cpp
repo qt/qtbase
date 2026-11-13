@@ -1664,6 +1664,74 @@ void tst_QRangeModelAdapter::clear()
     }
 }
 
+void tst_QRangeModelAdapter::resize()
+{
+    { // list
+        std::vector<int> data = {1, 2, 3};
+        QRangeModelAdapter adapter(std::ref(data));
+        QSignalSpy insertedSpy(adapter.model(), &QAbstractItemModel::rowsInserted);
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        adapter.resize(5);
+        QCOMPARE(data, (std::vector<int>{1, 2, 3, 0, 0}));
+        QCOMPARE(insertedSpy.size(), 1);
+        QCOMPARE(insertedSpy.at(0).at(1).toInt(), 3);
+        QCOMPARE(insertedSpy.at(0).at(2).toInt(), 4);
+
+        adapter.resize(2);
+        QCOMPARE(data, (std::vector<int>{1, 2}));
+        QCOMPARE(removedSpy.size(), 1);
+        QCOMPARE(removedSpy.at(0).at(1).toInt(), 2);
+        QCOMPARE(removedSpy.at(0).at(2).toInt(), 4);
+
+        adapter.resize(4, 7);
+        QCOMPARE(data, (std::vector<int>{1, 2, 7, 7}));
+        QCOMPARE(insertedSpy.size(), 2);
+
+        adapter.resize(1, 7);
+        QCOMPARE(data, (std::vector<int>{1}));
+        QCOMPARE(removedSpy.size(), 2);
+
+        // no change, no signals
+        adapter.resize(1);
+        adapter.resize(1, 7);
+        QCOMPARE(insertedSpy.size(), 2);
+        QCOMPARE(removedSpy.size(), 2);
+
+        adapter.resize(0);
+        QVERIFY(adapter.empty());
+    }
+
+    { // table with dynamic columns; new rows have the right number of columns
+        auto data = m_data->tableOfNumbers;
+        const auto columnCount = data.front().size();
+        const auto oldSize = data.size();
+        QRangeModelAdapter adapter(std::ref(data));
+
+        adapter.resize(int(oldSize) + 2);
+        QCOMPARE(data.size(), oldSize + 2);
+        QCOMPARE(data.back().size(), columnCount);
+    }
+
+    { // tree branch
+        auto tree = createValueTree();
+        QRangeModelAdapter adapter(std::ref(tree));
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        auto branch = adapter.at(1).children();
+        branch.resize(1);
+        QCOMPARE(branch.size(), 1);
+        QCOMPARE(branch.front()->value(), u"2.1"_s);
+        QCOMPARE(removedSpy.size(), 1);
+        QCOMPARE(removedSpy.at(0).at(0).value<QModelIndex>(), adapter.index(1, 0));
+
+        branch.resize(3);
+        QCOMPARE(branch.size(), 3);
+        QCOMPARE(tree[1].childRows()->back().parentRow(), &tree[1]);
+        QCOMPARE(adapter.size(), 5);
+    }
+}
+
 void tst_QRangeModelAdapter::moveRow()
 {
     std::list<int> data = {0, 1, 2, 3, 4};

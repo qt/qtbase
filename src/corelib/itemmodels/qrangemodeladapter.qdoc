@@ -1475,6 +1475,47 @@
 */
 
 /*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canInsertRows<I>, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> void QRangeModelAdapter<Range, Protocol, Model>::resize(size_type newSize)
+    \since 6.13
+
+    Changes the number of rows to \a newSize. If \a newSize is smaller than
+    the current rowCount(), then the rows at the end are removed. If \a newSize
+    is larger, then new rows are appended, which the model creates in the same
+    way as insertRow() does.
+
+//! [resize-signals]
+    The model() emits the \l{QAbstractItemModel::}{rowsAboutToBeRemoved()}
+    and \l{QAbstractItemModel::}{rowsRemoved()}, or the
+    \l{QAbstractItemModel::}{rowsAboutToBeInserted()} and
+    \l{QAbstractItemModel::}{rowsInserted()} signals. If the adapter operates
+    on a tree, then this function changes the number of rows at the level of
+    the tree that the adapter operates on, and all children of removed rows are
+    removed as well.
+//! [resize-signals]
+
+    \constraints \c Range supports insertion and removal of elements.
+
+    \sa rowCount(), clear(), insertRows(), removeRows()
+*/
+
+/*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canInsertCopies<I>, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> void QRangeModelAdapter<Range, Protocol, Model>::resize(size_type newSize, const value_type &value)
+    \since 6.13
+    \overload
+
+    Changes the number of rows to \a newSize. If \a newSize is smaller than
+    the current rowCount(), then the rows at the end are removed. If \a newSize
+    is larger, then copies of \a value are appended.
+
+    \include qrangemodeladapter.qdoc resize-signals
+
+    \constraints \c Range supports insertion and removal of elements, and the
+    row type is copyable, but not a raw pointer.
+
+    \sa rowCount(), clear(), insert()
+*/
+
+/*!
     \fn template <typename Range, typename Protocol, typename Model> template <typename F, QRangeModelAdapter<Range, Protocol, Model>::if_canMoveItems<F>> bool QRangeModelAdapter<Range, Protocol, Model>::moveRow(int source, int destination)
     \overload
 
