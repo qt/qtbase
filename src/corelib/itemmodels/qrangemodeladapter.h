@@ -1808,6 +1808,50 @@ public:
             insert(cend(), newSize - oldSize, value);
     }
 
+    template <typename Predicate, typename I = Impl, if_canRemoveRows<I> = true>
+    size_type removeIf(Predicate pred)
+    {
+        // The row of a tree might not have a range of children at all.
+        if (empty())
+            return 0;
+
+        // Evaluate the predicate once for each row, in order, before modifying
+        // the range.
+        std::vector<bool> matches;
+        matches.reserve(size_t(size()));
+        const range_type &rows = range();
+        for (auto it = QRangeModelDetails::adl_begin(rows);
+             it != QRangeModelDetails::adl_end(rows); ++it) {
+            matches.push_back(bool(pred(*it)));
+        }
+
+        // Remove each contiguous run of matching rows with a single call,
+        // starting at the end so that the indices of the remaining runs stay
+        // valid.
+        size_type removed = 0;
+        int last = int(matches.size());
+        while (last > 0) {
+            while (last > 0 && !matches[last - 1])
+                --last;
+            int first = last;
+            while (first > 0 && matches[first - 1])
+                --first;
+            if (first < last) {
+                if (!storage->removeRows(first, last - first, storage.root()))
+                    break;
+                removed += last - first;
+            }
+            last = first;
+        }
+        return removed;
+    }
+
+    template <typename AT = value_type, typename I = Impl, if_canRemoveRows<I> = true>
+    size_type removeAll(const AT &value)
+    {
+        return removeIf([&value](const auto &row) { return row == value; });
+    }
+
     template <typename I = Impl, if_canRemoveRows<I> = true>
     bool removeRow(int row)
     {

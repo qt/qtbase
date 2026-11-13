@@ -1802,6 +1802,101 @@ void tst_QRangeModelAdapter::resize()
     }
 }
 
+void tst_QRangeModelAdapter::removeIf()
+{
+    { // list; one removal per contiguous run of matching rows
+        std::vector<int> data = {0, 1, 2, 3, 4, 5, 6, 7};
+        QRangeModelAdapter adapter(std::ref(data));
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        int calls = 0;
+        const auto removed = adapter.removeIf([&calls](int value) {
+            ++calls;
+            return value == 1 || value == 2 || value == 5;
+        });
+        QCOMPARE(removed, 3);
+        QCOMPARE(calls, 8);
+        QCOMPARE(data, (std::vector<int>{0, 3, 4, 6, 7}));
+        QCOMPARE(removedSpy.size(), 2);
+        // removed from the back
+        QCOMPARE(removedSpy.at(0).at(1).toInt(), 5);
+        QCOMPARE(removedSpy.at(0).at(2).toInt(), 5);
+        QCOMPARE(removedSpy.at(1).at(1).toInt(), 1);
+        QCOMPARE(removedSpy.at(1).at(2).toInt(), 2);
+
+        // no match, no signals
+        QCOMPARE(adapter.removeIf([](int) { return false; }), 0);
+        QCOMPARE(removedSpy.size(), 2);
+
+        // all match, one signal
+        QCOMPARE(adapter.removeIf([](int) { return true; }), 5);
+        QVERIFY(adapter.empty());
+        QCOMPARE(removedSpy.size(), 3);
+
+        // empty model
+        QCOMPARE(adapter.removeIf([](int) { return true; }), 0);
+    }
+
+    { // table; the predicate gets the row
+        auto data = m_data->vectorOfFixedColumns;
+        const auto oldSize = data.size();
+        QRangeModelAdapter adapter(std::ref(data));
+        const auto removed = adapter.removeIf([](const std::tuple<int, QString> &row) {
+            return std::get<0>(row) % 2 == 0;
+        });
+        QCOMPARE(data.size() + removed, oldSize);
+        QVERIFY(removed > 0);
+        for (const auto &row : data)
+            QCOMPARE_NE(std::get<0>(row) % 2, 0);
+    }
+
+    { // tree branch, removing a row with children
+        auto tree = createValueTree();
+        QRangeModelAdapter adapter(std::ref(tree));
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        auto branch = adapter.at(1).children();
+        const auto removed = branch.removeIf([](const tree_row &row) {
+            return row.value() != u"2.2"_s;
+        });
+        QCOMPARE(removed, 2);
+        QCOMPARE(branch.size(), 1);
+        QCOMPARE(branch.front()->value(), u"2.2"_s);
+        QCOMPARE(tree[1].childRows()->front().parentRow(), &tree[1]);
+        QCOMPARE(removedSpy.size(), 2);
+        QCOMPARE(removedSpy.at(0).at(0).value<QModelIndex>(), adapter.index(1, 0));
+        QCOMPARE(adapter.size(), 5);
+
+        // a row without children
+        removedSpy.clear();
+        auto leaf = adapter.at(0).children();
+        QVERIFY(!tree[0].childRows());
+        QVERIFY(leaf.empty());
+        bool called = false;
+        QCOMPARE(leaf.removeIf([&called](const tree_row &) { called = true; return true; }), 0);
+        QVERIFY(!called);
+        QVERIFY(removedSpy.isEmpty());
+    }
+}
+
+void tst_QRangeModelAdapter::removeAll()
+{
+    QList<QString> data = {u"a"_s, u"b"_s, u"a"_s, u"a"_s, u"c"_s};
+    QRangeModelAdapter adapter(&data);
+    QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+    QCOMPARE(adapter.removeAll(u"a"_s), 3);
+    QCOMPARE(data, (QList<QString>{u"b"_s, u"c"_s}));
+    QCOMPARE(removedSpy.size(), 2);
+
+    // with a type that compares with the value type
+    QCOMPARE(adapter.removeAll(QLatin1StringView("c")), 1);
+    QCOMPARE(data, (QList<QString>{u"b"_s}));
+
+    QCOMPARE(adapter.removeAll(u"x"_s), 0);
+    QCOMPARE(removedSpy.size(), 3);
+}
+
 void tst_QRangeModelAdapter::moveRow()
 {
     std::list<int> data = {0, 1, 2, 3, 4};

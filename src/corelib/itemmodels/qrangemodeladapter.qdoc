@@ -1539,6 +1539,55 @@
 */
 
 /*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename Predicate, typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> QRangeModelAdapter<Range, Protocol, Model>::size_type QRangeModelAdapter<Range, Protocol, Model>::removeIf(Predicate pred)
+    \since 6.13
+
+    Removes all rows for which the predicate \a pred returns \c true, and
+    returns the number of removed rows.
+
+    The predicate is called exactly once for each row, in order, with a const
+    reference to the row as stored in \c Range, before any row is removed. For
+    a list, this is the item; for tables and trees, this is the row.
+
+//! [remove-if-signals]
+    The rows are then removed through the model(), starting at the end, and
+    with one removal for each contiguous block of matching rows. For each
+    block, the model emits the \l{QAbstractItemModel::}{rowsAboutToBeRemoved()}
+    and \l{QAbstractItemModel::}{rowsRemoved()} signals. If the adapter
+    operates on a tree, then all children of the removed rows are removed as
+    well; to remove child rows of a tree row, call this function on the
+    adapter returned by \l{QRangeModelAdapter::RowReference::}{children()}.
+//! [remove-if-signals]
+
+    \constraints \c Range supports the removal of elements.
+
+    \note Use this function instead of the \c{std::remove_if()} and erase()
+    idiom, which must not be used with the adapter. That idiom moves the rows
+    that are not removed to the front by assigning to them, so the model()
+    emits the \l{QAbstractItemModel::}{dataChanged()} signal for each of
+    those rows before it removes the rows at the end, and persistent model
+    indexes don't follow the moved rows. This function doesn't modify the
+    rows that are not removed, and works with all ranges that support the
+    removal of elements, including trees with move-only rows.
+
+    \sa removeAll(), erase(), removeRows()
+*/
+
+/*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename AT, typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> QRangeModelAdapter<Range, Protocol, Model>::size_type QRangeModelAdapter<Range, Protocol, Model>::removeAll(const AT &value)
+    \since 6.13
+
+    Removes all rows that compare equal to \a value, and returns the number of
+    removed rows.
+
+    \include qrangemodeladapter.qdoc remove-if-signals
+
+    \constraints \c Range supports the removal of elements.
+
+    \sa removeIf(), erase(), removeRows()
+*/
+
+/*!
     \fn template <typename Range, typename Protocol, typename Model> template <typename F, QRangeModelAdapter<Range, Protocol, Model>::if_canMoveItems<F>> bool QRangeModelAdapter<Range, Protocol, Model>::moveRow(int source, int destination)
     \overload
 

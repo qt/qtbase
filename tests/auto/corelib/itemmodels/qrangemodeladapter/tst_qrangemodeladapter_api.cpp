@@ -89,6 +89,14 @@ API_TEST(removeRows, removeRows(0, 0))
 API_TEST(popBack, pop_back())
 API_TEST(popFront, pop_front())
 API_TEST(clear, clear())
+// Lambdas are not allowed in unevaluated operands before C++20
+struct AnyRow
+{
+    template <typename T>
+    bool operator()(const T &) const { return true; }
+};
+API_TEST(removeIf, removeIf(AnyRow{}))
+API_TEST(removeAll, removeAll(std::declval<const typename AdapterType<Range, Protocol>::value_type &>()))
 API_TEST(resize, resize(0))
 API_TEST(resizeWithValue,
          resize(0, std::declval<const typename AdapterType<Range, Protocol>::value_type &>()))
@@ -855,6 +863,14 @@ void tst_QRangeModelAdapter::removeRows_API()
     static_assert(!has_clear(d.constListOfNumbers));
     static_assert(has_clear(d.vectorOfGadgets));
     static_assert(has_clear(d.m_tree));
+
+    static_assert(!has_removeIf(d.fixedArrayOfNumbers));
+    static_assert(!has_removeIf(d.constListOfNumbers));
+    static_assert(has_removeIf(d.vectorOfGadgets));
+    static_assert(has_removeIf(d.m_tree));
+    static_assert(!has_removeAll(d.fixedArrayOfNumbers));
+    static_assert(!has_removeAll(d.constListOfNumbers));
+    static_assert(has_removeAll(d.vectorOfFixedColumns));
 
     static_assert(!has_resize(d.fixedArrayOfNumbers));
     static_assert(!has_resize(d.constListOfNumbers));
