@@ -1591,6 +1591,40 @@ void tst_QRangeModelAdapter::popBack()
     }
 }
 
+void tst_QRangeModelAdapter::popFront()
+{
+    { // list
+        std::vector<int> data = {0, 1, 2};
+        QRangeModelAdapter adapter(std::ref(data));
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        adapter.pop_front();
+        QCOMPARE(data, (std::vector<int>{1, 2}));
+        QCOMPARE(removedSpy.size(), 1);
+        QCOMPARE(removedSpy.at(0).at(1).toInt(), 0);
+        QCOMPARE(removedSpy.at(0).at(2).toInt(), 0);
+
+        adapter.pop_front();
+        adapter.pop_front();
+        QVERIFY(adapter.empty());
+        QCOMPARE(removedSpy.size(), 3);
+    }
+
+    { // tree, removing a top-level row with children
+        auto tree = createValueTree();
+        QRangeModelAdapter adapter(std::ref(tree));
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        adapter.pop_front();
+        QVERIFY(adapter.front().hasChildren());
+        adapter.pop_front();
+        QCOMPARE(adapter.size(), 3);
+        QCOMPARE(adapter.front()->value(), u"3"_s);
+        QCOMPARE(removedSpy.size(), 2);
+        QVERIFY(!removedSpy.at(1).at(0).value<QModelIndex>().isValid());
+    }
+}
+
 void tst_QRangeModelAdapter::moveRow()
 {
     std::list<int> data = {0, 1, 2, 3, 4};

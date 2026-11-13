@@ -1436,6 +1436,26 @@
 */
 
 /*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> void QRangeModelAdapter<Range, Protocol, Model>::pop_front()
+    \since 6.13
+
+    Removes the first row. This is the same as calling \c{erase(cbegin())}.
+    The model must not be empty.
+
+    The model() emits the \l{QAbstractItemModel::}{rowsAboutToBeRemoved()}
+    and \l{QAbstractItemModel::}{rowsRemoved()} signals. If the adapter
+    operates on a tree, then all children of the removed row are removed as
+    well.
+
+    Unlike the standard containers, this function is available for all ranges
+    that support the removal of elements, such as \c{std::vector}.
+
+    \constraints \c Range supports the removal of elements.
+
+    \sa erase(), removeRow(), push_front()
+*/
+
+/*!
     \fn template <typename Range, typename Protocol, typename Model> template <typename F, QRangeModelAdapter<Range, Protocol, Model>::if_canMoveItems<F>> bool QRangeModelAdapter<Range, Protocol, Model>::moveRow(int source, int destination)
     \overload
 

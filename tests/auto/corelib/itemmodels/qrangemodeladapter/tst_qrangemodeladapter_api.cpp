@@ -81,6 +81,7 @@ API_TEST(pushFront, push_front(std::declval<typename AdapterType<Range, Protocol
 API_TEST(removeRow, removeRow(0))
 API_TEST(removeRows, removeRows(0, 0))
 API_TEST(popBack, pop_back())
+API_TEST(popFront, pop_front())
 API_TEST(erase, erase(std::declval<typename AdapterType<Range, Protocol>::const_iterator>()))
 API_TEST(eraseRange, erase(std::declval<typename AdapterType<Range, Protocol>::const_iterator>(),
                            std::declval<typename AdapterType<Range, Protocol>::const_iterator>()))
@@ -820,6 +821,11 @@ void tst_QRangeModelAdapter::removeRows_API()
     static_assert(!has_popBack(d.constListOfNumbers));
     static_assert(has_popBack(d.vectorOfGadgets));
     static_assert(has_popBack(d.m_tree));
+
+    static_assert(!has_popFront(d.fixedArrayOfNumbers));
+    static_assert(!has_popFront(d.constListOfNumbers));
+    static_assert(has_popFront(d.vectorOfGadgets));
+    static_assert(has_popFront(d.m_tree));
 }
 
 void tst_QRangeModelAdapter::moveRow_API()
