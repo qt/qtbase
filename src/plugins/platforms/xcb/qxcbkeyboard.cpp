@@ -905,7 +905,8 @@ void QXcbKeyboard::handleKeyEvent(xcb_window_t sourceWindow, QEvent::Type type, 
         if (type == QEvent::KeyPress && qtcode == Qt::Key_Menu) {
             const QPoint globalPos = window->screen()->handle()->cursor()->pos();
             const QPoint pos = window->mapFromGlobal(globalPos);
-            QWindowSystemInterface::handleContextMenuEvent(window, false, pos, globalPos, modifiers);
+            QWindowSystemInterface::handleContextMenuEvent(window, QInputDevice::primaryKeyboard(),
+                                                           pos, globalPos, modifiers);
         }
 #endif
         QWindowSystemInterface::handleExtendedKeyEvent(window, time, type, qtcode, modifiers,

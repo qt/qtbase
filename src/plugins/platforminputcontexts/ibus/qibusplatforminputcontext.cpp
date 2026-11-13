@@ -515,8 +515,8 @@ void QIBusPlatformInputContext::filterEventFinished(QDBusPendingCallWatcher *cal
             && window != nullptr) {
             const QPoint globalPos = window->screen()->handle()->cursor()->pos();
             const QPoint pos = window->mapFromGlobal(globalPos);
-            QWindowSystemInterfacePrivate::ContextMenuEvent contextMenuEvent(window, false, pos,
-                                                                             globalPos, modifiers);
+            QWindowSystemInterfacePrivate::ContextMenuEvent contextMenuEvent(window,
+                QInputDevice::primaryKeyboard(), pos, globalPos, modifiers);
             QGuiApplicationPrivate::processWindowSystemEvent(&contextMenuEvent);
         }
 #endif

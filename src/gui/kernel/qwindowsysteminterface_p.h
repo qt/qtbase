@@ -424,14 +424,14 @@ public:
 #ifndef QT_NO_CONTEXTMENU
     class ContextMenuEvent : public WindowSystemEvent {
     public:
-        explicit ContextMenuEvent(QWindow *w, bool mouseTriggered, const QPoint &pos,
+        explicit ContextMenuEvent(QWindow *w, const QInputDevice *device, const QPoint &pos,
                                   const QPoint &globalPos, Qt::KeyboardModifiers modifiers)
-            : WindowSystemEvent(ContextMenu), window(w), mouseTriggered(mouseTriggered), pos(pos),
+            : WindowSystemEvent(ContextMenu), window(w), device(device), pos(pos),
               globalPos(globalPos), modifiers(modifiers) { }
         QPointer<QWindow> window;
-        bool mouseTriggered;
-        QPoint pos;       // Only valid if triggered by mouse
-        QPoint globalPos; // Only valid if triggered by mouse
+        const QInputDevice *device;
+        QPoint pos;
+        QPoint globalPos;
         Qt::KeyboardModifiers modifiers;
     };
 #endif

@@ -1230,11 +1230,11 @@ void QWindowsContext::handleFocusEvent(QtWindows::WindowsEventType et,
 #ifndef QT_NO_CONTEXTMENU
 bool QWindowsContext::handleContextMenuEvent(QWindow *window, const MSG &msg)
 {
-    bool mouseTriggered = false;
+    const QInputDevice *device = QInputDevice::primaryKeyboard();
     QPoint globalPos;
     QPoint pos;
     if (msg.lParam != int(0xffffffff)) {
-        mouseTriggered = true;
+        device = QPointingDevice::primaryPointingDevice();
         globalPos.setX(msg.pt.x);
         globalPos.setY(msg.pt.y);
         pos = QWindowsGeometryHint::mapFromGlobal(msg.hwnd, globalPos);
@@ -1252,7 +1252,7 @@ bool QWindowsContext::handleContextMenuEvent(QWindow *window, const MSG &msg)
         }
     }
 
-    QWindowSystemInterface::handleContextMenuEvent(window, mouseTriggered, pos, globalPos,
+    QWindowSystemInterface::handleContextMenuEvent(window, device, pos, globalPos,
                                                    keyMapper()->queryKeyboardModifiers());
     return true;
 }

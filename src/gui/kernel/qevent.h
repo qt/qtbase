@@ -600,6 +600,9 @@ class Q_GUI_EXPORT QContextMenuEvent : public QInputEvent
 public:
     enum Reason { Mouse, Keyboard, Other };
 
+    QContextMenuEvent(const QPoint &pos, const QPoint &globalPos,
+                      Qt::KeyboardModifiers modifiers = Qt::NoModifier,
+                      const QInputDevice *device = nullptr);
     QContextMenuEvent(Reason reason, const QPoint &pos, const QPoint &globalPos,
                       Qt::KeyboardModifiers modifiers = Qt::NoModifier);
 #if QT_DEPRECATED_SINCE(6, 4)

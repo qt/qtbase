@@ -3091,14 +3091,16 @@ void QGuiApplicationPrivate::processPlatformPanelEvent(QWindowSystemInterfacePri
 #ifndef QT_NO_CONTEXTMENU
 void QGuiApplicationPrivate::processContextMenuEvent(QWindowSystemInterfacePrivate::ContextMenuEvent *e)
 {
+    QContextMenuEvent ev(e->pos, e->globalPos, e->modifiers, e->device);
+
     // Widgets do not care about mouse triggered context menu events.
     // Also, do not forward event to a window blocked by a modal window.
-    if (!e->window || e->mouseTriggered || e->window->d_func()->blockedByModalWindow) {
+    if (!e->window || ev.reason() == QContextMenuEvent::Mouse
+            || e->window->d_func()->blockedByModalWindow) {
         e->eventAccepted = false;
         return;
     }
 
-    QContextMenuEvent ev(QContextMenuEvent::Keyboard, e->pos, e->globalPos, e->modifiers);
     QGuiApplication::sendSpontaneousEvent(e->window.data(), &ev);
     e->eventAccepted = ev.isAccepted();
 }
