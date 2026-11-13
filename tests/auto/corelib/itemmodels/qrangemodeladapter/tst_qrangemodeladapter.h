@@ -93,6 +93,7 @@ private slots:
     void resize();
     void removeIf();
     void removeAll();
+    void freeErase();
     void moveRow();
     void moveRows();
 

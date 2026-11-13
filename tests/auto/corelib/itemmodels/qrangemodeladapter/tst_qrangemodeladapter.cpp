@@ -1897,6 +1897,48 @@ void tst_QRangeModelAdapter::removeAll()
     QCOMPARE(removedSpy.size(), 3);
 }
 
+// Call through namespace-scope helpers, as within the test class, the erase()
+// test function hides the erase() hidden friend from ADL.
+template <typename Adapter, typename T>
+static auto callErase(Adapter &adapter, const T &value)
+{
+    return erase(adapter, value);
+}
+
+template <typename Adapter, typename Predicate>
+static auto callEraseIf(Adapter &adapter, Predicate pred)
+{
+    return erase_if(adapter, pred);
+}
+
+void tst_QRangeModelAdapter::freeErase()
+{
+    { // list
+        QList<int> data = {0, 1, 2, 1, 3};
+        QRangeModelAdapter adapter(&data);
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        QCOMPARE(callErase(adapter, 1), 2);
+        QCOMPARE(data, (QList<int>{0, 2, 3}));
+        QCOMPARE(removedSpy.size(), 2);
+
+        QCOMPARE(callEraseIf(adapter, [](int value) { return value > 1; }), 2);
+        QCOMPARE(data, (QList<int>{0}));
+        QCOMPARE(removedSpy.size(), 3);
+    }
+
+    { // tree branch
+        auto tree = createValueTree();
+        QRangeModelAdapter adapter(std::ref(tree));
+        auto branch = adapter.at(1).children();
+        QCOMPARE(callEraseIf(branch, [](const tree_row &row) {
+            return row.value().startsWith(u"2.1"_s);
+        }), 1);
+        QCOMPARE(branch.size(), 2);
+        QCOMPARE(branch.front()->value(), u"2.2"_s);
+    }
+}
+
 void tst_QRangeModelAdapter::moveRow()
 {
     std::list<int> data = {0, 1, 2, 3, 4};

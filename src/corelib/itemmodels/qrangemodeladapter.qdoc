@@ -1588,6 +1588,32 @@
 */
 
 /*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename AT, typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> QRangeModelAdapter<Range, Protocol, Model>::size_type QRangeModelAdapter<Range, Protocol, Model>::erase(QRangeModelAdapter &adapter, const AT &value)
+    \since 6.13
+
+    Removes all rows that compare equal to \a value from \a adapter, and
+    returns the number of removed rows. This is the same as calling
+    \c{adapter.removeAll(value)}.
+
+    \constraints \c Range supports the removal of elements.
+
+    \sa removeAll(), erase_if()
+*/
+
+/*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename Predicate, typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canRemoveRows<I>> QRangeModelAdapter<Range, Protocol, Model>::size_type QRangeModelAdapter<Range, Protocol, Model>::erase_if(QRangeModelAdapter &adapter, Predicate pred)
+    \since 6.13
+
+    Removes all rows for which the predicate \a pred returns \c true from
+    \a adapter, and returns the number of removed rows. This is the same as
+    calling \c{adapter.removeIf(pred)}.
+
+    \constraints \c Range supports the removal of elements.
+
+    \sa removeIf(), erase()
+*/
+
+/*!
     \fn template <typename Range, typename Protocol, typename Model> template <typename F, QRangeModelAdapter<Range, Protocol, Model>::if_canMoveItems<F>> bool QRangeModelAdapter<Range, Protocol, Model>::moveRow(int source, int destination)
     \overload
 

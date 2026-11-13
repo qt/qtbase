@@ -60,8 +60,9 @@ class QT_TECH_PREVIEW_API QRangeModelAdapter
 
     template <typename I>
     using if_canInsertRows = std::enable_if_t<I::canInsertRows(), bool>;
+    template <typename I> static constexpr bool canRemoveRows = I::canRemoveRows();
     template <typename I>
-    using if_canRemoveRows = std::enable_if_t<I::canRemoveRows(), bool>;
+    using if_canRemoveRows = std::enable_if_t<canRemoveRows<I>, bool>;
     template <typename F>
     using if_canMoveItems = std::enable_if_t<F::has_rotate || F::has_splice, bool>;
 
@@ -1996,6 +1997,18 @@ public:
     }
 
 private:
+    template <typename AT = value_type, typename I = Impl, if_canRemoveRows<I> = true>
+    friend size_type erase(QRangeModelAdapter &adapter, const AT &value)
+    {
+        return adapter.removeAll(value);
+    }
+
+    template <typename Predicate, typename I = Impl, if_canRemoveRows<I> = true>
+    friend size_type erase_if(QRangeModelAdapter &adapter, Predicate pred)
+    {
+        return adapter.removeIf(std::move(pred));
+    }
+
     friend inline
     bool comparesEqual(const QRangeModelAdapter &lhs, const QRangeModelAdapter &rhs) noexcept
     {
