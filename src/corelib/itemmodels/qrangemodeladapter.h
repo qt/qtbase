@@ -124,6 +124,16 @@ class QT_TECH_PREVIEW_API QRangeModelAdapter
                                                                 && !std::is_pointer_v<row_type>;
     template <typename I>
     using if_canInsertCopies = std::enable_if_t<canInsertCopies<I>, bool>;
+    // If the range has no assign(count, value), then we erase all rows and
+    // insert the copies.
+    template <typename I> static constexpr bool canAssignCopies = I::isMutable()
+                                    && (QRangeModelDetails::has_assign_count<range_type>::value
+                                        || (range_features::has_insert
+                                            && range_features::has_erase))
+                                    && std::is_copy_constructible_v<row_type>
+                                    && !std::is_pointer_v<row_type>;
+    template <typename I>
+    using if_canAssignCopies = std::enable_if_t<canAssignCopies<I>, bool>;
 
     friend class QRangeModel;
     template <typename T>
@@ -1192,6 +1202,21 @@ public:
     {
         assign(newRange);
         return *this;
+    }
+
+    template <typename I = Impl, if_canAssignCopies<I> = true>
+    void assign(size_type count, const value_type &value)
+    {
+        Q_PRE(count >= 0);
+        assignImpl(size_t(count), [count, &value](auto &oldRange) {
+            if constexpr (QRangeModelDetails::has_assign_count<range_type>::value) {
+                oldRange.assign(count, value);
+            } else {
+                oldRange.erase(QRangeModelDetails::adl_begin(oldRange),
+                               QRangeModelDetails::adl_end(oldRange));
+                oldRange.insert(QRangeModelDetails::adl_end(oldRange), count, value);
+            }
+        });
     }
 
     template <typename InputIterator, typename Sentinel, typename I = Impl, if_writable<I> = true,

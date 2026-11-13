@@ -1110,4 +1110,32 @@ void tst_QRangeModelAdapter::treeAssign()
     const QModelIndex grandChild = adapter.model()->index(0, 0, adapter.index(1, 0));
     QCOMPARE(grandChild.data(), u"2.2.1"_s);
     QCOMPARE(grandChild.parent(), adapter.index(1, 0));
+
+    // copies of a single row with children, which has a parent itself
+    {
+        CopyableTree temporary = createCopyableTree();
+        adapter.assign(3, temporary.at(1).childRows()->at(1));
+    }
+    QCOMPARE(resetSpy.size(), 8);
+    QCOMPARE(adapter.size(), 3);
+    QVERIFY(verifyParentRows(tree, nullptr));
+    for (int row = 0; row < adapter.size(); ++row) {
+        const QModelIndex copy = adapter.index(row, 0);
+        QCOMPARE(copy.data(), u"2.2"_s);
+        QVERIFY(!copy.parent().isValid());
+        const QModelIndex child = adapter.model()->index(0, 0, copy);
+        QCOMPARE(child.data(), u"2.2.1"_s);
+        QCOMPARE(child.parent(), copy);
+    }
+
+    // the same for the children of a row
+    QSignalSpy insertedSpy(adapter.model(), &QAbstractItemModel::rowsInserted);
+    adapter.at(0).children().assign(2, source.at(1));
+    QCOMPARE(resetSpy.size(), 8);
+    QCOMPARE(insertedSpy.size(), 1);
+    QCOMPARE(adapter.rowCount(0), 2);
+    QVERIFY(verifyParentRows(tree, nullptr));
+    const QModelIndex lastCopy = adapter.model()->index(1, 0, adapter.index(0, 0));
+    QCOMPARE(lastCopy.data(), u"2"_s);
+    QCOMPARE(adapter.model()->index(1, 0, lastCopy).parent(), lastCopy);
 }

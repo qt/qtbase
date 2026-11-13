@@ -510,6 +510,26 @@
 */
 
 /*!
+    \fn template <typename Range, typename Protocol, typename Model> template <typename I, QRangeModelAdapter<Range, Protocol, Model>::if_canAssignCopies<I>> void QRangeModelAdapter<Range, Protocol, Model>::assign(size_type count, const value_type &value)
+    \since 6.13
+    \overload
+
+    Replaces the contents of the model with \a count copies of \a value.
+
+    If the adapter operates on the entire model, then the model() emits the
+    \l{QAbstractItemModel::}{modelAboutToBeReset()} and
+    \l{QAbstractItemModel::}{modelReset()} signals. If the adapter operates
+    on the children of a tree row, then the old rows are removed and the new
+    rows are inserted, with the corresponding signals.
+
+    \constraints \c Range is mutable, and has either an \c{assign(count, value)}
+    member function, or \c{insert(pos, count, value)} and \c{erase(first, last)}
+    member functions; and the row type is copyable, but not a raw pointer.
+
+    \sa resize(), range(), model()
+*/
+
+/*!
     \fn template <typename Range, typename Protocol, typename Model> template <typename I, QRangeModelAdapter<Range, Protocol, Model>::if_list<I>> QModelIndex QRangeModelAdapter<Range, Protocol, Model>::index(int listRow) const
     \overload
 

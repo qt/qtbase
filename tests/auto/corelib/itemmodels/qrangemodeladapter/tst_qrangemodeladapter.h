@@ -58,6 +58,7 @@ private slots:
     void modelLifetime();
     void valueBehavior();
     void modelReset();
+    void assignCopies();
 
     void listIterate();
     void listAccess();

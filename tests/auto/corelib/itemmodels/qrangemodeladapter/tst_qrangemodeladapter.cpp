@@ -186,6 +186,76 @@ void tst_QRangeModelAdapter::modelReset()
     }
 }
 
+void tst_QRangeModelAdapter::assignCopies()
+{
+    {
+        std::vector<int> data = {1, 2, 3};
+        QRangeModelAdapter adapter(std::ref(data));
+        QSignalSpy resetSpy(adapter.model(), &QAbstractItemModel::modelReset);
+
+        adapter.assign(5, 7);
+        QCOMPARE(data, (std::vector<int>{7, 7, 7, 7, 7}));
+        QCOMPARE(adapter.size(), 5);
+        QCOMPARE(resetSpy.size(), 1);
+
+        adapter.assign(0, 7);
+        QVERIFY(adapter.empty());
+        QCOMPARE(resetSpy.size(), 2);
+
+        // a count that is not an int doesn't select the iterator overload
+        adapter.assign(data.size() + 2, 9);
+        QCOMPARE(data, (std::vector<int>{9, 9}));
+        adapter.assign(qsizetype(1), 8);
+        QCOMPARE(data, (std::vector<int>{8}));
+    }
+
+    {
+        QList<QString> data = {u"a"_s};
+        QRangeModelAdapter adapter(&data);
+        adapter.assign(2, u"x"_s);
+        QCOMPARE(data, (QList<QString>{u"x"_s, u"x"_s}));
+    }
+
+    { // table
+        std::list<std::vector<double>> data = {{1.0, 2.0}};
+        QRangeModelAdapter adapter(&data);
+        adapter.assign(3, {0.0, 0.5});
+        QCOMPARE(adapter.size(), 3);
+        QCOMPARE(adapter.columnCount(), 2);
+        QCOMPARE(data.back(), (std::vector<double>{0.0, 0.5}));
+    }
+
+    { // the range can insert and erase, but has no assign(count, value)
+        struct VectorWithoutAssignCount : std::vector<int>
+        {
+            using std::vector<int>::vector;
+            void assign(size_type, const int &) = delete;
+        };
+        static_assert(!QRangeModelDetails::has_assign_count<VectorWithoutAssignCount>::value);
+
+        VectorWithoutAssignCount data = {1, 2, 3};
+        QRangeModelAdapter adapter(std::ref(data));
+        QSignalSpy resetSpy(adapter.model(), &QAbstractItemModel::modelReset);
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+        QSignalSpy insertedSpy(adapter.model(), &QAbstractItemModel::rowsInserted);
+
+        adapter.assign(5, 7);
+        QCOMPARE(data, (VectorWithoutAssignCount{7, 7, 7, 7, 7}));
+        QCOMPARE(adapter.size(), 5);
+        QCOMPARE(resetSpy.size(), 1);
+
+        adapter.assign(2, 9);
+        QCOMPARE(data, (VectorWithoutAssignCount{9, 9}));
+        QCOMPARE(adapter.size(), 2);
+
+        adapter.assign(0, 7);
+        QVERIFY(adapter.empty());
+        QCOMPARE(resetSpy.size(), 3);
+        QVERIFY(removedSpy.isEmpty());
+        QVERIFY(insertedSpy.isEmpty());
+    }
+}
+
 void tst_QRangeModelAdapter::listIterate()
 {
     {

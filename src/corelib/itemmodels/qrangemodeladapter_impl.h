@@ -398,6 +398,17 @@ struct is_compatible_forward_iterator<It, Reference,
       >
 {};
 
+// Whether the container C has assign(size_type, const value_type &)
+template <typename C, typename = void>
+struct has_assign_count : std::false_type {};
+
+template <typename C>
+struct has_assign_count<C, std::void_t<decltype(std::declval<C &>().assign(
+            std::declval<typename C::size_type>(),
+            std::declval<const typename C::value_type &>()))>>
+    : std::true_type
+{};
+
 // A minimal range over an iterator pair, so that we can reuse the helpers
 // that operate on ranges.
 template <typename It>
