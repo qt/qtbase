@@ -161,6 +161,7 @@ protected:
 
 private:
     void sendExposeUpdate();
+    QMargins frameMarginsOnScreen(const QPlatformScreen *platformScreen) const;
 
     QPlatformWindow *m_parent {nullptr};
     std::optional<QOhosDisplayInfo::JsDisplayId> m_displayId;
