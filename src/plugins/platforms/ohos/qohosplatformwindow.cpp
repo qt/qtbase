@@ -295,12 +295,17 @@ QMargins QOhosPlatformWindow::frameMargins() const
     if (m_optFrameMargins)
         return *m_optFrameMargins;
 
+    return frameMarginsOnScreen(screen());
+}
+
+QMargins QOhosPlatformWindow::frameMarginsOnScreen(const QPlatformScreen *platformScreen) const
+{
     // TODO: Read this information from the system in the future
     // getWindowDecorHeight: https://developer.huawei.com/consumer/en/doc/harmonyos-references/arkts-apis-window-window#getwindowdecorheight11
     // WindowProperties.drawableRect: https://developer.huawei.com/consumer/en/doc/harmonyos-references/arkts-apis-window-i#windowproperties
     // Check if its viable and adapt the frameGeometry code in window to use getWIndowDecorHeight.
 
-    const auto *ohosPlatformScreen = static_cast<QOhosPlatformScreen *>(screen());
+    const auto *ohosPlatformScreen = static_cast<const QOhosPlatformScreen *>(platformScreen);
     if (ohosPlatformScreen == nullptr)
         return QMargins{};
 
