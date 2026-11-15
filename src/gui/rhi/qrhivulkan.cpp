@@ -2515,7 +2515,6 @@ bool QRhiVulkan::recreateSwapChain(QRhiSwapChain *swapChain)
 
     const bool stereo = bool(swapChainD->m_window) && (swapChainD->m_window->format().stereo())
             && surfaceCaps.maxImageArrayLayers > 1;
-    swapChainD->stereo = stereo;
 
     VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR;
     if (swapChainD->m_flags.testFlag(QRhiSwapChain::NoVSync)) {
@@ -2563,9 +2562,12 @@ bool QRhiVulkan::recreateSwapChain(QRhiSwapChain *swapChain)
     }
     setObjectName(uint64_t(newSwapChain), VK_OBJECT_TYPE_SWAPCHAIN_KHR, swapChainD->m_objectName);
 
+    // The previous swapchain's resources are released with the number of
+    // views it had, so the new stereo flag is stored only afterwards.
     if (swapChainD->sc)
         releaseSwapChainResources(swapChain);
 
+    swapChainD->stereo = stereo;
     swapChainD->sc = newSwapChain;
     swapChainD->lastConnectedSurface = swapChainD->surface;
 
