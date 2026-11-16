@@ -1446,7 +1446,7 @@ inline qsizetype QXmlStreamReaderPrivate::fastScanLiteralContent()
             if (normalizeLiterals)
                 textBuffer += u' ';
             else
-                textBuffer += QChar(c);
+                textBuffer += QChar(ushort(c));
             ++n;
             break;
         case '&':
