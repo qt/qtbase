@@ -671,6 +671,10 @@ private slots:
     void tokenErrorHandling() const;
     void checkStreamNotationDeclarations() const;
     void checkStreamEntityDeclarations() const;
+    void attributeDefaultWhitespace_data() const;
+    void attributeDefaultWhitespace() const;
+    void attributeDefaultResolvedEntityWhitespace_data() const;
+    void attributeDefaultResolvedEntityWhitespace() const;
     void readElementTextDeepNesting() const;
 
 private:
@@ -3609,6 +3613,70 @@ void tst_QXmlStream::checkStreamEntityDeclarations() const
         QT_TEST_EQUALITY_OPS(entityDeclarations.at(0), entityDeclarations.at(1), false);
         QT_TEST_EQUALITY_OPS(entity, entityDeclarations.at(1), true);
     }
+}
+
+void tst_QXmlStream::attributeDefaultWhitespace_data() const
+{
+    QTest::addColumn<QString>("entityValue");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("space") << u"a b"_s << u"a b"_s;
+    QTest::newRow("tab") << u"a\tb"_s << u"a\tb"_s;
+    QTest::newRow("space-charref-in-entity") << u"a&#32;b"_s << u"a b"_s;
+    QTest::newRow("tab-charref-in-entity") << u"a&#9;b"_s << u"a\tb"_s;
+}
+
+void tst_QXmlStream::attributeDefaultWhitespace() const
+{
+    // Check that the replacement text of the "&e;" entity with a whitespace
+    // works. This was crashing if it was the first tag (the top-level).
+    QFETCH(QString, entityValue);
+    QFETCH(QString, expected);
+
+    const QString xml = R"(<!DOCTYPE doc [
+        <!ENTITY e '%1'>
+        <!ATTLIST doc attr CDATA '&e;'>
+    ]><doc/>)"_L1.arg(entityValue);
+    QXmlStreamReader reader(xml);
+    while (!reader.atEnd() && !reader.isStartElement())
+        reader.readNext();
+    QVERIFY2(!reader.hasError(), qPrintable(reader.errorString()));
+    QCOMPARE(reader.attributes().value("attr"_L1), expected);
+}
+
+void tst_QXmlStream::attributeDefaultResolvedEntityWhitespace_data() const
+{
+    QTest::addColumn<QString>("text");
+
+    QTest::newRow("space") << u"a b"_s;
+    QTest::newRow("tab") << u"a\tb"_s;
+    QTest::newRow("lf") << u"a\nb"_s;
+    QTest::newRow("cr") << u"a\rb"_s;
+}
+
+void tst_QXmlStream::attributeDefaultResolvedEntityWhitespace() const
+{
+    // Ditto as attributeDefaultWhitespace(), but using a
+    // QXmlStreamEntityResolver allows us to return line breaks.
+    struct Resolver : QXmlStreamEntityResolver
+    {
+        QString text;
+        QString resolveUndeclaredEntity(const QString &) override { return text; }
+    };
+
+    QFETCH(QString, text);
+
+    Resolver resolver;
+    resolver.text = text;
+    const QString xml = uR"(<!DOCTYPE doc [
+        <!ATTLIST doc attr CDATA '&e;'>
+    ]><doc/>)"_s;
+    QXmlStreamReader reader(xml);
+    reader.setEntityResolver(&resolver);
+    while (!reader.atEnd() && !reader.isStartElement())
+        reader.readNext();
+    QVERIFY2(!reader.hasError(), qPrintable(reader.errorString()));
+    QCOMPARE(reader.attributes().value("attr"_L1), text);
 }
 
 void tst_QXmlStream::readElementTextDeepNesting() const
