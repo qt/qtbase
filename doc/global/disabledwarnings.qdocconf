@@ -7,5 +7,8 @@ spurious += \
     "Missing return type for .*" \
     "Unable to parse (QML|JavaScript).*" \
     "Redundant link to self in .*" \
-    "Invalid syntax for \\\\qmlmethod: .*"
+    "Invalid syntax for \\\\qmlmethod: .*" \
+    "Topic missing from generated Qt Help structure\\."
 
+# QDoc in 6.13 is more strict when parsing \fn signatures: Disable
+spurious += "Failed to find function when parsing .*"
