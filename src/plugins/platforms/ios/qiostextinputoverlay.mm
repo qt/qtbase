@@ -14,6 +14,7 @@
 #include <QtCore/private/qcore_mac_p.h>
 
 #include "qiosglobal.h"
+#include "qiosintegration.h"
 #include "qiostextinputoverlay.h"
 #include "qioswindow.h"
 #include "quiview.h"
@@ -144,8 +145,9 @@ void showEditMenu(UIView *focusView, QPoint touchPos)
     QWindow *qtWindow = quiview_cast(focusView).platformWindow->window();
     const auto globalTouchPos = qtWindow->mapToGlobal(touchPos);
     const bool contextMenuEventAccepted = QWindowSystemInterface::handleContextMenuEvent<
-        QWindowSystemInterface::SynchronousDelivery>(qtWindow, QInputDevice::primaryKeyboard(),
-                                                     touchPos, globalTouchPos, keyboardModifiers);
+        QWindowSystemInterface::SynchronousDelivery>(qtWindow,
+            QIOSIntegration::instance()->touchDevice(), touchPos,
+            globalTouchPos, keyboardModifiers);
 
     if (!contextMenuEventAccepted) {
         // Fall back to show the default platform menu, like we did
