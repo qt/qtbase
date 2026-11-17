@@ -52,6 +52,7 @@ private slots:
     void insertingTableAlgorithms();
     void insertingTreeAlgorithms();
     void twoRangeAlgorithms();
+    void removeAndErase();
 };
 
 // Calls a helper function that verifies with the QtTest macros, and returns
@@ -1336,6 +1337,120 @@ void tst_QRangeModelAdapterAlgorithms::twoRangeAlgorithms()
                            mergedData.begin(), mergedData.end()));
         QVERIFY(std::includes(merged.cbegin(), merged.cend(),
                               rhsTableAdapter.cbegin(), rhsTableAdapter.cend(), byFirstColumn));
+    }
+}
+
+namespace {
+
+// the (first, last) arguments of each emission of rowsRemoved
+QList<std::pair<int, int>> removedRows(const QSignalSpy &spy)
+{
+    QList<std::pair<int, int>> result;
+    for (const QList<QVariant> &arguments : spy)
+        result.emplace_back(arguments.at(1).toInt(), arguments.at(2).toInt());
+    return result;
+}
+
+// The remove-erase idioms must not be used with the adapter. Verify that
+// removeIf(), removeAll(), and the erase() and erase_if() free functions give
+// the same result as the idioms on a container with the same data.
+template <typename Container>
+void testRemoveAndErase()
+{
+    using value_type = typename Container::value_type;
+    const Container initial = {1, 2, 4, 6, 7, 8, 9, 10, 11, 12};
+    const auto isEven = [](const value_type &value) { return int(value) % 2 == 0; };
+    Container expected = initial;
+    expected.erase(std::remove_if(expected.begin(), expected.end(), isEven), expected.end());
+    QCOMPARE(expected, (Container{1, 7, 9, 11}));
+
+    { // removeIf removes the blocks of matching rows, without writing data
+        Container data = initial;
+        QRangeModelAdapter adapter(std::ref(data));
+        ModelObserver observer(adapter.model());
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        QCOMPARE(adapter.removeIf(isEven), 6);
+        QCOMPARE(data, expected);
+        VERIFY_HELPER(verifyListModel(adapter, expected));
+        QCOMPARE(removedRows(removedSpy),
+                 (QList<std::pair<int, int>>{{9, 9}, {7, 7}, {5, 5}, {1, 3}}));
+        QCOMPARE(observer.emittedSignalNames(),
+                 (QStringList{u"rowsAboutToBeRemoved"_s, u"rowsRemoved"_s}));
+    }
+
+    { // the free function
+        Container data = initial;
+        QRangeModelAdapter adapter(std::ref(data));
+        QCOMPARE(erase_if(adapter, isEven), 6);
+        QCOMPARE(data, expected);
+    }
+
+    { // removeAll and erase, compared with std::remove and erase
+        const Container withValues = {3, 1, 3, 3, 2, 3};
+        Container withoutThree = withValues;
+        withoutThree.erase(std::remove(withoutThree.begin(), withoutThree.end(), value_type(3)),
+                           withoutThree.end());
+        QCOMPARE(withoutThree, (Container{1, 2}));
+
+        Container data = withValues;
+        QRangeModelAdapter adapter(std::ref(data));
+        ModelObserver observer(adapter.model());
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+        QCOMPARE(adapter.removeAll(value_type(3)), 4);
+        QCOMPARE(data, withoutThree);
+        VERIFY_HELPER(verifyListModel(adapter, withoutThree));
+        QCOMPARE(removedRows(removedSpy),
+                 (QList<std::pair<int, int>>{{5, 5}, {2, 3}, {0, 0}}));
+        QCOMPARE(observer.emittedSignalNames(),
+                 (QStringList{u"rowsAboutToBeRemoved"_s, u"rowsRemoved"_s}));
+
+        data = withValues;
+        adapter.assign(data);
+        QCOMPARE(erase(adapter, value_type(3)), 4);
+        QCOMPARE(data, withoutThree);
+    }
+}
+
+} // namespace
+
+void tst_QRangeModelAdapterAlgorithms::removeAndErase()
+{
+    VERIFY_HELPER(testRemoveAndErase<std::vector<int>>());
+    VERIFY_HELPER(testRemoveAndErase<QList<int>>());
+    VERIFY_HELPER(testRemoveAndErase<std::list<int>>());
+
+    { // tables
+        using Row = std::vector<int>;
+        const std::vector<Row> initial = {{1, 10}, {2, 20}, {3, 30}, {4, 40}, {5, 50}};
+        const auto isEven = [](const auto &row) { return row.at(0) % 2 == 0; };
+        std::vector<Row> expected = initial;
+        expected.erase(std::remove_if(expected.begin(), expected.end(), isEven), expected.end());
+
+        std::vector<Row> data = initial;
+        QRangeModelAdapter adapter(std::ref(data));
+        ModelObserver observer(adapter.model());
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+        QCOMPARE(adapter.removeIf(isEven), 2);
+        QCOMPARE(data, expected);
+        QCOMPARE(adapter.model()->index(1, 1).data(), 30);
+        QCOMPARE(removedRows(removedSpy), (QList<std::pair<int, int>>{{3, 3}, {1, 1}}));
+        QCOMPARE(observer.emittedSignalNames(),
+                 (QStringList{u"rowsAboutToBeRemoved"_s, u"rowsRemoved"_s}));
+    }
+
+    { // trees: removeIf works with move-only rows, and keeps the children of
+      // the remaining rows intact
+        auto tree = createValueTree();
+        QRangeModelAdapter adapter(std::ref(tree));
+        ModelObserver observer(adapter.model());
+        QCOMPARE(adapter.removeIf([](const tree_row &row) { return row.value() != u"2"_s; }), 4);
+        QCOMPARE(tree.size(), size_t(1));
+        QCOMPARE(adapter.model()->rowCount(adapter.index(0, 0)), 3);
+        for (const tree_row &child : *tree.front().childRows())
+            QCOMPARE(child.parentRow(), &tree.front());
+        QCOMPARE(observer.emittedSignalNames(),
+                 (QStringList{u"rowsAboutToBeRemoved"_s, u"rowsRemoved"_s}));
     }
 }
 
