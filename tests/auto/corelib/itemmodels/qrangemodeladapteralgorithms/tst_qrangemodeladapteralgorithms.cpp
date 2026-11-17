@@ -51,6 +51,7 @@ private slots:
     void insertingStringListAlgorithms();
     void insertingTableAlgorithms();
     void insertingTreeAlgorithms();
+    void twoRangeAlgorithms();
 };
 
 // Calls a helper function that verifies with the QtTest macros, and returns
@@ -1219,6 +1220,123 @@ void tst_QRangeModelAdapterAlgorithms::insertingTreeAlgorithms()
     QCOMPARE(adapter.model()->rowCount(movedBranch), 5);
     QCOMPARE(adapter.model()->index(4, 0, movedBranch).data().toString(), u"2.5"_s);
     QCOMPARE(adapter.model()->parent(adapter.model()->index(4, 0, movedBranch)), movedBranch);
+}
+
+void tst_QRangeModelAdapterAlgorithms::twoRangeAlgorithms()
+{
+    // two sorted inputs over different containers, and an output adapter
+    std::vector<int> lhsData = {1, 3, 5, 7, 9, 11};
+    std::list<int> rhsData = {2, 3, 5, 8, 13};
+    const auto lhsExpected = lhsData;
+    const auto rhsExpected = rhsData;
+    QRangeModelAdapter lhs(std::ref(lhsData));
+    QRangeModelAdapter rhs(std::ref(rhsData));
+    ModelObserver lhsObserver(lhs.model());
+    ModelObserver rhsObserver(rhs.model());
+
+    QList<int> outData;
+    QRangeModelAdapter out(&outData);
+    ModelObserver outObserver(out.model());
+
+    // the output gets one row inserted for each element, and the result is
+    // the same as with the underlying containers
+    const auto verifyOutput = [&](auto algorithm) {
+        out.assign(QList<int>{});
+        outObserver.clear();
+        QList<int> expected;
+        algorithm(lhsExpected.begin(), lhsExpected.end(), rhsExpected.begin(), rhsExpected.end(),
+                  std::back_inserter(expected));
+        algorithm(lhs.cbegin(), lhs.cend(), rhs.cbegin(), rhs.cend(), std::back_inserter(out));
+        QCOMPARE(outData, expected);
+        QList<std::pair<int, int>> expectedRows;
+        for (int row = 0; row < expected.size(); ++row)
+            expectedRows.emplace_back(row, row);
+        QCOMPARE(outObserver.insertedRows(), expectedRows);
+        QCOMPARE(outObserver.emittedSignalNames(), insertionSignals);
+        VERIFY_HELPER(verifyListModel(out, expected));
+    };
+
+    VERIFY_HELPER(verifyOutput([](auto... args) { return std::merge(args...); }));
+    QCOMPARE(outData, (QList<int>{1, 2, 3, 3, 5, 5, 7, 8, 9, 11, 13}));
+    VERIFY_HELPER(verifyOutput([](auto... args) { return std::set_union(args...); }));
+    QCOMPARE(outData, (QList<int>{1, 2, 3, 5, 7, 8, 9, 11, 13}));
+    VERIFY_HELPER(verifyOutput([](auto... args) { return std::set_intersection(args...); }));
+    QCOMPARE(outData, (QList<int>{3, 5}));
+    VERIFY_HELPER(verifyOutput([](auto... args) { return std::set_difference(args...); }));
+    QCOMPARE(outData, (QList<int>{1, 7, 9, 11}));
+    VERIFY_HELPER(verifyOutput([](auto... args) {
+        return std::set_symmetric_difference(args...);
+    }));
+    QCOMPARE(outData, (QList<int>{1, 2, 7, 8, 9, 11, 13}));
+
+    // element-wise combination of two adapters
+    out.assign(QList<int>{});
+    std::transform(lhs.cbegin(), lhs.cbegin() + 5, rhs.cbegin(), std::back_inserter(out),
+                   std::plus<>());
+    QCOMPARE(outData, (QList<int>{3, 6, 10, 15, 22}));
+    QCOMPARE(std::inner_product(lhs.cbegin(), lhs.cbegin() + 5, rhs.cbegin(), 0),
+             std::inner_product(lhsExpected.begin(), lhsExpected.begin() + 5,
+                                rhsExpected.begin(), 0));
+
+    // comparisons
+    QVERIFY(std::includes(out.cbegin(), out.cend(), lhs.cbegin() + 1, lhs.cbegin() + 2));
+    QVERIFY(!std::includes(lhs.cbegin(), lhs.cend(), rhs.cbegin(), rhs.cend()));
+    QVERIFY(std::equal(lhs.cbegin(), lhs.cend(), lhs.range().begin(), lhs.range().end()));
+    QVERIFY(!std::equal(lhs.cbegin(), lhs.cend(), rhs.cbegin(), rhs.cend()));
+    QCOMPARE(std::mismatch(lhs.cbegin(), lhs.cend(), rhs.cbegin(), rhs.cend()).first,
+             lhs.cbegin());
+    QVERIFY(std::lexicographical_compare(lhs.cbegin(), lhs.cend(), rhs.cbegin(), rhs.cend()));
+    QVERIFY(std::is_permutation(lhs.cbegin(), lhs.cend(), lhs.crbegin(), lhs.crend()));
+    QCOMPARE(std::find_first_of(lhs.cbegin(), lhs.cend(), rhs.cbegin(), rhs.cend()) - lhs.cbegin(),
+             1);
+    QCOMPARE(std::search(rhs.cbegin(), rhs.cend(), lhs.cbegin() + 1, lhs.cbegin() + 3)
+             - rhs.cbegin(), 1);
+
+    QCOMPARE(lhsData, lhsExpected);
+    QCOMPARE(rhsData, rhsExpected);
+    QCOMPARE(lhsObserver.emittedSignals(), QStringList());
+    QCOMPARE(rhsObserver.emittedSignals(), QStringList());
+
+    { // merging the rows of two tables by a column
+        using Row = std::vector<int>;
+        const std::vector<Row> lhsTable = {{1, 10}, {4, 40}, {6, 60}};
+        const std::vector<Row> rhsTable = {{2, 20}, {3, 30}, {5, 50}};
+        QRangeModelAdapter lhsTableAdapter(std::ref(lhsTable));
+        QRangeModelAdapter rhsTableAdapter(std::ref(rhsTable));
+        std::vector<Row> mergedData;
+        QRangeModelAdapter merged(&mergedData);
+        ModelObserver mergedObserver(merged.model());
+
+        const auto byFirstColumn = [](const auto &lhs, const auto &rhs) {
+            return lhs.at(0) < rhs.at(0);
+        };
+        std::merge(lhsTableAdapter.cbegin(), lhsTableAdapter.cend(),
+                   rhsTableAdapter.cbegin(), rhsTableAdapter.cend(),
+                   std::back_inserter(merged), byFirstColumn);
+        QCOMPARE(mergedData, (std::vector<Row>{{1, 10}, {2, 20}, {3, 30},
+                                               {4, 40}, {5, 50}, {6, 60}}));
+        QCOMPARE(mergedObserver.insertedRows(), singleRows({0, 1, 2, 3, 4, 5}));
+        QCOMPARE(merged.model()->index(3, 1).data(), 40);
+
+        // rows of two adapters compare equal if their data is equal
+        QVERIFY(std::equal(merged.cbegin(), merged.cbegin() + 1,
+                           lhsTableAdapter.cbegin(), lhsTableAdapter.cbegin() + 1));
+        QVERIFY(!std::equal(merged.cbegin(), merged.cbegin() + 2,
+                            lhsTableAdapter.cbegin(), lhsTableAdapter.cbegin() + 2));
+
+        // comparing the rows of two adapters column by column
+        const auto sameColumns = [](const auto &lhs, const auto &rhs) {
+            return std::equal(lhs.cbegin(), lhs.cend(), rhs.cbegin(), rhs.cend());
+        };
+        QVERIFY(std::equal(merged.cbegin(), merged.cbegin() + 1,
+                           lhsTableAdapter.cbegin(), lhsTableAdapter.cbegin() + 1, sameColumns));
+        QVERIFY(!std::equal(merged.cbegin(), merged.cbegin() + 2,
+                            lhsTableAdapter.cbegin(), lhsTableAdapter.cbegin() + 2, sameColumns));
+        QVERIFY(std::equal(merged.cbegin(), merged.cend(),
+                           mergedData.begin(), mergedData.end()));
+        QVERIFY(std::includes(merged.cbegin(), merged.cend(),
+                              rhsTableAdapter.cbegin(), rhsTableAdapter.cend(), byFirstColumn));
+    }
 }
 
 QTEST_MAIN(tst_QRangeModelAdapterAlgorithms)
