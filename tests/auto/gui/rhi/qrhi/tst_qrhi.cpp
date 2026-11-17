@@ -730,7 +730,8 @@ void tst_QRhi::create()
             QRhi::BufferToBufferCopy,
             QRhi::PushConstants,
             QRhi::StaticBuffersOnGpuTimeline,
-            QRhi::DualSourceBlend
+            QRhi::DualSourceBlend,
+            QRhi::BaseInstanceIndirect
         };
         for (size_t i = 0; i <sizeof(features) / sizeof(QRhi::Feature); ++i)
             rhi->isFeatureSupported(features[i]);

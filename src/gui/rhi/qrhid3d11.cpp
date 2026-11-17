@@ -728,6 +728,7 @@ bool QRhiD3D11::isFeatureSupported(QRhi::Feature feature) const
     case QRhi::DepthClamp:
         return true;
     case QRhi::DrawIndirect:
+    case QRhi::BaseInstanceIndirect:
         return featureLevel >= D3D_FEATURE_LEVEL_11_0;
     case QRhi::DrawIndirectMulti:
     case QRhi::ShaderDrawParameters:

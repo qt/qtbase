@@ -1986,6 +1986,8 @@ bool QRhiGles2::isFeatureSupported(QRhi::Feature feature) const
         return false;
     case QRhi::DualSourceBlend:
         return caps.dualSourceBlending;
+    case QRhi::BaseInstanceIndirect:
+        return caps.drawIndirect && caps.baseInstance;
     case QRhi::PerRenderTargetBlending:
         return caps.perRenderTargetBlending;
     case QRhi::SampleVariables:

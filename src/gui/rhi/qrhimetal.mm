@@ -1040,6 +1040,8 @@ bool QRhiMetal::isFeatureSupported(QRhi::Feature feature) const
         return caps.depthClamp;
     case QRhi::DrawIndirect:
         return true;
+    case QRhi::BaseInstanceIndirect:
+        return caps.baseVertexAndInstance;
     case QRhi::DrawIndirectMulti:
         return caps.indirectCommandBuffers;
     case QRhi::ShaderDrawParameters:

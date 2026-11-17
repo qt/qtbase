@@ -1016,6 +1016,7 @@ bool QRhiD3D12::isFeatureSupported(QRhi::Feature feature) const
     case QRhi::DepthClamp:
         return true;
     case QRhi::DrawIndirect:
+    case QRhi::BaseInstanceIndirect:
         return drawCommandSignature != nullptr && drawIndexedCommandSignature != nullptr;
     case QRhi::DrawIndirectMulti:
         return drawCommandSignature != nullptr && drawIndexedCommandSignature != nullptr;

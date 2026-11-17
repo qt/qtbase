@@ -1298,6 +1298,20 @@ Q_CONSTINIT QRhiDebugHooks qrhiDebugHooks;
     with desktop OpenGL 3.3 or newer, Direct3D 11/12, Vulkan, and Metal. Vulkan
     support is also optional and depends on the device's \c{dualSrcBlend}
     feature. OpenGL ES will always report this as unsupported.
+
+    \value [since 6.13] BaseInstanceIndirect Indicates that the \c
+    firstInstance member of QRhiIndirectDrawCommand and
+    QRhiIndexedIndirectDrawCommand is supported in indirect draws. When reported
+    as not supported, the value must be 0, otherwise the behavior is undefined.
+    This is separate from \l BaseInstance, which applies to the direct draw
+    commands, because some 3D APIs support a non-zero first instance in direct
+    draws but not in indirect ones. In practice this can be expected to be
+    supported wherever both \l DrawIndirect and \l BaseInstance are reported as
+    supported, except with Vulkan implementations that do not support the \c
+    drawIndirectFirstInstance device feature. Note that with Vulkan the feature
+    is queried from the physical device. When importing an existing VkDevice,
+    the application must make sure the feature was enabled when that device was
+    created, because this cannot be queried afterwards.
  */
 
 /*!
@@ -8752,6 +8766,9 @@ QRhiComputePipeline::QRhiComputePipeline(QRhiImplementation *rhi)
 
 /*!
     \variable QRhiIndirectDrawCommand::firstInstance
+
+    \note A non-zero value is only valid when the
+    QRhi::BaseInstanceIndirect feature is reported as supported.
 */
 
 /*!
@@ -8788,6 +8805,9 @@ QRhiComputePipeline::QRhiComputePipeline(QRhiImplementation *rhi)
 
 /*!
     \variable QRhiIndexedIndirectDrawCommand::firstInstance
+
+    \note A non-zero value is only valid when the
+    QRhi::BaseInstanceIndirect feature is reported as supported.
 */
 
 /*!

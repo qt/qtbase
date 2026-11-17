@@ -2129,7 +2129,8 @@ public:
         PushConstants,
         StaticBuffersOnGpuTimeline,
         FragmentStoresAndAtomics,
-        DualSourceBlend
+        DualSourceBlend,
+        BaseInstanceIndirect
     };
 
     enum BeginFrameFlag {

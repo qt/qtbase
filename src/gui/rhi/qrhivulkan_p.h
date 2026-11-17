@@ -1087,6 +1087,7 @@ public:
         QVersionNumber apiVersion;
         int imageBasedShadingRateTileSize = 0;
         bool drawIndirectMulti = false;
+        bool drawIndirectFirstInstance = false;
         bool shaderDrawParameters = false;
         bool drawIndirectCount = false;
     } caps;

@@ -1073,6 +1073,7 @@ bool QRhiVulkan::create(QRhi::Flags flags)
     caps.drawIndirectMulti = physDevFeatures.multiDrawIndirect;
 
     caps.dualSrcBlend = physDevFeatures.dualSrcBlend;
+    caps.drawIndirectFirstInstance = physDevFeatures.drawIndirectFirstInstance;
 
 #ifdef VK_VERSION_1_2
     if (caps.apiVersion >= QVersionNumber(1, 2)) {
@@ -6111,6 +6112,8 @@ bool QRhiVulkan::isFeatureSupported(QRhi::Feature feature) const
         return caps.renderPass2KHR && caps.imageBasedShadingRate;
     case QRhi::DualSourceBlend:
         return caps.dualSrcBlend;
+    case QRhi::BaseInstanceIndirect:
+        return caps.drawIndirectFirstInstance;
     case QRhi::PerRenderTargetBlending:
     case QRhi::SampleVariables:
         return true;
