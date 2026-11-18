@@ -1267,7 +1267,7 @@ void QAbstractSpinBox::contextMenuEvent(QContextMenuEvent *event)
     menu->addSeparator();
 
     const QPointer<QAbstractSpinBox> that = this;
-    const QPoint pos = (event->reason() == QContextMenuEvent::Mouse)
+    const QPoint pos = (event->reason() == QContextMenuEvent::Pointer)
         ? event->globalPos() : mapToGlobal(QPoint(event->pos().x(), 0)) + QPoint(width() / 2, height() / 2);
     const QAction *action = menu->exec(pos);
     delete static_cast<QMenu *>(menu);

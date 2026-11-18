@@ -6303,7 +6303,7 @@ void tst_QGraphicsItem::contextMenuEventPropagation()
     view.resize(200, 200);
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
-    QContextMenuEvent event(QContextMenuEvent::Mouse, QPoint(10, 10),
+    QContextMenuEvent event(QContextMenuEvent::Pointer, QPoint(10, 10),
                             view.viewport()->mapToGlobal(QPoint(10, 10)));
     event.ignore();
     QCoreApplication::sendEvent(view.viewport(), &event);

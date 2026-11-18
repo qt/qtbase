@@ -68,7 +68,7 @@ public:
 
     void ShowContextMenu()
     {
-        QContextMenuEvent event(QContextMenuEvent::Reason::Mouse, QPoint(0, geometry().bottom()),
+        QContextMenuEvent event(QContextMenuEvent::Reason::Pointer, QPoint(0, geometry().bottom()),
                                 mapToGlobal(QPoint(0, geometry().bottom())), Qt::NoModifier);
 
         contextMenuEvent(&event);
