@@ -3,6 +3,3 @@ b2qt
 
 [sendEventsOnProcessEvents]
 linux # QTBUG-152416
-
-[globalPostedEventsCount]
-linux # QTBUG-152417
