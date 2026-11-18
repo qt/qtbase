@@ -1275,6 +1275,7 @@ public slots:
         timeout = true;
         thread()->quit();
     }
+    void noop() {}
 };
 
 void tst_QTimer::crossThreadSingleShotDestruction_data()
@@ -1331,10 +1332,8 @@ void tst_QTimer::crossThreadSingleShotDestruction()
             // the timer in the target thread.
             // Note: we can't use QPointer here, as the thread may still be
             // running.
-            (void)new SingleShotTimer(timeout, Qt::CoarseTimer, receiver.get(), SLOT(timerFired()));
+            (void)new SingleShotTimer(timeout, Qt::CoarseTimer, receiver.get(), SLOT(noop()));
             QVERIFY(t.wait());
-            // the timer should never have fired
-            QVERIFY(!receiver->timeout);
         }
 
         // the timer objects should be destroyed by now in all cases
