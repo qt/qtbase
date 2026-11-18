@@ -26,6 +26,7 @@
 #include <QtCore/private/qsingleshottimer_p.h>
 #include <qtimer.h>
 #include <qthread.h>
+#include <qsemaphore.h>
 #include <qelapsedtimer.h>
 #include <qproperty.h>
 
@@ -1305,6 +1306,7 @@ void tst_QTimer::crossThreadSingleShotDestruction()
     };
 
     {
+        QSemaphore loopProcessedEvents;
         QThread t;
         std::unique_ptr<SingleShotReceiver> receiver(new SingleShotReceiver());
         receiver->moveToThread(&t);
@@ -1314,7 +1316,15 @@ void tst_QTimer::crossThreadSingleShotDestruction()
         // destroyed itself, leaving QPointer dangling.
         QPointer<QSingleShotTimer> timer = new QSingleShotTimer(timeout, Qt::CoarseTimer,
                                                                 receiver.get(), SLOT(timerFired()));
+
+        // Posted after the timer's StartTimerEvent, so when this runs, the
+        // thread's event loop has processed that event (events are FIFO).
+        QMetaObject::invokeMethod(receiver.get(), [&loopProcessedEvents] {
+            loopProcessedEvents.release();
+        }, Qt::QueuedConnection);
         t.start();
+        // ensure the timer has been registered before we wait for it:
+        QVERIFY(loopProcessedEvents.tryAcquire(1, 90s));
 
         const bool threadQuit = t.wait(threadWaitTime);
 
