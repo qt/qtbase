@@ -308,7 +308,7 @@ QMargins QOhosPlatformWindow::frameMargins() const
     if (m_optFrameMargins)
         return *m_optFrameMargins;
 
-    return frameMarginsOnScreen(screen());
+    return frameMarginsOnScreen(QPlatformWindow::screen());
 }
 
 QMargins QOhosPlatformWindow::frameMarginsOnScreen(const QPlatformScreen *platformScreen) const
