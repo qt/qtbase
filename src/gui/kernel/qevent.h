@@ -598,7 +598,7 @@ class Q_GUI_EXPORT QContextMenuEvent : public QInputEvent
 {
     Q_DECL_EVENT_COMMON(QContextMenuEvent)
 public:
-    enum Reason { Mouse, Keyboard, Other };
+    enum Reason { Pointer, Mouse = Pointer, Keyboard, Other };
 
     QContextMenuEvent(const QPoint &pos, const QPoint &globalPos,
                       Qt::KeyboardModifiers modifiers = Qt::NoModifier,

@@ -2047,7 +2047,7 @@ Q_IMPL_EVENT_COMMON(QIconDragEvent)
     Constructs a context menu event object with the accept parameter
     flag set to false.
 
-    The \a reason parameter must be QContextMenuEvent::Mouse or
+    The \a reason parameter must be QContextMenuEvent::Pointer or
     QContextMenuEvent::Keyboard.
 
     The \a pos parameter specifies the mouse position relative to the
@@ -2077,7 +2077,7 @@ QContextMenuEvent::QContextMenuEvent(Reason reason, const QPoint &pos, const QPo
     The \l reason() of the event is resolved from the type of the
     \a device. Keyboards result in QContextMenuEvent::Keyboard,
     and pointing devices such as mouse, touchscreen, touchpad,
-    and stylus result in QContextMenuEvent::Mouse. If \a device
+    and stylus result in QContextMenuEvent::Pointer. If \a device
     is \nullptr (the default), or of any other type, the reason is
     QContextMenuEvent::Other.
 */
@@ -2099,7 +2099,7 @@ QContextMenuEvent::QContextMenuEvent(const QPoint &pos, const QPoint &globalPos,
     case QInputDevice::DeviceType::Puck:
     case QInputDevice::DeviceType::Stylus:
     case QInputDevice::DeviceType::Airbrush:
-        m_reason = Mouse;
+        m_reason = Pointer;
         break;
     default:
         break;
@@ -2115,7 +2115,7 @@ Q_IMPL_EVENT_COMMON(QContextMenuEvent)
     Constructs a context menu event object with the accept parameter
     flag set to false.
 
-    The \a reason parameter must be QContextMenuEvent::Mouse or
+    The \a reason parameter must be QContextMenuEvent::Pointer or
     QContextMenuEvent::Keyboard.
 
     The \a pos parameter specifies the mouse position relative to the
@@ -2197,15 +2197,18 @@ QContextMenuEvent::QContextMenuEvent(Reason reason, const QPoint &pos)
 
     This enum describes the reason why the event was sent.
 
-    \value Mouse The mouse caused the event to be sent. Normally this
-    means the right mouse button was clicked, but this is platform
-    dependent.
+    \value Pointer A pointing device, such as a mouse, touch screen,
+    touch pad, or stylus, caused the event to be sent. For a mouse
+    this normally means the right mouse button was clicked, but this
+    is platform dependent.
+
+    \omitvalue Mouse
 
     \value Keyboard The keyboard caused this event to be sent. On
     Windows, this means the menu button was pressed.
 
     \value Other The event was sent by some other means (i.e. not by
-    the mouse or keyboard).
+    a pointing device or keyboard).
 */
 
 

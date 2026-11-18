@@ -556,7 +556,7 @@ void tst_QLabel::taskQTBUG_7902_contextMenuCrash()
     w->connect(&ti, SIGNAL(timeout()), w, SLOT(deleteLater()));
     ti.start(300);
 
-    QContextMenuEvent *cme = new QContextMenuEvent(QContextMenuEvent::Mouse, w->rect().center(),
+    QContextMenuEvent *cme = new QContextMenuEvent(QContextMenuEvent::Pointer, w->rect().center(),
                                                    w->mapToGlobal(w->rect().center()));
     qApp->postEvent(w, cme);
 
@@ -596,7 +596,7 @@ void tst_QLabel::contextMenu()
     QVERIFY(QTest::qWaitForWindowExposed(&label));
 
     const QPoint menuPosition = label.rect().center();
-    QContextMenuEvent cme(QContextMenuEvent::Mouse, menuPosition, label.mapToGlobal(menuPosition));
+    QContextMenuEvent cme(QContextMenuEvent::Pointer, menuPosition, label.mapToGlobal(menuPosition));
     QApplication::sendEvent(&label, &cme);
     QCOMPARE(cme.isAccepted(), showsContextMenu);
 }

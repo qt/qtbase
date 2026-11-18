@@ -3004,7 +3004,7 @@ void tst_QGraphicsProxyWidget::actionsContextMenu()
 
     QApplication::processEvents();
 
-    QContextMenuEvent contextMenuEvent(QContextMenuEvent::Mouse,
+    QContextMenuEvent contextMenuEvent(QContextMenuEvent::Pointer,
                                        view.viewport()->rect().center(),
                                        view.viewport()->mapToGlobal(view.viewport()->rect().center()));
     contextMenuEvent.accept();
