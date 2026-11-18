@@ -5374,8 +5374,7 @@ void tst_QGraphicsItem::deleteItemInEventHandlers()
 #ifndef QT_NO_CONTEXTMENU
         if (!HarakiriItem::dead) {
             auto viewPos = view.mapFromScene(item->scenePos());
-            QContextMenuEvent event(QContextMenuEvent::Other, viewPos,
-                                    view.mapToGlobal(viewPos));
+            QContextMenuEvent event(viewPos, view.mapToGlobal(viewPos));
             QCoreApplication::sendEvent(view.viewport(), &event);
         }
 #endif // QT_NO_CONTEXTMENU
@@ -6306,8 +6305,8 @@ void tst_QGraphicsItem::contextMenuEventPropagation()
     view.resize(200, 200);
     QVERIFY(QTest::qWaitForWindowExposed(&view));
 
-    QContextMenuEvent event(QContextMenuEvent::Pointer, QPoint(10, 10),
-                            view.viewport()->mapToGlobal(QPoint(10, 10)));
+    QContextMenuEvent event(QPoint(10, 10), view.viewport()->mapToGlobal(QPoint(10, 10)),
+                            Qt::NoModifier, QPointingDevice::primaryPointingDevice());
     event.ignore();
     QCoreApplication::sendEvent(view.viewport(), &event);
     QVERIFY(!event.isAccepted());

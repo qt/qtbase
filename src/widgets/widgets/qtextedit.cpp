@@ -1098,17 +1098,20 @@ bool QTextEdit::event(QEvent *e)
         d->control->setPalette(palette());
         break;
 #ifndef QT_NO_CONTEXTMENU
-    case QEvent::ContextMenu:
-        if (static_cast<QContextMenuEvent *>(e)->reason() == QContextMenuEvent::Keyboard) {
+    case QEvent::ContextMenu: {
+        auto *contextMenuEvent = static_cast<QContextMenuEvent *>(e);
+        if (contextMenuEvent->reason() == QContextMenuEvent::Keyboard) {
             ensureCursorVisible();
             const QPoint cursorPos = cursorRect().center();
-            QContextMenuEvent ce(QContextMenuEvent::Keyboard, cursorPos, d->viewport->mapToGlobal(cursorPos));
+            QContextMenuEvent ce(cursorPos, d->viewport->mapToGlobal(cursorPos), Qt::NoModifier,
+                                 contextMenuEvent->device());
             ce.setAccepted(e->isAccepted());
             const bool result = QAbstractScrollArea::event(&ce);
             e->setAccepted(ce.isAccepted());
             return result;
         }
         break;
+    }
 #endif // QT_NO_CONTEXTMENU
     default:
         break;

@@ -2896,7 +2896,8 @@ bool QApplication::notify(QObject *receiver, QEvent *e)
             QPoint relpos = context->pos();
             bool eventAccepted = context->isAccepted();
             while (w) {
-                QContextMenuEvent ce(context->reason(), relpos, context->globalPos(), context->modifiers());
+                QContextMenuEvent ce(relpos, context->globalPos(), context->modifiers(),
+                                     context->device());
                 ce.m_spont = e->spontaneous();
                 res = d->notify_helper(w, w == receiver ? context : &ce);
                 eventAccepted = ((w == receiver) ? context : &ce)->isAccepted();

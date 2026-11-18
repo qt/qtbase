@@ -2884,8 +2884,8 @@ void QWindowPrivate::maybeSynthesizeContextMenuEvent(QMouseEvent *event)
 #ifndef QT_NO_CONTEXTMENU
     if (event->button() == Qt::RightButton
         && event->type() == QGuiApplicationPrivate::contextMenuEventType()) {
-        QContextMenuEvent e(QContextMenuEvent::Pointer, event->scenePosition().toPoint(),
-                            event->globalPosition().toPoint(), event->modifiers());
+        QContextMenuEvent e(event->scenePosition().toPoint(), event->globalPosition().toPoint(),
+                            event->modifiers(), event->pointingDevice());
         qCDebug(lcPopup) << "synthesized after"
                          << (event->isAccepted() ? "ACCEPTED (legacy behavior)" : "ignored")
                          << event->type() << ":" << &e;

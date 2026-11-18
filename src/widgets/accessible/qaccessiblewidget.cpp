@@ -397,8 +397,7 @@ void QAccessibleWidget::doAction(const QString &actionName)
             widget()->activateWindow();
         widget()->setFocus();
     } else if (actionName == showMenuAction()) {
-        QContextMenuEvent e(QContextMenuEvent::Other,
-            QPoint(), widget()->mapToGlobal(QPoint()),
+        QContextMenuEvent e(QPoint(), widget()->mapToGlobal(QPoint()),
             QGuiApplication::keyboardModifiers());
         QCoreApplication::sendEvent(widget(), &e);
     }

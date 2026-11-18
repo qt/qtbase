@@ -322,7 +322,8 @@ static bool openContextMenu(QFileDialog &fd)
     MenuCloser closer(&fd);
     QObject::connect(&timer, &QTimer::timeout, &closer, &MenuCloser::close);
     timer.start();
-    QContextMenuEvent cme(QContextMenuEvent::Pointer, QPoint(10, 10), list->viewport()->mapToGlobal(QPoint(10, 10)));
+    QContextMenuEvent cme(QPoint(10, 10), list->viewport()->mapToGlobal(QPoint(10, 10)),
+                          Qt::NoModifier, QPointingDevice::primaryPointingDevice());
     qApp->sendEvent(list->viewport(), &cme); // blocks until menu is closed again.
     return true;
 }

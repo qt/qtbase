@@ -448,7 +448,8 @@ void tst_QGraphicsView::interactive()
         QCOMPARE(item->events.at(item->events.size() - 2), QEvent::GraphicsSceneMouseRelease);
         QCOMPARE(item->events.at(item->events.size() - 1), QEvent::UngrabMouse);
 #ifndef QT_NO_CONTEXTMENU
-        QContextMenuEvent contextEvent(QContextMenuEvent::Pointer, itemPoint, view.mapToGlobal(itemPoint));
+        QContextMenuEvent contextEvent(itemPoint, view.mapToGlobal(itemPoint), Qt::NoModifier,
+                                       QPointingDevice::primaryPointingDevice());
         QApplication::sendEvent(view.viewport(), &contextEvent);
         QCOMPARE(item->events.size(), i * 5 + 6);
         QCOMPARE(item->events.last(), QEvent::GraphicsSceneContextMenu);
@@ -465,7 +466,8 @@ void tst_QGraphicsView::interactive()
         QCOMPARE(item->events.size(), 501);
         QCOMPARE(item->events.last(), QEvent::GraphicsSceneContextMenu);
 #ifndef QT_NO_CONTEXTMENU
-        QContextMenuEvent contextEvent(QContextMenuEvent::Pointer, itemPoint, view.mapToGlobal(itemPoint));
+        QContextMenuEvent contextEvent(itemPoint, view.mapToGlobal(itemPoint), Qt::NoModifier,
+                                       QPointingDevice::primaryPointingDevice());
         QApplication::sendEvent(view.viewport(), &contextEvent);
         QCOMPARE(item->events.size(), 501);
         QCOMPARE(item->events.last(), QEvent::GraphicsSceneContextMenu);

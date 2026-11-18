@@ -2364,8 +2364,10 @@ void tst_QTextEdit::taskQTBUG_7902_contextMenuCrash()
     w->connect(&ti, SIGNAL(timeout()), w, SLOT(deleteLater()));
     ti.start(200);
 
-    QContextMenuEvent *cme = new QContextMenuEvent(QContextMenuEvent::Pointer, w->rect().center(),
-                                                   w->viewport()->mapToGlobal(w->rect().center()));
+    QContextMenuEvent *cme = new QContextMenuEvent(w->rect().center(),
+                                                   w->viewport()->mapToGlobal(w->rect().center()),
+                                                   Qt::NoModifier,
+                                                   QPointingDevice::primaryPointingDevice());
     qApp->postEvent(w->viewport(), cme);
 
     // No crash, it's allright. Make sure the widget (and its popup menu) is

@@ -3950,8 +3950,10 @@ void tst_QLineEdit::taskQTBUG_7902_contextMenuCrash()
     w->connect(&ti, SIGNAL(timeout()), w, SLOT(deleteLater()));
     ti.start(200);
 
-    QContextMenuEvent *cme = new QContextMenuEvent(QContextMenuEvent::Pointer, w->rect().center(),
-                                                   w->mapToGlobal(w->rect().center()));
+    QContextMenuEvent *cme = new QContextMenuEvent(w->rect().center(),
+                                                   w->mapToGlobal(w->rect().center()),
+                                                   Qt::NoModifier,
+                                                   QPointingDevice::primaryPointingDevice());
     qApp->postEvent(w, cme);
 
     QTest::qWait(300);

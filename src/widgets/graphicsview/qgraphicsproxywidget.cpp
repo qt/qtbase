@@ -1019,9 +1019,20 @@ void QGraphicsProxyWidget::contextMenuEvent(QGraphicsSceneContextMenuEvent *even
     if (bypassGraphicsProxyWidget(receiver))
         globalPos = event->screenPos();
 
+    const QInputDevice *device = nullptr;
+    switch (event->reason()) {
+    case QGraphicsSceneContextMenuEvent::Mouse:
+        device = QPointingDevice::primaryPointingDevice();
+        break;
+    case QGraphicsSceneContextMenuEvent::Keyboard:
+        device = QInputDevice::primaryKeyboard();
+        break;
+    case QGraphicsSceneContextMenuEvent::Other:
+        break;
+    }
+
     // Send mouse event. ### Doesn't propagate the event.
-    QContextMenuEvent contextMenuEvent(QContextMenuEvent::Reason(event->reason()),
-                                       pos.toPoint(), globalPos, event->modifiers());
+    QContextMenuEvent contextMenuEvent(pos.toPoint(), globalPos, event->modifiers(), device);
     contextMenuEvent.setTimestamp(event->timestamp());
     QCoreApplication::sendEvent(receiver, &contextMenuEvent);
 

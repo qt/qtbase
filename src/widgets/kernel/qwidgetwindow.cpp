@@ -653,7 +653,8 @@ void QWidgetWindow::handleMouseEvent(QMouseEvent *event)
             else if (popupChild)
                 receiver = popupChild;
             const QPoint localPos = receiver->mapFromGlobal(event->globalPosition()).toPoint();
-            QContextMenuEvent e(QContextMenuEvent::Pointer, localPos, event->globalPosition().toPoint(), event->modifiers());
+            QContextMenuEvent e(localPos, event->globalPosition().toPoint(), event->modifiers(),
+                                event->pointingDevice());
             QApplication::forwardEvent(receiver, &e, event);
         }
 #else
@@ -1252,7 +1253,7 @@ void QWidgetWindow::handleContextMenuEvent(QContextMenuEvent *e)
     }
 
     if (receiver) {
-        QContextMenuEvent widgetEvent(e->reason(), pos, globalPos, e->modifiers());
+        QContextMenuEvent widgetEvent(pos, globalPos, e->modifiers(), e->device());
         QGuiApplication::forwardEvent(receiver, &widgetEvent, e);
         e->setAccepted(widgetEvent.isAccepted());
     }

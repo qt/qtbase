@@ -98,7 +98,7 @@
     X(QIconDragEvent, ()) \
     X(QShowEvent, ()) \
     X(QHideEvent, ()) \
-    X(QContextMenuEvent, (QContextMenuEvent::Reason::Keyboard, {}, {})) \
+    X(QContextMenuEvent, ({}, {})) \
     X(QInputMethodEvent, ()) \
     X(QInputMethodQueryEvent, ({})) \
     X_QDropEvent(X) \

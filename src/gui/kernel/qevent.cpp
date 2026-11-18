@@ -2043,7 +2043,10 @@ Q_IMPL_EVENT_COMMON(QIconDragEvent)
 */
 
 #ifndef QT_NO_CONTEXTMENU
+#if QT_DEPRECATED_SINCE(6, 13)
 /*!
+    \deprecated [6.13] Use the constructor taking a QInputDevice instead.
+
     Constructs a context menu event object with the accept parameter
     flag set to false.
 
@@ -2063,6 +2066,7 @@ QContextMenuEvent::QContextMenuEvent(Reason reason, const QPoint &pos, const QPo
     // Preserve explicit reason, e.g. Other, which is not resolvable from device
     m_reason = reason;
 }
+#endif
 
 /*!
     \since 6.12

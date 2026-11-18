@@ -2740,8 +2740,9 @@ void tst_QGraphicsScene::contextMenuEvent()
     view.centerOn(item);
 
     {
-        QContextMenuEvent event(QContextMenuEvent::Keyboard, view.viewport()->rect().center(),
-                                view.mapToGlobal(view.viewport()->rect().center()));
+        QContextMenuEvent event(view.viewport()->rect().center(),
+                                view.mapToGlobal(view.viewport()->rect().center()),
+                                Qt::NoModifier, QInputDevice::primaryKeyboard());
         QApplication::sendEvent(view.viewport(), &event);
         QCOMPARE(item->eventTypes.last(), QEvent::GraphicsSceneContextMenu);
     }
@@ -2781,14 +2782,16 @@ void tst_QGraphicsScene::contextMenuEvent_ItemIgnoresTransformations()
 
     {
         QPoint pos(itemSize.width() / 2, itemSize.height() / 2);
-        QContextMenuEvent event(QContextMenuEvent::Keyboard, pos, view.viewport()->mapToGlobal(pos));
+        QContextMenuEvent event(pos, view.viewport()->mapToGlobal(pos), Qt::NoModifier,
+                                QInputDevice::primaryKeyboard());
         event.ignore();
         QApplication::sendEvent(view.viewport(), &event);
         QVERIFY(event.isAccepted());
     }
     {
         QPoint pos(itemSize.width() * 3 / 2, itemSize.height() * 3 / 2);
-        QContextMenuEvent event(QContextMenuEvent::Keyboard, pos, view.viewport()->mapToGlobal(pos));
+        QContextMenuEvent event(pos, view.viewport()->mapToGlobal(pos), Qt::NoModifier,
+                                QInputDevice::primaryKeyboard());
         event.ignore();
         QApplication::sendEvent(view.viewport(), &event);
         QVERIFY(!event.isAccepted());
@@ -2796,14 +2799,16 @@ void tst_QGraphicsScene::contextMenuEvent_ItemIgnoresTransformations()
     view.scale(1.5, 1.5);
     {
         QPoint pos(itemSize.width() / 4, itemSize.height() / 4);
-        QContextMenuEvent event(QContextMenuEvent::Keyboard, pos, view.viewport()->mapToGlobal(pos));
+        QContextMenuEvent event(pos, view.viewport()->mapToGlobal(pos), Qt::NoModifier,
+                                QInputDevice::primaryKeyboard());
         event.ignore();
         QApplication::sendEvent(view.viewport(), &event);
         QVERIFY(event.isAccepted());
     }
     {
         QPoint pos(itemSize.width() / 2 + 5, itemSize.height() / 2 + 5);
-        QContextMenuEvent event(QContextMenuEvent::Keyboard, pos, view.viewport()->mapToGlobal(pos));
+        QContextMenuEvent event(pos, view.viewport()->mapToGlobal(pos), Qt::NoModifier,
+                                QInputDevice::primaryKeyboard());
         event.ignore();
         QApplication::sendEvent(view.viewport(), &event);
         QVERIFY(!event.isAccepted());
