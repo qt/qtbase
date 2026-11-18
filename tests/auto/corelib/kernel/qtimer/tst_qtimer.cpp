@@ -1295,6 +1295,8 @@ void tst_QTimer::crossThreadSingleShotDestruction()
     QFETCH(std::chrono::milliseconds, threadWaitTime);
 
     static bool deadTimerDestroyed;
+    deadTimerDestroyed = true;
+
     class SingleShotTimer : public QSingleShotTimer
     {
     public:
@@ -1312,7 +1314,6 @@ void tst_QTimer::crossThreadSingleShotDestruction()
         // destroyed itself, leaving QPointer dangling.
         QPointer<QSingleShotTimer> timer = new QSingleShotTimer(timeout, Qt::CoarseTimer,
                                                                 receiver.get(), SLOT(timerFired()));
-        deadTimerDestroyed = false; // before the thread can destroy the timer
         t.start();
 
         const bool threadQuit = t.wait(threadWaitTime);
@@ -1322,7 +1323,6 @@ void tst_QTimer::crossThreadSingleShotDestruction()
         // out, and the timer may now fire at any time, so don't look at it.
         if (threadQuit) {
             QVERIFY(receiver->timeout);
-            deadTimerDestroyed = true;
         } else {
             t.quit();
 
@@ -1331,7 +1331,8 @@ void tst_QTimer::crossThreadSingleShotDestruction()
             // it will be (temporarily) owned by the event that we post to start
             // the timer in the target thread.
             // Note: we can't use QPointer here, as the thread may still be
-            // running.
+            // running, so use a bool:
+            deadTimerDestroyed = false;
             (void)new SingleShotTimer(timeout, Qt::CoarseTimer, receiver.get(), SLOT(noop()));
             QVERIFY(t.wait());
         }
@@ -1340,6 +1341,7 @@ void tst_QTimer::crossThreadSingleShotDestruction()
         QVERIFY(!timer);
     }
 
+    // only ensured after `t` is destroyed:
     QVERIFY(deadTimerDestroyed);
 }
 #endif
