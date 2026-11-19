@@ -652,6 +652,12 @@ void tst_QFile::open_data()
                                    << int(QIODevice::ReadOnly)
                                    << false
                                    << QFile::OpenError;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile_file") << QString::fromLatin1("rawfile:/does/not/exist")
+                                  << int(QIODevice::ReadOnly)
+                                  << false
+                                  << QFile::OpenError;
+#endif
 #if defined(Q_OS_WIN)
     //opening devices requires administrative privileges (and elevation).
     HANDLE hTest = CreateFile(_T("\\\\.\\PhysicalDrive0"), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
@@ -1440,6 +1446,11 @@ void tst_QFile::permissions_data()
     QTest::newRow("resource1") << ":/tst_qfile/resources/file1.ext1" << uint(QFile::ReadUser) << true << false;
     QTest::newRow("resource2") << ":/tst_qfile/resources/file1.ext1" << uint(QFile::WriteUser) << false << false;
     QTest::newRow("resource3") << ":/tst_qfile/resources/file1.ext1" << uint(QFile::ExeUser) << false << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile1") << "rawfile:/tst_qfile/resources/file1.ext1" << uint(QFile::ReadUser) << true << false;
+    QTest::newRow("rawfile2") << "rawfile:/tst_qfile/resources/file1.ext1" << uint(QFile::WriteUser) << false << false;
+    QTest::newRow("rawfile3") << "rawfile:/tst_qfile/resources/file1.ext1" << uint(QFile::ExeUser) << false << false;
+#endif
 }
 
 void tst_QFile::permissions()
@@ -1614,6 +1625,9 @@ void tst_QFile::copyFallback_data()
 
     // Using a resource file to trigger QFile::copy's fallback handling
     QTest::newRow("resource") << ":/copy-fallback.qrc";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile") << "rawfile:/tst_qfile/resources/file1.ext1";
+#endif
 }
 
 void tst_QFile::copyFallback()
@@ -3139,6 +3153,9 @@ void tst_QFile::renameFallback_data()
     // Using a resource file both to trigger QFile::rename's fallback handling
     // and as a *read-only* source whose move should fail.
     QTest::newRow("resource") << ":/rename-fallback.qrc";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile") << "rawfile:/tst_qfile/resources/file1.ext1";
+#endif
 }
 
 void tst_QFile::renameFallback()

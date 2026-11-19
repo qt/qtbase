@@ -44,3 +44,9 @@ qt_internal_extend_target(tst_qdirlisting CONDITION CONFIG___contains___builtin_
     DEFINES
         BUILTIN_TESTDATA
 )
+
+if(OHOS)
+    qt_internal_add_harmonyos_test_rawfiles(tst_qdirlisting
+        entrylist
+        DESTINATION tst_qdirlisting/testdata)
+endif()

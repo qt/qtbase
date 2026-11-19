@@ -91,3 +91,7 @@ add_subdirectory(stdinprocess)
 if(QT_FEATURE_process)
     add_dependencies(tst_qfile stdinprocess_helper)
 endif()
+
+if(OHOS)
+    qt_internal_add_harmonyos_test_rawfiles(tst_qfile resources DESTINATION tst_qfile)
+endif()

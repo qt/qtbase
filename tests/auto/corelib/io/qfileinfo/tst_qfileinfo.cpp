@@ -363,6 +363,11 @@ void tst_QFileInfo::isFile_data()
     QTest::newRow("data2") << ":/tst_qfileinfo/resources/" << false;
     QTest::newRow("data3") << ":/tst_qfileinfo/resources/file1" << true;
     QTest::newRow("data4") << ":/tst_qfileinfo/resources/afilethatshouldnotexist" << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile-dir") << "rawfile:/tst_qfileinfo/resources/" << false;
+    QTest::newRow("rawfile-file") << "rawfile:/tst_qfileinfo/resources/file1" << true;
+    QTest::newRow("rawfile-missing") << "rawfile:/tst_qfileinfo/resources/afilethatshouldnotexist" << false;
+#endif
 }
 
 void tst_QFileInfo::isFile()
@@ -396,6 +401,11 @@ void tst_QFileInfo::isDir_data()
     QTest::newRow("data2") << ":/tst_qfileinfo/resources/" << true;
     QTest::newRow("data3") << ":/tst_qfileinfo/resources/file1" << false;
     QTest::newRow("data4") << ":/tst_qfileinfo/resources/afilethatshouldnotexist" << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile-dir") << "rawfile:/tst_qfileinfo/resources/" << true;
+    QTest::newRow("rawfile-file") << "rawfile:/tst_qfileinfo/resources/file1" << false;
+    QTest::newRow("rawfile-missing") << "rawfile:/tst_qfileinfo/resources/afilethatshouldnotexist" << false;
+#endif
 
     QTest::newRow("simple dir") << m_resourcesDir << true;
     QTest::newRow("simple dir with slash") << (m_resourcesDir + QLatin1Char('/')) << true;
@@ -475,6 +485,11 @@ void tst_QFileInfo::isOther_data()
     QTest::newRow("qresources-file") << ":/tst_qfileinfo/resources/file1" << false;
     QTest::newRow("qresources-broken-dir") << ":/I/do_not_expect_this_path_to_exist/" << false;
     QTest::newRow("qresources-broken-file") << ":/tst_qfileinfo/resources/ghost-file" << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile-file") << "rawfile:/tst_qfileinfo/resources/file1" << false;
+    QTest::newRow("rawfile-broken-dir") << "rawfile:/I/do_not_expect_this_path_to_exist/" << false;
+    QTest::newRow("rawfile-broken-file") << "rawfile:/tst_qfileinfo/resources/ghost-file" << false;
+#endif
 
 #ifdef Q_OS_UNIX
     auto addSpecialRow = [&prefix](const QString &s, uint type) {
@@ -549,6 +564,10 @@ void tst_QFileInfo::isRoot_data()
     QTest::newRow("data3") << "/*" << false;
     QTest::newRow("data4") << ":/tst_qfileinfo/resources/" << false;
     QTest::newRow("data5") << ":/" << true;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile-dir") << "rawfile:/tst_qfileinfo/resources/" << false;
+    QTest::newRow("rawfile-root") << "rawfile:/" << true;
+#endif
 
     QTest::newRow("simple dir") << m_resourcesDir << false;
     QTest::newRow("simple dir with slash") << (m_resourcesDir + QLatin1Char('/')) << false;
@@ -591,6 +610,11 @@ void tst_QFileInfo::exists_data()
     QTest::newRow("data3") << ":/tst_qfileinfo/resources/" << true;
     QTest::newRow("data4") << ":/tst_qfileinfo/resources/file1" << true;
     QTest::newRow("data5") << ":/I/do_not_expect_this_path_to_exist/" << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile-dir") << "rawfile:/tst_qfileinfo/resources/" << true;
+    QTest::newRow("rawfile-file") << "rawfile:/tst_qfileinfo/resources/file1" << true;
+    QTest::newRow("rawfile-missing") << "rawfile:/I/do_not_expect_this_path_to_exist/" << false;
+#endif
     QTest::newRow("data6") << (m_resourcesDir + "/*") << false;
     QTest::newRow("data7") << (m_resourcesDir + "/*.foo") << false;
     QTest::newRow("data8") << (m_resourcesDir + "/*.ext1") << false;
@@ -999,6 +1023,10 @@ void tst_QFileInfo::fileName_data()
 #endif
     QTest::newRow("resource1") << ":/tst_qfileinfo/resources/file1.ext1" << "file1.ext1";
     QTest::newRow("resource2") << ":/tst_qfileinfo/resources/file1.ext1.ext2" << "file1.ext1.ext2";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile1") << "rawfile:/tst_qfileinfo/resources/file1.ext1" << "file1.ext1";
+    QTest::newRow("rawfile2") << "rawfile:/tst_qfileinfo/resources/file1.ext1.ext2" << "file1.ext1.ext2";
+#endif
 
     QTest::newRow("ending slash [small]") << QString::fromLatin1("/a/") << QString::fromLatin1("");
     QTest::newRow("no ending slash [small]") << QString::fromLatin1("/a") << QString::fromLatin1("a");
@@ -1050,6 +1078,9 @@ void tst_QFileInfo::dir_data()
     QTest::newRow("absFilePath") << QDir::currentPath() + "/tmp.txt" << false << QDir::currentPath();
     QTest::newRow("absFilePathAbsPath") << QDir::currentPath() + "/tmp.txt" << true << QDir::currentPath();
     QTest::newRow("resource1") << ":/tst_qfileinfo/resources/file1.ext1" << true << ":/tst_qfileinfo/resources";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile1") << "rawfile:/tst_qfileinfo/resources/file1.ext1" << true << "rawfile:/tst_qfileinfo/resources";
+#endif
 #if defined(Q_OS_WIN)
     QTest::newRow("driveWithSlash") << "C:/file1.ext1.ext2" << true << "C:/";
     QTest::newRow("driveWithoutSlash") << QDir::currentPath().left(2) + "file1.ext1.ext2" << false << QDir::currentPath().left(2);
@@ -1151,6 +1182,10 @@ void tst_QFileInfo::baseName_data()
     QTest::newRow("data4") << "/path/file" << "file";
     QTest::newRow("resource1") << ":/tst_qfileinfo/resources/file1.ext1" << "file1";
     QTest::newRow("resource2") << ":/tst_qfileinfo/resources/file1.ext1.ext2" << "file1";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile1") << "rawfile:/tst_qfileinfo/resources/file1.ext1" << "file1";
+    QTest::newRow("rawfile2") << "rawfile:/tst_qfileinfo/resources/file1.ext1.ext2" << "file1";
+#endif
 #ifdef Q_OS_WIN
     QTest::newRow("driveWithSlash") << "c:/file1.ext1.ext2" << "file1";
     QTest::newRow("driveWithoutSlash") << "c:file1.ext1.ext2" << "file1";
@@ -1178,6 +1213,10 @@ void tst_QFileInfo::completeBaseName_data()
     QTest::newRow("data4") << "/path/file" << "file";
     QTest::newRow("resource1") << ":/tst_qfileinfo/resources/file1.ext1" << "file1";
     QTest::newRow("resource2") << ":/tst_qfileinfo/resources/file1.ext1.ext2" << "file1.ext1";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile1") << "rawfile:/tst_qfileinfo/resources/file1.ext1" << "file1";
+    QTest::newRow("rawfile2") << "rawfile:/tst_qfileinfo/resources/file1.ext1.ext2" << "file1.ext1";
+#endif
 #ifdef Q_OS_WIN
     QTest::newRow("driveWithSlash") << "c:/file1.ext1.ext2" << "file1.ext1";
     QTest::newRow("driveWithoutSlash") << "c:file1.ext1.ext2" << "file1.ext1";
@@ -1206,6 +1245,11 @@ void tst_QFileInfo::permission_data()
     QTest::newRow("resource1") << ":/tst_qfileinfo/resources/file1.ext1" << int(QFile::ReadUser) << true;
     QTest::newRow("resource2") << ":/tst_qfileinfo/resources/file1.ext1" << int(QFile::WriteUser) << false;
     QTest::newRow("resource3") << ":/tst_qfileinfo/resources/file1.ext1" << int(QFile::ExeUser) << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile1") << "rawfile:/tst_qfileinfo/resources/file1.ext1" << int(QFile::ReadUser) << true;
+    QTest::newRow("rawfile2") << "rawfile:/tst_qfileinfo/resources/file1.ext1" << int(QFile::WriteUser) << false;
+    QTest::newRow("rawfile3") << "rawfile:/tst_qfileinfo/resources/file1.ext1" << int(QFile::ExeUser) << false;
+#endif
 }
 
 void tst_QFileInfo::permission()
@@ -1947,6 +1991,9 @@ void tst_QFileInfo::isNativePath_data()
     QTest::newRow("local non-existent file") << QString::fromLatin1("/abrakadabra.boo") << true;
 
     QTest::newRow("qresource root") << QString::fromLatin1(":/") << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile root") << QString::fromLatin1("rawfile:/") << false;
+#endif
 }
 
 void tst_QFileInfo::isNativePath()
