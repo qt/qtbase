@@ -709,6 +709,39 @@ void tst_QDirListing::iterateResource_data()
                        u":/testdata/entrylist/directory"_s,
                        u":/testdata/entrylist/directory/dummy"_s,
                        u":/testdata/entrylist/file"_s};
+
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile invalid")
+        << u"rawfile:/tst_qdirlisting/testdata/burpaburpa"_s
+        << QDirListing::IteratorFlags{}
+        << QStringList(QLatin1String("*"))
+        << QStringList();
+    QTest::newRow("rawfile:/tst_qdirlisting/testdata")
+        << u"rawfile:/tst_qdirlisting/testdata/"_s
+        << QDirListing::IteratorFlags{}
+        << QStringList(QLatin1String("*"))
+        << QStringList{
+            u"rawfile:/tst_qdirlisting/testdata/entrylist"_s,
+        };
+    QTest::newRow("rawfile:/tst_qdirlisting/testdata/entrylist")
+        << u"rawfile:/tst_qdirlisting/testdata/entrylist"_s
+        << QDirListing::IteratorFlags{}
+        << QStringList(QLatin1String("*"))
+        << QStringList{
+            u"rawfile:/tst_qdirlisting/testdata/entrylist/directory"_s,
+            u"rawfile:/tst_qdirlisting/testdata/entrylist/file"_s,
+        };
+    QTest::newRow("rawfile:/tst_qdirlisting/testdata recursive")
+        << u"rawfile:/tst_qdirlisting/testdata"_s
+        << QDirListing::IteratorFlags(ItFlag::Recursive)
+        << QStringList(QLatin1String("*"))
+        << QStringList{
+            u"rawfile:/tst_qdirlisting/testdata/entrylist"_s,
+            u"rawfile:/tst_qdirlisting/testdata/entrylist/directory"_s,
+            u"rawfile:/tst_qdirlisting/testdata/entrylist/directory/dummy"_s,
+            u"rawfile:/tst_qdirlisting/testdata/entrylist/file"_s,
+        };
+#endif
 }
 
 void tst_QDirListing::iterateResource()

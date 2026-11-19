@@ -371,6 +371,42 @@ void tst_QDirIterator::iterateResource_data()
                                          << QDirIterator::IteratorFlags(QDirIterator::Subdirectories)
                                          << QDir::Filters(QDir::NoFilter) << QStringList(QLatin1String("*"))
                                          << QString::fromLatin1(":/testdata/entrylist,:/testdata/entrylist/directory,:/testdata/entrylist/directory/dummy,:/testdata/entrylist/file").split(QLatin1String(","));
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile invalid")
+        << u"rawfile:/tst_qdiriterator/testdata/burpaburpa"_s
+        << QDirIterator::IteratorFlags{}
+        << QDir::Filters(QDir::NoFilter)
+        << QStringList(QLatin1String("*"))
+        << QStringList();
+    QTest::newRow("rawfile:/tst_qdiriterator/testdata")
+        << u"rawfile:/tst_qdiriterator/testdata/"_s
+        << QDirIterator::IteratorFlags{}
+        << QDir::Filters(QDir::NoFilter)
+        << QStringList(QLatin1String("*"))
+        << QStringList{
+            u"rawfile:/tst_qdiriterator/testdata/entrylist"_s,
+        };
+    QTest::newRow("rawfile:/tst_qdiriterator/testdata/entrylist")
+        << u"rawfile:/tst_qdiriterator/testdata/entrylist"_s
+        << QDirIterator::IteratorFlags{}
+        << QDir::Filters(QDir::NoFilter)
+        << QStringList(QLatin1String("*"))
+        << QStringList{
+            u"rawfile:/tst_qdiriterator/testdata/entrylist/directory"_s,
+            u"rawfile:/tst_qdiriterator/testdata/entrylist/file"_s,
+        };
+    QTest::newRow("rawfile:/tst_qdiriterator/testdata recursive")
+        << u"rawfile:/tst_qdiriterator/testdata"_s
+        << QDirIterator::IteratorFlags(QDirIterator::Subdirectories)
+        << QDir::Filters(QDir::NoFilter)
+        << QStringList(QLatin1String("*"))
+        << QStringList{
+            u"rawfile:/tst_qdiriterator/testdata/entrylist"_s,
+            u"rawfile:/tst_qdiriterator/testdata/entrylist/directory"_s,
+            u"rawfile:/tst_qdiriterator/testdata/entrylist/directory/dummy"_s,
+            u"rawfile:/tst_qdiriterator/testdata/entrylist/file"_s,
+        };
+#endif
 }
 
 void tst_QDirIterator::iterateResource()

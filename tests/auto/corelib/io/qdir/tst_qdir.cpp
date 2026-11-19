@@ -822,6 +822,10 @@ void tst_QDir::exists_data()
     QTest::newRow("data1") << QString("/I/Do_not_expect_this_path_to_exist/") << false;
     QTest::newRow("resource0") << QString(":/tst_qdir/") << true;
     QTest::newRow("resource1") << QString(":/I/Do_not_expect_this_resource_to_exist/") << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile0") << QString("rawfile:/tst_qdir/") << true;
+    QTest::newRow("rawfile1") << QString("rawfile:/I/Do_not_expect_this_resource_to_exist/") << false;
+#endif
 
     QTest::newRow("simple dir") << (m_dataPath + "/resources") << true;
     QTest::newRow("simple dir with slash") << (m_dataPath + "/resources/") << true;
@@ -886,6 +890,10 @@ void tst_QDir::isRelativePath_data()
 
     QTest::newRow("resource0") << ":/prefix" << false;
     QTest::newRow("resource1") << ":/prefix/foo.bar" << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile0") << "rawfile:/prefix" << false;
+    QTest::newRow("rawfile1") << "rawfile:/prefix/foo.bar" << false;
+#endif
 }
 
 void tst_QDir::isRelativePath()
@@ -957,6 +965,14 @@ void tst_QDir::entryList_data()
     QTest::newRow("resources2") << QString(":/tst_qdir/resources/entryList") << QStringList("*.data")
                              << (int)(QDir::Files) << (int)(QDir::NoSort)
                              << QString("file1.data,file2.data,file3.data").split(',');
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile1") << QString("rawfile:/tst_qdir/resources/entryList") << QStringList("*.data")
+                             << int(QDir::NoFilter) << int(QDir::NoSort)
+                             << QString("file1.data,file2.data,file3.data").split(',');
+    QTest::newRow("rawfile2") << QString("rawfile:/tst_qdir/resources/entryList") << QStringList("*.data")
+                             << int(QDir::Files) << int(QDir::NoSort)
+                             << QString("file1.data,file2.data,file3.data").split(',');
+#endif
     QTest::newRow("testdir.lnk") << (m_dataPath + "/testdir/dir.lnk") << QStringList()
                              << (int)(QDir::NoFilter) << (int)(QDir::NoSort)
                              << QString(".,..,aaaaa.txt,subdir,subdir.lnk").split(',');
@@ -1316,6 +1332,9 @@ void tst_QDir::canonicalPath_data()
 #endif
 
     QTest::newRow("resource") << ":/tst_qdir/resources/entryList" << ":/tst_qdir/resources/entryList";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile") << "rawfile:/tst_qdir/resources/entryList" << "rawfile:/tst_qdir/resources/entryList";
+#endif
 }
 
 void tst_QDir::canonicalPath()
@@ -1443,6 +1462,10 @@ void tst_QDir::setNameFilters_data()
                           << QString("qdir.pro,qrc_qdir.cpp,tst_qdir.cpp").split(QLatin1Char(','));
     QTest::newRow("resources1") << QString(":/tst_qdir/resources/entryList") << QStringList("*.data")
                              << QString("file1.data,file2.data,file3.data").split(QLatin1Char(','));
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile1") << QString("rawfile:/tst_qdir/resources/entryList") << QStringList("*.data")
+                             << QString("file1.data,file2.data,file3.data").split(QLatin1Char(','));
+#endif
 }
 
 void tst_QDir::setNameFilters()
@@ -1672,6 +1695,11 @@ void tst_QDir::absoluteFilePath_data()
     QTest::newRow("resource-rel") << ":/prefix" << "foo.bar" << ":/prefix/foo.bar";
     QTest::newRow("abs-res-res") << ":/prefix" << ":/abc.txt" << ":/abc.txt";
     QTest::newRow("abs-res-path") << DRIVE "/etc" << ":/abc.txt" << ":/abc.txt";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile-rel") << "rawfile:/prefix" << "foo.bar" << "rawfile:/prefix/foo.bar";
+    QTest::newRow("abs-raw-raw") << "rawfile:/prefix" << "rawfile:/abc.txt" << "rawfile:/abc.txt";
+    QTest::newRow("abs-raw-path") << DRIVE "/etc" << "rawfile:/abc.txt" << "rawfile:/abc.txt";
+#endif
 }
 
 void tst_QDir::absoluteFilePath()
@@ -1704,6 +1732,9 @@ void tst_QDir::absolutePath_data()
     QTest::newRow("//home//qt/") << QDir::rootPath() + "/home//qt/" << QDir::rootPath() + "home/qt";
     QTest::newRow("foo/../bar") << "foo/../bar" << QDir::currentPath() + "/bar";
     QTest::newRow("resource") << ":/prefix/foo.bar" << ":/prefix/foo.bar";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile") << "rawfile:/prefix/foo.bar" << "rawfile:/prefix/foo.bar";
+#endif
 }
 
 void tst_QDir::absolutePath()
@@ -1767,6 +1798,9 @@ void tst_QDir::relativeFilePath_data()
 
     QTest::newRow("resource0") << ":/prefix" << "foo.bar" << "foo.bar";
     QTest::newRow("resource1") << ":/prefix" << ":/prefix/foo.bar" << "foo.bar";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile1") << "rawfile:/prefix" << "rawfile:/prefix/foo.bar" << "foo.bar";
+#endif
 }
 
 void tst_QDir::relativeFilePath()
@@ -1790,6 +1824,10 @@ void tst_QDir::filePath_data()
     QTest::newRow("rel-rel") << "relative" << "path" << "relative/path";
     QTest::newRow("empty-empty") << "" << "" << ".";
     QTest::newRow("resource") << ":/prefix" << "foo.bar" << ":/prefix/foo.bar";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("abs-rawfile") << DRIVE "/some/path" << "rawfile:/foo/bar.baz"
+        << "rawfile:/foo/bar.baz";
+#endif
 #ifdef Q_OS_IOS
     QTest::newRow("assets-rel") << "assets-library:/" << "foo/bar.baz" << "assets-library:/foo/bar.baz";
     QTest::newRow("assets-abs") << "assets-library:/" << "/foo/bar.baz" << "/foo/bar.baz";
@@ -1872,6 +1910,10 @@ void tst_QDir::exists2_data()
     QTest::newRow("6") << "/resources.cpp" << false;
     QTest::newRow("resource0") << ":/prefix/foo.bar" << false;
     QTest::newRow("resource1") << ":/tst_qdir/resources/entryList/file1.data" << true;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile0") << "rawfile:/prefix/foo.bar" << false;
+    QTest::newRow("rawfile1") << "rawfile:/tst_qdir/resources/entryList/file1.data" << true;
+#endif
 }
 
 void tst_QDir::exists2()
@@ -1909,6 +1951,9 @@ void tst_QDir::dirName_data()
 #endif
 
     QTest::newRow("resource") << ":/prefix" << "prefix";
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile") << "rawfile:/prefix" << "prefix";
+#endif
 }
 
 void tst_QDir::dirName()
@@ -2375,6 +2420,10 @@ void tst_QDir::isRoot_data()
 
     QTest::newRow("resources root") << ":/" << true;
     QTest::newRow("resources nonroot") << ":/entrylist" << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile root") << "rawfile:/" << true;
+    QTest::newRow("rawfile nonroot") << "rawfile:/entrylist" << false;
+#endif
 }
 
 void tst_QDir::isRoot()
@@ -2554,6 +2603,9 @@ void tst_QDir::isRelative_data()
         QTest::newRow(root.absolutePath().toLocal8Bit()) << root.absolutePath() << false;
 
     QTest::newRow("resource") << ":/prefix" << false;
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile") << "rawfile:/prefix" << false;
+#endif
 }
 
 void tst_QDir::isRelative()

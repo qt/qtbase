@@ -94,3 +94,9 @@ qt_add_resources(tst_qresourceengine "nestedrcc"
 )
 
 add_subdirectory(staticplugin)
+
+if(OHOS)
+    qt_internal_add_harmonyos_test_rawfiles(tst_qresourceengine
+        "${CMAKE_CURRENT_BINARY_DIR}/runtime_resource.rcc"
+        DESTINATION tst_qresourceengine)
+endif()

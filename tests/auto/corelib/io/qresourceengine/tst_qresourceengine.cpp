@@ -592,6 +592,13 @@ void tst_QResourceEngine::checkUnregisterResource_data()
         << QString("/check_unregister/")
         << QString(":/check_unregister/runtime_resource/test/abc/123/+++/currentdir.txt")
         << (int)QFileInfo(QFINDTESTDATA("testqrc/currentdir.txt")).size();
+#ifdef Q_OS_HARMONY
+    QTest::newRow("rawfile currentdir.txt")
+        << QString("rawfile:/tst_qresourceengine/runtime_resource.rcc")
+        << QString("/check_unregister/")
+        << QString(":/check_unregister/runtime_resource/test/abc/123/+++/currentdir.txt")
+        << int(QFileInfo(QFINDTESTDATA("testqrc/currentdir.txt")).size());
+#endif
 }
 
 void tst_QResourceEngine::checkUnregisterResource()

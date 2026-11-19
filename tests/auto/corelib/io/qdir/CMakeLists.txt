@@ -153,3 +153,7 @@ qt_internal_extend_target(tst_qdir CONDITION CONFIG___contains___builtin_testdat
     DEFINES
         BUILTIN_TESTDATA
 )
+
+if(OHOS)
+    qt_internal_add_harmonyos_test_rawfiles(tst_qdir resources DESTINATION tst_qdir)
+endif()

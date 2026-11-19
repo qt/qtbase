@@ -58,3 +58,7 @@ if (APPLE)
     enable_language(OBJCXX)
     set_source_files_properties(tst_qfileinfo.cpp PROPERTIES LANGUAGE OBJCXX)
 endif()
+
+if(OHOS)
+    qt_internal_add_harmonyos_test_rawfiles(tst_qfileinfo resources DESTINATION tst_qfileinfo)
+endif()
