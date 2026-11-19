@@ -13305,6 +13305,7 @@ void tst_QRhi::oneDimTexture()
 
     {
         QScopedPointer<QRhiTexture> texture(rhi->newTexture(QRhiTexture::RGBA8, WIDTH, 0, 0));
+        texture->setName("1D texture");
         QVERIFY(texture->create());
 
         QVERIFY(texture->flags().testFlag(QRhiTexture::Flag::OneDimensional));

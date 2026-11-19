@@ -4126,8 +4126,8 @@ bool QD3D11Texture::create()
             return false;
         }
         if (!m_objectName.isEmpty())
-            tex->SetPrivateData(WKPDID_D3DDebugObjectName, UINT(m_objectName.size()),
-                                m_objectName.constData());
+            tex1D->SetPrivateData(WKPDID_D3DDebugObjectName, UINT(m_objectName.size()),
+                                  m_objectName.constData());
     } else if (!is3D) {
         D3D11_TEXTURE2D_DESC desc = {};
         desc.Width = UINT(size.width());
