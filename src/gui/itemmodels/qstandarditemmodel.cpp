@@ -173,7 +173,9 @@ static QVariant childrenCheckState(const QStandardItem *item)
     const int rowCount = item->rowCount();
     for (int row = 0; row < rowCount; ++row) {
         const QStandardItem *child = item->child(row);
-        const QVariant value = child ? child->data(Qt::CheckStateRole) : QVariant();
+        if (!child)
+            return QVariant();
+        const QVariant value = child->data(Qt::CheckStateRole);
         if (!value.isValid())
             return QVariant();
 
@@ -214,7 +216,9 @@ bool QStandardItemPrivate::setChildrenCheckState(const QVariant &value)
     bool changed = false;
     for (int row = 0; row < rows; ++row) {
         QStandardItem *child = q->child(row);
-        const QVariant oldState = child ? child->data(Qt::CheckStateRole) : QVariant();
+        if (!child)
+            continue;
+        const QVariant oldState = child->data(Qt::CheckStateRole);
         if (oldState.isValid()) {
             child->setData(value, Qt::CheckStateRole);
             changed = changed || oldState.toInt() != value.toInt();
