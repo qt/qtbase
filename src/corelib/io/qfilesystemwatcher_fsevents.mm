@@ -4,7 +4,7 @@
 
 #include <qplatformdefs.h>
 
-#include "qdiriterator.h"
+#include "qdirlisting.h"
 #include "qfilesystemwatcher.h"
 #include "qfilesystemwatcher_fsevents_p.h"
 #include "private/qcore_unix_p.h"
@@ -25,6 +25,9 @@
 #endif
 
 QT_BEGIN_NAMESPACE
+
+// Include hidden entries in both the initial snapshot and subsequent checks.
+static constexpr auto directoryListingFlags = QDirListing::IteratorFlag::IncludeHidden;
 
 static bool isSameTimestampAndMode(const QT_STATBUF &statbuff,
                                   const QFseventsFileSystemWatcherEngine::Info &info)
@@ -85,13 +88,8 @@ bool QFseventsFileSystemWatcherEngine::checkDir(DirsByName::iterator &it)
             }
         }
 
-        // Ask QDirListing to include hidden entries so it doesn't spend time
-        // trying to figure out if entries are hidden (slow on Darwin due to
-        // kCFURLIsHiddenKey check).
-        QDirListing::IteratorFlags flags = QDirListing::IteratorFlag::IncludeHidden;
-
         // check for new entries:
-        QDirListing listing(name, flags);
+        QDirListing listing(name, directoryListingFlags);
         for (auto dirIt : listing) {
             QString entryName = dirIt.filePath();
             if (!entries.contains(entryName)) {
@@ -538,10 +536,9 @@ QFseventsFileSystemWatcherEngine::InfoByName QFseventsFileSystemWatcherEngine::s
 {
     InfoByName entries;
 
-    QDirIterator it(path);
-    while (it.hasNext()) {
-        it.next();
-        QString entryName = it.filePath();
+    QDirListing listing(path, directoryListingFlags);
+    for (auto entry : listing) {
+        QString entryName = entry.filePath();
         QT_STATBUF st;
         if (QT_STAT(QFile::encodeName(entryName), &st) == -1)
             continue;

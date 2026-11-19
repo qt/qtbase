@@ -62,6 +62,8 @@ private slots:
     void addPath();
     void removePath();
     void addPaths();
+    void watchDirectoryWithHiddenFile();
+    void watchDirectoryParentChange();
     void removePaths();
     void removePathsFilesInSameDirectory();
 
@@ -432,6 +434,56 @@ void tst_QFileSystemWatcher::addPaths()
     paths.clear();
     QTest::ignoreMessage(QtWarningMsg, "QFileSystemWatcher::addPaths: list is empty");
     QCOMPARE(watcher.addPaths(paths), QStringList());
+}
+
+void tst_QFileSystemWatcher::watchDirectoryWithHiddenFile()
+{
+    QTemporaryDir tempDir(m_tempDirPattern);
+    QVERIFY(tempDir.isValid());
+    const QDir dir(tempDir.filePath("watched"));
+    const QDir otherDir(tempDir.filePath("other"));
+    QVERIFY(dir.mkpath("."));
+    QVERIFY(otherDir.mkpath("."));
+
+    QFile hiddenFile(dir.filePath(".hidden"));
+    QVERIFY(hiddenFile.open(QIODevice::WriteOnly));
+    hiddenFile.close();
+
+    QFileSystemWatcher watcher;
+    QSignalSpy changed(&watcher, &QFileSystemWatcher::directoryChanged);
+    QVERIFY(watcher.addPath(dir.path()));
+    QVERIFY(watcher.addPath(otherDir.path()));
+
+    // Wait for a real change elsewhere without modifying the directory under test.
+    QVERIFY(otherDir.mkdir("subdir"));
+    QTRY_VERIFY(changed.contains({otherDir.path()}));
+    QVERIFY(!changed.contains({dir.path()}));
+}
+
+void tst_QFileSystemWatcher::watchDirectoryParentChange()
+{
+    QTemporaryDir parent(m_tempDirPattern);
+    QVERIFY(parent.isValid());
+    const QDir child(parent.filePath("child"));
+    QVERIFY(child.mkpath("."));
+
+    // Generate a native event for the child before taking its initial snapshot.
+    QFile file(child.filePath("file"));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.close();
+
+    QFileSystemWatcher watcher;
+    QSignalSpy changed(&watcher, &QFileSystemWatcher::directoryChanged);
+    QVERIFY(watcher.addPath(child.path()));
+
+    // Creating a sibling changes the child's ".." entry while the child itself stays untouched.
+    const QDir sibling(parent.filePath("sibling"));
+    QVERIFY(sibling.mkpath("."));
+    QVERIFY(watcher.addPath(sibling.path()));
+    QVERIFY(sibling.mkdir("subdir"));
+    // Wait for the sibling signal so the check below runs after event delivery.
+    QTRY_VERIFY(changed.contains({sibling.path()}));
+    QVERIFY(!changed.contains({child.path()}));
 }
 
 // A signal spy that records the paths and times received for better diagnostics.
