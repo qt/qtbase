@@ -209,19 +209,18 @@ void QBackingStore::flush(const QRegion &region, QWindow *window, const QPoint &
 
     Q_ASSERT(window == topLevelWindow || topLevelWindow->isAncestorOf(window, QWindow::ExcludeTransients));
 
-    const qreal toNativeFactor = d_ptr->deviceIndependentToNativeFactor();
+    // Region scaling in this function needs to match the scaling in
+    // beginPaint() in order to get consistent rounding between them
+    // when using fractional scale factors. Since beginPaint() scales
+    // the global region, translate the window-local region back to a
+    // global region first.
+    const QRegion globalRegion = region.translated(offset);
 
-    QRegion nativeRegion = QHighDpi::scale(region, toNativeFactor);
-    QPoint nativeOffset;
-    if (!offset.isNull()) {
-        nativeOffset = QHighDpi::scale(offset, toNativeFactor);
-        // Under fractional DPR, rounding of region and offset may accumulate to an off-by-one
-        QPoint topLeft = region.boundingRect().topLeft() + offset;
-        QPoint nativeTopLeft = QHighDpi::scale(topLeft, toNativeFactor);
-        QPoint diff = nativeTopLeft - (nativeRegion.boundingRect().topLeft() + nativeOffset);
-        Q_ASSERT(qMax(qAbs(diff.x()), qAbs(diff.y())) <= 1);
-        nativeRegion.translate(diff);
-    }
+    // Scale and translate the region to a native window-local region
+    const qreal toNativeFactor = d_ptr->deviceIndependentToNativeFactor();
+    const QPoint nativeOffset = QHighDpi::scale(offset, toNativeFactor);
+    const QRegion nativeRegion = QHighDpi::scale(globalRegion, toNativeFactor).translated(-nativeOffset);
+
     handle()->flush(window, nativeRegion, nativeOffset);
 }
 
