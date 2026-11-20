@@ -56,8 +56,9 @@ typedef int hb_atomic_int_impl_t;
 #define hb_atomic_ptr_impl_cmpexch(P,O,N)      makeAtomicPointer(*(P))->testAndSetOrdered((O), (N))
 
 // VxWorks currently defines NAN as non-constexpr which is not according to spec, and this causes
-// compilation errors in the OpenType parser.
-#if defined(Q_OS_VXWORKS) && defined(__cplusplus)
+// compilation errors in the OpenType parser. The Windows C library (UCRT) + clang has a similar
+// issue, where clang does not accept the NAN define as a constant expression.
+#if (defined(Q_OS_VXWORKS) || (defined(_MSC_VER) && defined(__clang__))) && defined(__cplusplus)
 #include <math.h>
 #undef NAN
 #define NAN __builtin_nanf("")
