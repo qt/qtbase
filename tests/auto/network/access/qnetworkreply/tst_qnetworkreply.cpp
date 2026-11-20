@@ -209,6 +209,7 @@ class tst_QNetworkReply: public QObject
     QString echoProcessDir;
 #if !defined Q_OS_WIN
     QString wronlyFileName;
+    QTemporaryFile wronlyFile; // removes the file on destruction
 #endif
     QString uniqueExtension;
 #if QT_CONFIG(networkproxy)
@@ -1738,11 +1739,11 @@ void tst_QNetworkReply::initTestCase()
         QSKIP("No network test server available");
 #endif
 #if !defined Q_OS_WIN
-    wronlyFileName = testDataDir + "/write-only" + uniqueExtension;
-    QFile wr(wronlyFileName);
-    QVERIFY(wr.open(QIODevice::WriteOnly | QIODevice::Truncate));
-    wr.setPermissions(QFile::WriteOwner | QFile::WriteUser);
-    wr.close();
+    wronlyFile.setFileTemplate(QDir::currentPath() + "/write-only-XXXXXX");
+    QVERIFY(wronlyFile.open());
+    wronlyFileName = wronlyFile.fileName();
+    QVERIFY(wronlyFile.setPermissions(QFile::WriteOwner | QFile::WriteUser));
+    wronlyFile.close();
 #endif
 
     QDir::setSearchPaths("testdata", QStringList() << testDataDir);
@@ -1771,11 +1772,6 @@ void tst_QNetworkReply::initTestCase()
 
 void tst_QNetworkReply::cleanupTestCase()
 {
-#if !defined Q_OS_WIN
-    if (!wronlyFileName.isNull())
-        QFile::remove(wronlyFileName);
-#endif
-
     // For content encoding tests
 #if defined(QT_BUILD_INTERNAL) && QT_CONFIG(zstd)
     Q_CLEANUP_RESOURCE(zstandard);
