@@ -58,7 +58,7 @@ private:
 
     void handleWindowEvent(QOhosWindowProxy::WindowEvent evt);
     void activateFromOhos();
-    void deactivateFromOhos();
+    void deactivateFromOhos(const QOhosSupplier<bool> &otherQtWindowHoldsSystemFocus);
     void updateMinimizedFromPlatformVisibility(bool platformShown);
     void handleWindowStatusChange(QOhosWindowProxy::WindowStatus evt);
     void handleWindowVisibilityChange(bool visible);
