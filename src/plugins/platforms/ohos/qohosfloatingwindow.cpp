@@ -320,7 +320,6 @@ void QOhosFloatingWindow::requestActivateWindow()
 void QOhosFloatingWindow::handleWindowEvent(QOhosWindowProxy::WindowEvent evt)
 {
     auto *qWindow = window();
-    bool windowAcceptsFocusAndInput = checkWindowAcceptsFocus() && checkWindowAcceptsInput();
     auto previousWindowEventType = std::exchange(m_lastWindowEventType, evt.type);
 
     if (evt.type != QOhosWindowProxy::WindowEventType::WINDOW_SHOWN)
@@ -347,14 +346,14 @@ void QOhosFloatingWindow::handleWindowEvent(QOhosWindowProxy::WindowEvent evt)
             return;
         }
 
-        if (windowAcceptsFocusAndInput) {
+        if (checkWindowAcceptsFocus() && checkWindowAcceptsInput()) {
             QWindowSystemInterface::handleFocusWindowChanged(qWindow, Qt::ActiveWindowFocusReason);
             notifyInputSystemsWindowActiveStatusChanged(true);
         }
         break;
     }
     case QOhosWindowProxy::WindowEventType::WINDOW_INACTIVE:
-        if (!windowAcceptsFocusAndInput)
+        if (!checkWindowAcceptsFocus() || !checkWindowAcceptsInput())
             break;
         if (shouldClearQtFocusOnSystemFocusLoss(qWindow) && !anyQtWindowHoldsSystemFocus())
             QWindowSystemInterface::handleFocusWindowChanged(nullptr, Qt::ActiveWindowFocusReason);
