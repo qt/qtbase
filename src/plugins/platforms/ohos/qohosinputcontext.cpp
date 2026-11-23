@@ -451,6 +451,14 @@ void QOhosInputContext::showTextInput()
         m_lastInputTypeToTriggerSoftKeyboard.value_or(RequestKeyboardReason::OTHER)));
 }
 
+void QOhosInputContext::handleWindowActiveStatusChanged(bool active)
+{
+    if (active)
+        setLastInputTypeToTriggerSoftKeyboard(QOhosInputContext::RequestKeyboardReason::NONE);
+    else if (isInputPanelVisible())
+        hideInputPanel();
+}
+
 void QOhosInputContext::setSoftwareKeyboardVisibilityStatus(bool visible)
 {
     m_softwareKeyboardVisible = visible;
