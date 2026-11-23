@@ -33,10 +33,13 @@ bool isWindowRotatedByTabletScreenRotation(
 
 bool shouldClearQtFocusOnSystemFocusLoss(QWindow *windowLosingSystemFocus)
 {
-    return QGuiApplicationPrivate::focus_window == windowLosingSystemFocus
-        || (QGuiApplicationPrivate::focus_window != nullptr
-            && QOhosPlatformWindow::platformWindowFlagsForQWindow(
-                QGuiApplicationPrivate::focus_window).testFlag(Qt::WindowDoesNotAcceptFocus));
+    auto *focusWindow = QGuiApplicationPrivate::focus_window;
+    if (!focusWindow)
+        return false;
+    return focusWindow == windowLosingSystemFocus
+        || windowLosingSystemFocus->isAncestorOf(focusWindow, QWindow::ExcludeTransients)
+        || QOhosPlatformWindow::platformWindowFlagsForQWindow(focusWindow)
+               .testFlag(Qt::WindowDoesNotAcceptFocus);
 }
 
 bool anyQtWindowHoldsSystemFocus()
