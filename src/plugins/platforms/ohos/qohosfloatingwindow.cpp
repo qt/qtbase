@@ -345,12 +345,12 @@ void QOhosFloatingWindow::activateFromOhos()
     }
 }
 
-void QOhosFloatingWindow::deactivateFromOhos()
+void QOhosFloatingWindow::deactivateFromOhos(const QOhosSupplier<bool> &otherQtWindowHoldsSystemFocus)
 {
     auto *qWindow = window();
     if (!checkWindowAcceptsFocus() || !checkWindowAcceptsInput())
         return;
-    if (shouldClearQtFocusOnSystemFocusLoss(qWindow) && !anyQtWindowHoldsSystemFocus())
+    if (shouldClearQtFocusOnSystemFocusLoss(qWindow) && !otherQtWindowHoldsSystemFocus())
         QWindowSystemInterface::handleFocusWindowChanged(nullptr, Qt::ActiveWindowFocusReason);
     notifyInputSystemsWindowActiveStatusChanged(false);
 }
@@ -372,7 +372,7 @@ void QOhosFloatingWindow::handleWindowEvent(QOhosWindowProxy::WindowEvent evt)
         activateFromOhos();
         break;
     case QOhosWindowProxy::WindowEventType::WINDOW_INACTIVE:
-        deactivateFromOhos();
+        deactivateFromOhos(anyQtWindowHoldsSystemFocus);
         break;
     case QOhosWindowProxy::WindowEventType::WINDOW_HIDDEN:
         if (!checkWindowAcceptsFocus() && QGuiApplicationPrivate::focus_window == qWindow)
