@@ -156,8 +156,7 @@
 
     It is possible to use file-backed shared memory to communicate with
     untrusted processes, in which case the application should exercise great
-    care. The files may be truncated/shrunk and cause applications accessing
-    memory beyond the file's size to crash.
+    care. See \l{shared-memory-security}{security considerations} below.
 
     \section2 Linux hints on memory-mapped files
 
@@ -198,6 +197,58 @@
     \c{_O_TEMPORARY}, and the "D" modifier), but do note that all processes
     attempting to open the file must agree on using this flag or not using it. A
     mismatch will likely cause a sharing violation and failure to open the file.
+
+    \target shared-memory-security
+    \section1 Security considerations
+
+    QSharedMemory inherits all security considerations of
+    \l{native-ipc-keys-security}{native IPC keys}. This section covers the
+    contents of shared memory, which applies both to QSharedMemory and to
+    memory-mapped files.
+
+    Every process that has mapped a segment with write access can modify its
+    contents at any time. So handle data read from shared memory with the
+    same care as any other untrusted input:
+    \list
+      \li Before using any offset, length, count, or index read from the
+          segment, check it against the size of the segment. That size is
+          returned by \l QSharedMemory::size() or passed to \l QFile::map().
+          Never follow a pointer or offset stored in the segment without
+          such a check.
+      \li Locking is cooperative. Like any locking scheme an application
+          implements for memory-mapped files, \l QSharedMemory::lock() only
+          excludes other processes that use it. A misbehaving peer can write to
+          the segment without holding the lock. Such a process can thus change
+          data while another is reading it, even between validating a value and
+          using it. Copy the data into private memory first, then validate and
+          use the copy.
+      \li Consider placing a self-describing header in the segment to make it
+          possible to detect inconsistent or partially written contents. For
+          example, such a header could supply a format version, the length of
+          the payload and a checksum.
+      \li Mapping a segment read-only, by attaching with
+          QSharedMemory::ReadOnly or by mapping a file opened with
+          QIODevice::ReadOnly, only restricts the mapping in the calling
+          process. Other processes may still modify the segment.
+    \endlist
+
+    Just as other processes may interfere with what you read, they may also
+    read anything you write. Every process able to attach to a segment or open
+    the file can read its contents. As explained in
+    \l{Leftover objects and resource usage}, the data you write to a segment
+    may remain in memory or on storage after the application exits. Avoid
+    placing secrets in shared memory, or clear them once they are no longer
+    needed.
+
+    A process with write access may also be able to shrink the segment after
+    other processes have mapped it. Accessing the part of the mapping beyond
+    the new end of the segment raises a \c{SIGBUS} signal, which terminates
+    the process by default. This applies to memory-mapped files and to
+    QSharedMemory with the POSIX Realtime backend. For QSharedMemory, Qt
+    attempts to prevent this where the operating system supports it, but such
+    protection is not available on all platforms. For memory-mapped files,
+    a sealed "memfd" avoids the problem (see
+    \l{Linux hints on memory-mapped files}).
 */
 
 /*!
@@ -382,6 +433,89 @@
     \section3 Windows
     The operating system owns the object and will clean up after the last
     handle to the object is closed.
+
+    \target native-ipc-keys-security
+    \section1 Security considerations
+
+    Shared memory segments and system semaphores form a boundary between
+    processes. QSharedMemory and QSystemSemaphore name, create, open, and map
+    the underlying operating system objects. However, they can not authenticate
+    the processes on the other side or validate what those processes do with
+    the objects. The application is responsible for deciding which peers it
+    trusts and for validating any data it receives from them.
+
+    \section2 Predictable keys and pre-existing objects
+
+    The native key is a deterministic function of the key passed to
+    \c{platformSafeKey()} or \c{legacyNativeKey()}, and that key is often a
+    constant compiled into the application. Any process that knows or
+    guesses it can compute the same native key, and can create the object
+    before the application does. Depending on how the application reacts,
+    this can result in:
+    \list
+      \li a denial of service, because \l QSharedMemory::create() fails with
+          QSharedMemory::AlreadyExists;
+      \li the application using an object that another process created, with
+          a size, initial contents or semaphore count chosen by that process.
+    \endlist
+
+    When the shared resource is meant for a specific peer, consider:
+    \list
+      \li Generating a unique key for each instance and passing the resulting
+          key to the peer over a trusted channel using
+          \l QNativeIpcKey::toString(). For example, \l QUuid::createUuid() or
+          \l QRandomGenerator can supply a key and you can trust the command
+          line to supply it to a child process started with \l QProcess.
+      \li Treating an unexpected QSharedMemory::AlreadyExists error as a sign
+          of possible interference rather than as a reason to attach.
+      \li Verifying the size and the header of a segment after attaching to it.
+    \endlist
+
+    On Windows, \c{platformSafeKey()} preserves a \c{Local\\} or \c{Global\\}
+    prefix in the key. Objects in the \c{Global\\} namespace are shared by all
+    sessions on the machine, including the sessions of other users. This means
+    that a process in another session may be able to create an object of that
+    name first. Only use the \c{Global\\} namespace when you need to share the
+    object across sessions.
+
+    On the System V backend, the native key is the path of a file that Qt
+    creates if needed and passes to \c{ftok()}. If other users can write
+    to the directory that file is in, those users can create or replace the file
+    first, so the problem is not limited to processes of the same user.
+    For example \c{legacyNativeKey()} uses \c{/tmp/}, which other users can
+    access. Prefer a directory that only the user can write to, such as
+    \l{QStandardPaths::RuntimeLocation}, which \c{platformSafeKey()} uses for
+    relative keys. Note also that \c{ftok()} can map different files to the
+    same System V key, so unrelated applications may collide.
+
+    \section2 Native keys from untrusted sources
+
+    QNativeIpcKey::fromString(), QSharedMemory::setNativeKey() and
+    QSystemSemaphore::setNativeKey() accept a native key as is, and Qt opens
+    or creates exactly the object it names. For the System V backend, the
+    native key is a file path that Qt may create and later delete. A native
+    key received from an untrusted source, such as the command line, a file,
+    or a network connection, can therefore direct the application to an
+    arbitrary object or file. Only accept native keys from trusted peers, or
+    verify that the key has the expected form before using it.
+
+    \section2 Leftover objects and resource usage
+
+    Shared memory segments and system semaphores are named system-wide
+    resources that can outlive the processes using them. Objects are left
+    behind when a process exits uncleanly, when automatic clean-up has been
+    disabled, or when the backend cannot determine that the last process has
+    detached. A later process may then attach to an object whose size,
+    contents or semaphore count are not what it expects. For QSystemSemaphore,
+    pass QSystemSemaphore::Create to reset a semaphore to a known initial value.
+
+    Leftover segments keep consuming memory, often RAM-backed (for example in
+    \c{/dev/shm} on Linux), until they are explicitly removed or the system is
+    restarted. Applications that create segments repeatedly, for example one
+    per request or per client, should define clearly which process is
+    responsible for removing each one, and should limit both their number and
+    their size. This is especially important if other processes control the size
+    or the creation of segments.
 
     \section1 Interoperability with old Qt applications
 
