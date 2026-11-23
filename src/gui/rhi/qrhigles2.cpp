@@ -1473,6 +1473,12 @@ bool QRhiGles2::create(QRhi::Flags flags)
         }
     }
 
+    // glMemoryBarrierByRegion: ES 3.1 or 4.5
+    if (caps.gles)
+        caps.memoryBarrierByRegion = caps.compute;
+    else
+        caps.memoryBarrierByRegion = caps.ctxMajor > 4 || (caps.ctxMajor == 4 && caps.ctxMinor >= 5);
+
     nativeHandlesStruct.context = ctx;
 
     contextLost = false;
@@ -2437,9 +2443,20 @@ void QRhiGles2::setShaderResources(QRhiCommandBuffer *cb, QRhiShaderResourceBind
         // that depend on each other must therefore have a
         // setShaderResources() call in between, also when the srb is the same.
         // Dispatches in a compute pass are handled in dispatch().
+        if (gfxPsD && !srbD->storageBindingsFragmentOnly)
+            cbD->passStorageAccessFragmentOnly = false;
         if (barriers) {
             QGles2CommandBuffer::Command &cmd(cbD->commands.get());
-            cmd.cmd = QGles2CommandBuffer::Command::Barrier;
+            // When all storage accesses in the pass so far, including the
+            // ones from this srb, come from fragment shaders, a by-region
+            // barrier is enough. Like VK_DEPENDENCY_BY_REGION_BIT with Vulkan,
+            // this orders only the accesses to the same framebuffer region,
+            // and is cheaper for tiled GPUs as it does not need to flush the
+            // tiles.
+            if (caps.memoryBarrierByRegion && cbD->passStorageAccessFragmentOnly)
+                cmd.cmd = QGles2CommandBuffer::Command::BarrierByRegion;
+            else
+                cmd.cmd = QGles2CommandBuffer::Command::Barrier;
             cmd.args.barrier.barriers = barriers;
         }
     }
@@ -4933,6 +4950,10 @@ void QRhiGles2::executeCommandBuffer(QRhiCommandBuffer *cb)
             if (caps.compute)
                 f->glMemoryBarrier(cmd.args.barrier.barriers);
             break;
+        case QGles2CommandBuffer::Command::BarrierByRegion:
+            if (caps.memoryBarrierByRegion)
+                f->glMemoryBarrierByRegion(cmd.args.barrier.barriers);
+            break;
         case QGles2CommandBuffer::Command::InvalidateFramebuffer:
             if (caps.gles && caps.ctxMajor >= 3) {
                 f->glBindFramebuffer(GL_FRAMEBUFFER, cmd.args.invalidateFramebuffer.fbo);
@@ -5930,6 +5951,7 @@ void QRhiGles2::beginPass(QRhiCommandBuffer *cb,
 
     cbD->recordingPass = QGles2CommandBuffer::RenderPass;
     cbD->passNeedsResourceTracking = !flags.testFlag(QRhiCommandBuffer::DoNotTrackResourcesForCompute) && caps.compute;
+    cbD->passStorageAccessFragmentOnly = true;
     cbD->currentTarget = rt;
 
     cbD->resetCachedState();
@@ -7965,6 +7987,7 @@ bool QGles2ShaderResourceBindings::create()
 
     hasDynamicOffset = false;
     hasStorageBinding = false;
+    storageBindingsFragmentOnly = true;
     for (int i = 0, ie = m_bindings.size(); i != ie; ++i) {
         const QRhiShaderResourceBinding::Data *b = QRhiImplementation::shaderResourceBindingData(m_bindings.at(i));
         switch (b->type()) {
@@ -7979,6 +8002,8 @@ bool QGles2ShaderResourceBindings::create()
         case QRhiShaderResourceBinding::BufferStore:
         case QRhiShaderResourceBinding::BufferLoadStore:
             hasStorageBinding = true;
+            if (b->stage != QRhiShaderResourceBinding::FragmentStage)
+                storageBindingsFragmentOnly = false;
             break;
         default:
             break;

@@ -240,6 +240,7 @@ struct QGles2ShaderResourceBindings : public QRhiShaderResourceBindings
 
     bool hasDynamicOffset = false;
     bool hasStorageBinding = false;
+    bool storageBindingsFragmentOnly = true;
     uint generation = 0;
     friend class QRhiGles2;
 };
@@ -372,6 +373,7 @@ struct QGles2CommandBuffer : public QRhiCommandBuffer
             DispatchIndirect,
             BarriersForPass,
             Barrier,
+            BarrierByRegion,
             InvalidateFramebuffer
         };
         Cmd cmd;
@@ -660,6 +662,7 @@ struct QGles2CommandBuffer : public QRhiCommandBuffer
 
     PassType recordingPass;
     bool passNeedsResourceTracking;
+    bool passStorageAccessFragmentOnly;
     double lastGpuTime = 0;
     QRhiRenderTarget *currentTarget;
     QRhiGraphicsPipeline *currentGraphicsPipeline;
@@ -763,6 +766,7 @@ struct QGles2CommandBuffer : public QRhiCommandBuffer
     void resetState() {
         recordingPass = NoPass;
         passNeedsResourceTracking = true;
+        passStorageAccessFragmentOnly = true;
         // do not zero lastGpuTime
         currentTarget = nullptr;
         resetCommands();
@@ -1205,7 +1209,8 @@ public:
               dispatchIndirect(false),
               drawIndirectCount(false),
               copyBuffer(false),
-              clearBuffer(false)
+              clearBuffer(false),
+              memoryBarrierByRegion(false)
         { }
         int ctxMajor;
         int ctxMinor;
@@ -1287,6 +1292,7 @@ public:
         uint drawIndirectCount : 1;
         uint copyBuffer : 1;
         uint clearBuffer : 1;
+        uint memoryBarrierByRegion : 1;
     } caps;
     QGles2SwapChain *currentSwapChain = nullptr;
     QSet<GLint> supportedCompressedFormats;
