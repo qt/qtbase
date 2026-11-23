@@ -617,6 +617,10 @@ QOhosView::QOhosView(QWindow *ownerWindow, QSharedPointer<QNativeNode> nativeNod
         this, &QOhosView::externalContentInteractionDetected);
 
     connect(
+        m_nativeNode.get(), &QNativeNode::xComponentFocusChanged,
+        this, &QOhosView::xComponentFocusChanged);
+
+    connect(
         this, &QOhosView::windowEvent,
         this, [this](QOhosWindowProxy::WindowEvent event) {
             if (event.type != QOhosWindowProxy::WindowEventType::WINDOW_ACTIVE

@@ -38,6 +38,8 @@ private:
     static void handleMouseEvent(::OH_NativeXComponent *xComponent, void *window);
     static void handleHoverEvent(::OH_NativeXComponent *xComponent, bool hover);
     static void handleKeyEvent(::OH_NativeXComponent *xComponent, void *window);
+    static void handleOnFocusEvent(::OH_NativeXComponent *xComponent, void *window);
+    static void handleOnBlurEvent(::OH_NativeXComponent *xComponent, void *window);
     static QXComponentCallbackReceiver *findCallbackReceiverOrNull(::OH_NativeXComponent *xComponent);
 
     std::map<::OH_NativeXComponent *, QXComponentCallbackReceiver *> m_receivers;
@@ -81,6 +83,20 @@ std::shared_ptr<void> XComponentCallbackDispatcher::registerCallbackReceiver(
             lifecycleAndTouchCallbackRegisterStatus);
     }
 
+    auto registerFocusEventStatus = ::OH_NativeXComponent_RegisterFocusEventCallback(
+        xComponent, &XComponentCallbackDispatcher::handleOnFocusEvent);
+    if (registerFocusEventStatus != ::OH_NATIVEXCOMPONENT_RESULT_SUCCESS) {
+        qOhosReportFatalErrorAndAbort(
+            "OH_NativeXComponent_RegisterFocusEventCallback failed with error: %d", registerFocusEventStatus);
+    }
+
+    auto registerBlurEventStatus = ::OH_NativeXComponent_RegisterBlurEventCallback(
+        xComponent, &XComponentCallbackDispatcher::handleOnBlurEvent);
+    if (registerBlurEventStatus != ::OH_NATIVEXCOMPONENT_RESULT_SUCCESS) {
+        qOhosReportFatalErrorAndAbort(
+            "OH_NativeXComponent_RegisterBlurEventCallback failed with error: %d", registerBlurEventStatus);
+    }
+
     if (!QtOhos::isNativeNodeApiMouseEventsEnabled()) {
         auto mouseRegisterStatus = ::OH_NativeXComponent_RegisterMouseEventCallback(
             xComponent,
@@ -108,6 +124,8 @@ std::shared_ptr<void> XComponentCallbackDispatcher::registerCallbackReceiver(
         ::OH_NativeXComponent_RegisterCallback(xComponent, nullptr);
         ::OH_NativeXComponent_RegisterMouseEventCallback(xComponent, nullptr);
         ::OH_NativeXComponent_RegisterKeyEventCallback(xComponent, nullptr);
+        ::OH_NativeXComponent_RegisterFocusEventCallback(xComponent, nullptr);
+        ::OH_NativeXComponent_RegisterBlurEventCallback(xComponent, nullptr);
     });
 }
 
@@ -158,6 +176,20 @@ void XComponentCallbackDispatcher::handleMouseEvent(::OH_NativeXComponent *xComp
             QXComponentCallbackReceiver::InputEventType::Mouse,
             reinterpret_cast<::OHNativeWindow *>(window));
     }
+}
+
+void XComponentCallbackDispatcher::handleOnFocusEvent(::OH_NativeXComponent *xComponent, void *window)
+{
+    auto *receiver = findCallbackReceiverOrNull(xComponent);
+    if (receiver)
+        receiver->onFocusEvent(true, reinterpret_cast<::OHNativeWindow*>(window));
+}
+
+void XComponentCallbackDispatcher::handleOnBlurEvent(::OH_NativeXComponent *xComponent, void *window)
+{
+    auto *receiver = findCallbackReceiverOrNull(xComponent);
+    if (receiver)
+        receiver->onFocusEvent(false, reinterpret_cast<::OHNativeWindow*>(window));
 }
 
 void XComponentCallbackDispatcher::handleSurfaceCreated(::OH_NativeXComponent *xComponent, void *window)
@@ -319,6 +351,12 @@ void QQtEmbeddedWindowNode::onHoverEvent(bool isHover)
 {
     if (m_callbackReceiver)
         m_callbackReceiver->onHoverEvent(isHover);
+}
+
+void QQtEmbeddedWindowNode::onFocusEvent(bool isFocus, ::OHNativeWindow *nativeWindow)
+{
+    if (m_callbackReceiver)
+        m_callbackReceiver->onFocusEvent(isFocus, nativeWindow);
 }
 
 QQtEmbeddedWindowNode::QQtEmbeddedWindowNode(

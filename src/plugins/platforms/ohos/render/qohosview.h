@@ -176,6 +176,7 @@ Q_SIGNALS:
     void surfaceStatusChanged(const std::optional<QSize> &optSurfaceSize);
     void windowDisplayIdChanged(QOhosDisplayInfo::JsDisplayId);
     void externalContentInteractionDetected();
+    void xComponentFocusChanged(bool focused, QWindow *otherQtWindow, const QWindowList &systemFocusedWindows);
     void nodeAreaChanged(QArkUi::QQtEmbeddedWindowNode::NodeAreaInfo areaChangeEvt);
     void windowResizeRejected(QSize rejectedSize);
     void windowMoveRejected(QPoint rejectedPosition);
