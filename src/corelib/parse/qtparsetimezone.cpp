@@ -511,6 +511,8 @@ QList<ParsedZone> prefix(QStringView text, const QLocale &locale, qsizetype from
             addPrefixIfMatch(QTimeZonePrivate::findLongUtcPrefix(tail));
         }
     }
+#else
+    Q_UNUSED(atEpochMillis);
 #endif
 
     if (flags.testFlag(Flag::LocalTimeName)) {
