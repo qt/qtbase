@@ -34,6 +34,7 @@ public:
     virtual void onSurfaceEvent(SurfaceEventType surfaceEventType, ::OHNativeWindow *nativeWindow) = 0;
     virtual void onInputEvent(InputEventType inputEventType, ::OHNativeWindow *nativeWindow) = 0;
     virtual void onHoverEvent(bool isHover) = 0;
+    virtual void onFocusEvent(bool isFocus, ::OHNativeWindow *nativeWindow) = 0;
     virtual ~QXComponentCallbackReceiver();
 };
 
@@ -92,6 +93,7 @@ private:
     void onSurfaceEvent(SurfaceEventType surfaceEventType, ::OHNativeWindow *nativeWindow) override;
     void onInputEvent(InputEventType inputEventType, ::OHNativeWindow *nativeWindow) override;
     void onHoverEvent(bool isHover) override;
+    void onFocusEvent(bool isFocus, ::OHNativeWindow *nativeWindow) override;
 
     std::shared_ptr<void> m_xComponentCallbackDispatcherToken;
     std::unique_ptr<QXComponentCallbackReceiver> m_callbackReceiver;

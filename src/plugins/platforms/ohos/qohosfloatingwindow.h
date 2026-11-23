@@ -57,6 +57,8 @@ private:
     void handleNodeResizeEvent(const QArkUi::QQtEmbeddedWindowNode::NodeAreaInfo &areaChangeEvent);
 
     void handleWindowEvent(QOhosWindowProxy::WindowEvent evt);
+    void handleNodeFocusGained(const QWindowList &systemFocusedWindows);
+    void handleNodeFocusLost(QWindow *otherQtWindow, const QWindowList &systemFocusedWindows);
     void activateFromOhos();
     void deactivateFromOhos(const QOhosSupplier<bool> &otherQtWindowHoldsSystemFocus);
     void updateMinimizedFromPlatformVisibility(bool platformShown);

@@ -396,6 +396,9 @@ bool QOhosInputContext::attachToInputMethodController()
     if (m_imProxy)
         qOhosPrintfWarning("%s: proxy already exists!", Q_FUNC_INFO);
 
+    m_invalidatedImProxy.reset();
+    m_invalidatedConnectionRestorePending = false;
+
     m_imProxy = std::make_shared<QOhosInputMethodProxy>(
         std::make_shared<ImCallbacks>(*this),
         mapQtToOhosImeRequestReason(
@@ -457,6 +460,37 @@ void QOhosInputContext::handleWindowActiveStatusChanged(bool active)
         setLastInputTypeToTriggerSoftKeyboard(QOhosInputContext::RequestKeyboardReason::NONE);
     else if (isInputPanelVisible())
         hideInputPanel();
+}
+
+void QOhosInputContext::invalidateInputMethodConnection()
+{
+    if (!isInputPanelVisible())
+        return;
+
+    // Releasing the proxy would detach the input method that ArkUI has bound
+    // to the newly focused component.
+    m_invalidatedImProxy = m_imProxy;
+    m_invalidatedConnectionRestorePending = true;
+    hideInputPanel();
+}
+
+void QOhosInputContext::releaseInvalidatedInputMethodConnection()
+{
+    m_invalidatedImProxy.reset();
+    m_invalidatedConnectionRestorePending = false;
+}
+
+void QOhosInputContext::restoreInvalidatedInputMethodConnection()
+{
+    if (!std::exchange(m_invalidatedConnectionRestorePending, false) || !inputMethodAccepted())
+        return;
+
+    showInputPanel();
+}
+
+void QOhosInputContext::cancelInvalidatedInputMethodConnectionRestore()
+{
+    m_invalidatedConnectionRestorePending = false;
 }
 
 void QOhosInputContext::setSoftwareKeyboardVisibilityStatus(bool visible)

@@ -16,6 +16,7 @@
 #include <arkui/ui_input_event.h>
 #include <native_window/external_window.h>
 #include <qarkui/qembeddedwindownode.h>
+#include <qarkui/window.h>
 #include <qohosinputmethodeventhandler.h>
 #include <qohosjsmain.h>
 #include <qohosplatformintegration.h>
@@ -25,6 +26,7 @@
 #include <qpa/qwindowsysteminterface.h>
 #include <render/qohosarkuinativegestureshandler.h>
 #include <render/qohosdrageventutils.h>
+#include <render/qohosjswindowregistry.h>
 #include <render/qohosnativeaxiseventhandler.h>
 #include <render/qohosnativedrageventshandler.h>
 #include <render/qohosnativekeyeventshandler.h>
@@ -51,16 +53,19 @@ public:
         QXComponentRender xComponent,
         QtOhos::QThreadSafeRef<QWindow> windowRef,
         QtOhos::QThreadSafeRef<QOhosInputMethodEventHandler> imEventHandlerRef,
-        std::function<void(SurfaceEventType, ::OHNativeWindow *, std::optional<QSize>)> surfaceEventHandler);
+        std::function<void(SurfaceEventType, ::OHNativeWindow *, std::optional<QSize>)> surfaceEventHandler,
+        QOhosConsumer<bool> focusEventHandler);
 
     void onSurfaceEvent(SurfaceEventType surfaceEventType, ::OHNativeWindow *nativeWindow) override;
     void onInputEvent(InputEventType inputEventType, ::OHNativeWindow *window) override;
     void onHoverEvent(bool isHover) override;
+    void onFocusEvent(bool isFocus, ::OHNativeWindow *window) override;
 
     ~CallbackReceiver() override = default;
 private:
     std::optional<void *> m_lastWindowArgReceivedViaAnyCallback;
     std::function<void(SurfaceEventType, ::OHNativeWindow *, std::optional<QSize>)> m_surfaceEventHandler;
+    QOhosConsumer<bool> m_focusEventHandler;
     QSharedPointer<QOhosNativeXComponentInputHandler> m_xComponentInputHandler;
 };
 
@@ -68,9 +73,11 @@ CallbackReceiver::CallbackReceiver(
     QXComponentRender xComponent,
     QtOhos::QThreadSafeRef<QWindow> windowRef,
     QtOhos::QThreadSafeRef<QOhosInputMethodEventHandler> imEventHandlerRef,
-    std::function<void(SurfaceEventType, ::OHNativeWindow *, std::optional<QSize>)> surfaceEventHandler)
+    std::function<void(SurfaceEventType, ::OHNativeWindow *, std::optional<QSize>)> surfaceEventHandler,
+    QOhosConsumer<bool> focusEventHandler)
     : m_lastWindowArgReceivedViaAnyCallback()
     , m_surfaceEventHandler(std::move(surfaceEventHandler))
+    , m_focusEventHandler(std::move(focusEventHandler))
     , m_xComponentInputHandler(
         QSharedPointer<QOhosNativeXComponentInputHandler>::create(
             xComponent, windowRef, imEventHandlerRef))
@@ -108,6 +115,40 @@ void CallbackReceiver::onHoverEvent(bool isHover)
     }
 
     m_xComponentInputHandler->handleHoverEvent(m_lastWindowArgReceivedViaAnyCallback.value(), isHover);
+}
+
+void CallbackReceiver::onFocusEvent(bool isFocus, ::OHNativeWindow *window)
+{
+    m_lastWindowArgReceivedViaAnyCallback = window;
+    m_focusEventHandler(isFocus);
+}
+
+struct NodeFocusState
+{
+    ::OH_NativeXComponent *focusedXComponent = nullptr;
+    QtOhos::QThreadSafeRef<QWindow> focusedWindow;
+};
+
+NodeFocusState &nodeFocusState(QOhosJsState &jsState)
+{
+    return jsState.getAttachedObjectWithLazyCreate<NodeFocusState>();
+}
+
+std::vector<QtOhos::QObjectThreadSafeRef> querySystemFocusedWindowRefs(QOhosJsState &jsState)
+{
+    auto &registry = QOhosJsWindowRegistry::instance(jsState);
+    const auto jsWindowIds = registry.queryByPredicate(
+        jsState,
+        [](QOhosJsState &, const QArkUi::JsWindowRef &jsWindow) {
+            return jsWindow.isFocused();
+        });
+
+    std::vector<QtOhos::QObjectThreadSafeRef> windowRefs;
+    for (const auto &jsWindowId : jsWindowIds) {
+        if (auto jsWindow = registry.tryFindJsWindowById(jsWindowId))
+            windowRefs.push_back(jsWindow->owningQWindowRef());
+    }
+    return windowRefs;
 }
 
 }
@@ -162,6 +203,7 @@ QNativeNode::QNativeNode(const CreateInfo &nativeNodeCreateInfo)
         };
 
         m_jsStateData->embeddedWindow = QArkUi::QQtEmbeddedWindowNode::createOrFail(createInfo);
+        auto *xComponent = m_jsStateData->embeddedWindow->renderXComponent().handle();
         m_jsStateData->embeddedWindow->setCallbackReceiver(
             std::make_unique<CallbackReceiver>(
                 m_jsStateData->embeddedWindow->renderXComponent(),
@@ -170,6 +212,32 @@ QNativeNode::QNativeNode(const CreateInfo &nativeNodeCreateInfo)
                     selfRef.visitInQtThreadIfAlive(
                         [type, window, optSurfaceSize](auto &self) {
                             self.handleSurfaceEvent(type, window, optSurfaceSize);
+                        });
+                },
+                [selfRef, xComponent, qWindowRef](bool focused) {
+                    if (focused) {
+                        auto &state = nodeFocusState(QOhosJsThreadOps::instance().jsState());
+                        state.focusedXComponent = xComponent;
+                        state.focusedWindow = qWindowRef;
+                    }
+                    QOhosJsThreadGateway::invoke(
+                        [selfRef, focused, xComponent](QOhosJsState &jsState) {
+                            const auto &state = nodeFocusState(jsState);
+                            const auto otherQtWindowRef = !focused && state.focusedXComponent != xComponent
+                                ? state.focusedWindow
+                                : QtOhos::QThreadSafeRef<QWindow>();
+                            auto systemFocusedWindowRefs = querySystemFocusedWindowRefs(jsState);
+                            selfRef.visitInQtThreadIfAlive(
+                                [focused, otherQtWindowRef,
+                                 systemFocusedWindowRefs = std::move(systemFocusedWindowRefs)](QNativeNode &node) {
+                                    QWindowList systemFocusedWindows;
+                                    for (const auto &windowRef : systemFocusedWindowRefs) {
+                                        if (auto *window = qobject_cast<QWindow *>(windowRef.data().data()))
+                                            systemFocusedWindows.append(window);
+                                    }
+                                    Q_EMIT node.xComponentFocusChanged(
+                                        focused, otherQtWindowRef.data(), systemFocusedWindows);
+                                });
                         });
                 }));
 
