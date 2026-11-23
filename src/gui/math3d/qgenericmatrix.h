@@ -24,6 +24,17 @@ public:
     const T& operator()(int row, int column) const;
     T& operator()(int row, int column);
 
+#if defined(__cpp_multidimensional_subscript)
+    const T& operator[](int row, int column) const
+    {
+        return (*this)(row, column);
+    }
+    T& operator[](int row, int column)
+    {
+        return (*this)(row, column);
+    }
+#endif
+
     bool isIdentity() const;
     void setToIdentity();
 

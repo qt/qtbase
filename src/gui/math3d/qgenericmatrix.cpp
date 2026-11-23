@@ -59,6 +59,8 @@ QT_IMPL_METATYPE_EXTERN(QMatrix4x3)
 
     Returns a constant reference to the element at position
     (\a row, \a column) in this matrix.
+
+    \sa operator[]
 */
 
 /*!
@@ -66,6 +68,28 @@ QT_IMPL_METATYPE_EXTERN(QMatrix4x3)
 
     Returns a reference to the element at position (\a row, \a column)
     in this matrix so that the element can be assigned to.
+
+    \sa operator[]
+*/
+
+/*!
+    \fn template <int N, int M, typename T> const T& QGenericMatrix<N, M, T>::operator[](int row, int column) const
+    \since 6.13
+
+    Returns a constant reference to the element at position
+    (\a row, \a column) in this matrix.
+
+    This operator is available in C++23 and above.
+*/
+
+/*!
+    \fn template <int N, int M, typename T> T& QGenericMatrix<N, M, T>::operator[](int row, int column)
+    \since 6.13
+
+    Returns a reference to the element at position (\a row, \a column)
+    in this matrix so that the element can be assigned to.
+
+    This operator is available in C++23 and above.
 */
 
 /*!

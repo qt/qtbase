@@ -355,6 +355,14 @@ bool tst_QMatrixNxN::isSame(const QMatrix2x2& m, const float *values)
                 return false;
             }
 
+#ifdef __cpp_multidimensional_subscript
+            if (m[row, col] != m(row, col)) {
+                qDebug() << "operator[] differs from operator() at" << row << col << m[row, col] << m(row, col);
+                return false;
+            }
+#endif
+
+
             // Check the values using direct access, which verifies that the values
             // are stored internally in column-major order.
             if (!fuzzyCompare(mv[col * 2 + row], values[row * 2 + col])) {
@@ -375,6 +383,14 @@ bool tst_QMatrixNxN::isSame(const QMatrix3x3& m, const float *values)
                 qDebug() << "floating-point failure at" << row << col << "actual =" << m(row, col) << "expected =" << values[row * 3 + col];
                 return false;
             }
+
+#ifdef __cpp_multidimensional_subscript
+            if (m[row, col] != m(row, col)) {
+                qDebug() << "operator[] differs from operator() at" << row << col << m[row, col] << m(row, col);
+                return false;
+            }
+#endif
+
 
             // Check the values using direct access, which verifies that the values
             // are stored internally in column-major order.
@@ -397,6 +413,14 @@ bool tst_QMatrixNxN::isSame(const QMatrix4x4& m, const float *values)
                 return false;
             }
 
+#ifdef __cpp_multidimensional_subscript
+            if (m[row, col] != m(row, col)) {
+                qDebug() << "operator[] differs from operator() at" << row << col << m[row, col] << m(row, col);
+                return false;
+            }
+#endif
+
+
             // Check the values using direct access, which verifies that the values
             // are stored internally in column-major order.
             if (!fuzzyCompare(mv[col * 4 + row], values[row * 4 + col])) {
@@ -417,6 +441,13 @@ bool tst_QMatrixNxN::isSame(const QMatrix4x3& m, const float *values)
                 qDebug() << "floating-point failure at" << row << col << "actual =" << m(row, col) << "expected =" << values[row * 4 + col];
                 return false;
             }
+
+#ifdef __cpp_multidimensional_subscript
+            if (m[row, col] != m(row, col)) {
+                qDebug() << "operator[] differs from operator() at" << row << col << m[row, col] << m(row, col);
+                return false;
+            }
+#endif
 
             // Check the values using direct access, which verifies that the values
             // are stored internally in column-major order.

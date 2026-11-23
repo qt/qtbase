@@ -184,7 +184,7 @@ QMatrix4x4::QMatrix4x4(const QTransform& transform)
     Returns a constant reference to the element at position
     (\a row, \a column) in this matrix.
 
-    \sa column(), row()
+    \sa column(), row(), operator[]
 */
 
 /*!
@@ -192,6 +192,30 @@ QMatrix4x4::QMatrix4x4(const QTransform& transform)
 
     Returns a reference to the element at position (\a row, \a column)
     in this matrix so that the element can be assigned to.
+
+    \sa optimize(), setColumn(), setRow(), operator[]
+*/
+
+/*!
+    \fn const float& QMatrix4x4::operator[](int row, int column) const
+    \since 6.13
+
+    Returns a constant reference to the element at position
+    (\a row, \a column) in this matrix.
+
+    This operator is available in C++23 and above.
+
+    \sa column(), row()
+*/
+
+/*!
+    \fn float& QMatrix4x4::operator[](int row, int column)
+    \since 6.13
+
+    Returns a reference to the element at position (\a row, \a column)
+    in this matrix so that the element can be assigned to.
+
+    This operator is available in C++23 and above.
 
     \sa optimize(), setColumn(), setRow()
 */

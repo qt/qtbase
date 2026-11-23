@@ -46,6 +46,17 @@ public:
     inline const float& operator()(int row, int column) const;
     inline float& operator()(int row, int column);
 
+#if defined(__cpp_multidimensional_subscript)
+    const float &operator[](int row, int column) const
+    {
+        return (*this)(row, column);
+    }
+    float &operator[](int row, int column)
+    {
+        return (*this)(row, column);
+    }
+#endif
+
 #ifndef QT_NO_VECTOR4D
     inline QVector4D column(int index) const;
     inline void setColumn(int index, const QVector4D& value);
