@@ -48,6 +48,8 @@ public:
     void setFocusObject(QObject *object) override;
     QObject *focusObjectOrNull() const;
 
+    void handleWindowActiveStatusChanged(bool active);
+
     void setSoftwareKeyboardVisibilityStatus(bool visible);
     void setLastInputTypeToTriggerSoftKeyboard(RequestKeyboardReason inputType);
 

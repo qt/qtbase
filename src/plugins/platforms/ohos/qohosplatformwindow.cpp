@@ -697,15 +697,14 @@ void QOhosPlatformWindow::notifyWindowDestroyedFromOhos()
 
 void QOhosPlatformWindow::notifyInputSystemsWindowActiveStatusChanged(bool active)
 {
-    if (active) {
-        auto *ohosInputContext = qobject_cast<QOhosInputContext *>(QOhosPlatformIntegration::instance()->inputContext());
-        if (ohosInputContext != nullptr) {
-            ohosInputContext->setLastInputTypeToTriggerSoftKeyboard(QOhosInputContext::RequestKeyboardReason::NONE);
-        }
-    } else {
-        if (QOhosPlatformIntegration::instance()->inputContext()->isInputPanelVisible())
-            QOhosPlatformIntegration::instance()->inputContext()->hideInputPanel();
-    }
+    auto *inputContext = QOhosPlatformIntegration::instance()->inputContext();
+    if (!inputContext)
+        return;
+
+    if (auto *ohosInputContext = qobject_cast<QOhosInputContext *>(inputContext))
+        ohosInputContext->handleWindowActiveStatusChanged(active);
+    else if (!active && inputContext->isInputPanelVisible())
+        inputContext->hideInputPanel();
 }
 
 void QOhosPlatformWindow::onWindowFlagsChanged(Qt::WindowFlags, Qt::WindowFlags)
