@@ -456,6 +456,61 @@ Q_CONSTINIT QRhiDebugHooks qrhiDebugHooks;
 
     \endlist
 
+    \section2 Coordinate system differences between graphics APIs
+
+    The graphics APIs that QRhi supports do not use the same coordinate systems.
+    They differ in the direction of the Y axis in normalized device coordinates
+    (NDC), in the origin of framebuffers and images, and in the depth range of
+    clip space:
+
+    \table
+    \header
+        \li Graphics API
+        \li Y axis in NDC
+        \li Origin of framebuffers and images
+        \li Depth range in clip space
+    \row
+        \li OpenGL and OpenGL ES
+        \li Up
+        \li Bottom-left
+        \li [-1, 1]
+    \row
+        \li Vulkan
+        \li Down
+        \li Top-left
+        \li [0, 1]
+    \row
+        \li Direct3D 11, Direct3D 12, and Metal
+        \li Up
+        \li Top-left
+        \li [0, 1]
+    \endtable
+
+    To query these values at runtime, call \l QRhi::isYUpInNDC(),
+    \l QRhi::isYUpInFramebuffer(), and \l QRhi::isClipDepthZeroToOne().
+
+    Most renderers do not need these queries. A renderer that uses a projection
+    matrix, such as a matrix from \l QMatrix4x4::perspective(), can multiply the
+    projection matrix with \l QRhi::clipSpaceCorrMatrix(). The correction matrix
+    flips the Y axis for Vulkan, and maps the depth range [-1, 1] to [0, 1] for
+    every graphics API except OpenGL. The renderer can then use OpenGL-style
+    vertex data, with the Y axis pointing up, with every graphics API.
+
+    The correction matrix is not enough in these cases:
+
+    \list
+        \li The vertex shader uses no projection matrix, for example, because
+            the vertex data is already in NDC.
+        \li The shader logic depends on the direction of the Y axis, for
+            example, when the shader calculates colors or texture coordinates
+            from vertex positions.
+        \li The shaders read or write depth values, for example, in some types
+            of shadow mapping.
+    \endlist
+
+    In these cases, query the values and adjust the vertex positions, texture
+    coordinates, or depth values in the application code or in the shaders.
+
     \section2 Ownership
 
     The general rule is no ownership transfer. Creating a QRhi with an already
@@ -12631,6 +12686,8 @@ QSize QRhi::sizeForMipLevel(int mipLevel, const QSize &baseLevelSize)
     in framebuffers and images.
 
     In practice this is \c true for OpenGL only.
+
+    \sa {Coordinate system differences between graphics APIs}
  */
 bool QRhi::isYUpInFramebuffer() const
 {
@@ -12645,6 +12702,8 @@ bool QRhi::isYUpInFramebuffer() const
 
     \note clipSpaceCorrMatrix() includes the corresponding adjustment (to make
     Y point up) in its returned matrix.
+
+    \sa {Coordinate system differences between graphics APIs}
  */
 bool QRhi::isYUpInNDC() const
 {
@@ -12670,6 +12729,8 @@ bool QRhi::isYUpInNDC() const
     types of shadow mapping, involve working with and outputting depth values
     in the shaders. These will need to query and take the value of this
     function into account as appropriate.
+
+    \sa {Coordinate system differences between graphics APIs}
  */
 bool QRhi::isClipDepthZeroToOne() const
 {
@@ -12692,6 +12753,8 @@ bool QRhi::isClipDepthZeroToOne() const
     See
     \l{https://matthewwellings.com/blog/the-new-vulkan-coordinate-system/}{this
     page} for a discussion of the topic from Vulkan perspective.
+
+    \sa {Coordinate system differences between graphics APIs}
  */
 QMatrix4x4 QRhi::clipSpaceCorrMatrix() const
 {
