@@ -49,6 +49,10 @@ public:
     QObject *focusObjectOrNull() const;
 
     void handleWindowActiveStatusChanged(bool active);
+    void invalidateInputMethodConnection();
+    void releaseInvalidatedInputMethodConnection();
+    void restoreInvalidatedInputMethodConnection();
+    void cancelInvalidatedInputMethodConnectionRestore();
 
     void setSoftwareKeyboardVisibilityStatus(bool visible);
     void setLastInputTypeToTriggerSoftKeyboard(RequestKeyboardReason inputType);
@@ -117,6 +121,8 @@ private:
 
     QtOhos::JsScopeDataOwner<JsScopeData> m_jsScopeData;
     std::shared_ptr<QOhosInputMethodProxy> m_imProxy;
+    std::shared_ptr<QOhosInputMethodProxy> m_invalidatedImProxy;
+    bool m_invalidatedConnectionRestorePending = false;
 
     QPointer<QObject> m_focusObject;
     QString m_pendingPreeditText;

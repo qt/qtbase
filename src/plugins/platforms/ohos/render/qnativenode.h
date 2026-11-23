@@ -90,6 +90,7 @@ public:
 Q_SIGNALS:
     void surfaceStatusChanged(const std::optional<QSize> &optSurfaceSize);
     void externalContentClickDetected();
+    void xComponentFocusChanged(bool focused, QWindow *otherQtWindow, const QWindowList &systemFocusedWindows);
 
 private:
     struct JsStateData

@@ -6,11 +6,13 @@
 #include <QtCore/private/qohoslogger_p.h>
 #include "QtGui/private/qguiapplication_p.h"
 #include <QtGui/private/qwindow_p.h>
+#include <algorithm>
 #include <qohosdeviceinfo_p.h>
 #include <qohosinputcontext.h>
 #include <qohosinputmethodeventhandler.h>
 #include <qohosjsmain.h>
 #include <qohosplatformbackingstore.h>
+#include <qohosplatformintegration.h>
 #include <qohosplatformwindow.h>
 #include <qohosruntimedevicetypeandmode.h>
 #include <qohossettings.h>
@@ -45,6 +47,37 @@ bool shouldClearQtFocusOnSystemFocusLoss(QWindow *windowLosingSystemFocus)
 bool anyQtWindowHoldsSystemFocus()
 {
     return !QWindowProxyRegistry::instance().queryWindowsWithSystemWindowAndFocus().empty();
+}
+
+QOhosFloatingWindow *parentFloatingWindowOfEmbeddedWindowOrNull(QWindow *window)
+{
+    auto *parentWindow = window->parent();
+    if (!parentWindow || !QOhosPlatformWindow::isEmbeddedWindow(window))
+        return nullptr;
+
+    return static_cast<QOhosFloatingWindow *>(parentWindow->handle());
+}
+
+QOhosFloatingWindow *floatingWindowHandlingNodeFocusOrNull(QWindow *window)
+{
+    while (auto *parentWindow = parentFloatingWindowOfEmbeddedWindowOrNull(window))
+        window = parentWindow->window();
+    return static_cast<QOhosFloatingWindow *>(window->handle());
+}
+
+bool qtFocusIsInWindowTree(QWindow *window)
+{
+    auto *focusWindow = QGuiApplicationPrivate::focus_window;
+    return focusWindow
+        && (focusWindow == window
+            || window->isAncestorOf(focusWindow, QWindow::ExcludeTransients));
+}
+
+bool anotherQtWindowHoldsSystemFocus(QWindow *window, const QWindowList &systemFocusedWindows)
+{
+    return std::any_of(systemFocusedWindows.begin(), systemFocusedWindows.end(), [window](QWindow *otherWindow) {
+        return otherWindow != window;
+    });
 }
 
 }
@@ -202,6 +235,16 @@ void QOhosFloatingWindow::initialize()
         [this](QOhosWindowProxy::WindowEvent evt) { handleWindowEvent(evt); });
 
     QObject::connect(
+        m_view.get(), &QOhosView::xComponentFocusChanged,
+        qWindow,
+        [this](bool focused, QWindow *otherQtWindow, const QWindowList &systemFocusedWindows) {
+            if (focused)
+                handleNodeFocusGained(systemFocusedWindows);
+            else
+                handleNodeFocusLost(otherQtWindow, systemFocusedWindows);
+        });
+
+    QObject::connect(
         m_view.get(), &QOhosView::windowStatusChange,
         qWindow,
         [this](QOhosWindowProxy::WindowStatus evt) { handleWindowStatusChange(evt); });
@@ -320,6 +363,51 @@ void QOhosFloatingWindow::requestActivateWindow()
     QOhosPlatformWindow::requestActivateWindow();
 }
 
+void QOhosFloatingWindow::handleNodeFocusGained(const QWindowList &systemFocusedWindows)
+{
+    if (auto *parentWindow = parentFloatingWindowOfEmbeddedWindowOrNull(window())) {
+        parentWindow->handleNodeFocusGained(systemFocusedWindows);
+        return;
+    }
+    if (!systemFocusedWindows.contains(window()))
+        return;
+
+    auto *inputContext = qobject_cast<QOhosInputContext *>(QOhosPlatformIntegration::instance()->inputContext());
+    if (!qtFocusIsInWindowTree(window())) {
+        if (inputContext)
+            inputContext->cancelInvalidatedInputMethodConnectionRestore();
+        activateFromOhos();
+    } else if (inputContext) {
+        inputContext->restoreInvalidatedInputMethodConnection();
+    }
+}
+
+void QOhosFloatingWindow::handleNodeFocusLost(QWindow *otherQtWindow, const QWindowList &systemFocusedWindows)
+{
+    if (auto *parentWindow = parentFloatingWindowOfEmbeddedWindowOrNull(window())) {
+        parentWindow->handleNodeFocusLost(otherQtWindow, systemFocusedWindows);
+        return;
+    }
+    if (!systemFocusedWindows.contains(window()))
+        return;
+
+    auto *otherWindow = otherQtWindow
+        ? floatingWindowHandlingNodeFocusOrNull(otherQtWindow)
+        : nullptr;
+    if (otherWindow == this)
+        return;
+    const bool focusStaysInQt = otherWindow && systemFocusedWindows.contains(otherWindow->window());
+
+    m_activationEventDeferredUntilExposed.reset();
+    m_activationEventDeferredUntilWindowUnblocked.reset();
+
+    auto *inputContext = qobject_cast<QOhosInputContext *>(QOhosPlatformIntegration::instance()->inputContext());
+    if (inputContext)
+        inputContext->invalidateInputMethodConnection();
+    if (!focusStaysInQt)
+        deactivateFromOhos([&] { return anotherQtWindowHoldsSystemFocus(window(), systemFocusedWindows); });
+}
+
 void QOhosFloatingWindow::activateFromOhos()
 {
     auto *qWindow = window();
@@ -375,8 +463,13 @@ void QOhosFloatingWindow::handleWindowEvent(QOhosWindowProxy::WindowEvent evt)
         activateFromOhos();
         break;
     case QOhosWindowProxy::WindowEventType::WINDOW_INACTIVE:
+    {
+        auto *inputContext = qobject_cast<QOhosInputContext *>(QOhosPlatformIntegration::instance()->inputContext());
+        if (inputContext)
+            inputContext->releaseInvalidatedInputMethodConnection();
         deactivateFromOhos(anyQtWindowHoldsSystemFocus);
         break;
+    }
     case QOhosWindowProxy::WindowEventType::WINDOW_HIDDEN:
         if (!checkWindowAcceptsFocus() && QGuiApplicationPrivate::focus_window == qWindow)
             focusHijackingPopupHidden();
