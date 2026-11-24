@@ -531,7 +531,7 @@ void qt_scale_image_argb32_on_argb32_lsx(uchar *destPixels, int dbpl,
         srcy = quint64(sourceRect.top() * 65536) + dsty;
     }
 
-    quint32 *dst = ((quint32 *) (destPixels + ty1 * dbpl)) + tx1;
+    quint32 *dst = ((quint32 *) (destPixels + qsizetype(ty1) * dbpl)) + tx1;
 
     const __m128i nullVector = __lsx_vreplgr2vr_w(0);
     const __m128i half = __lsx_vreplgr2vr_h(0x80);

@@ -536,7 +536,7 @@ void qt_scale_image_argb32_on_argb32_sse2(uchar *destPixels, int dbpl,
         srcy = quint64(sourceRect.top() * 65536) + dsty;
     }
 
-    quint32 *dst = ((quint32 *) (destPixels + ty1 * dbpl)) + tx1;
+    quint32 *dst = ((quint32 *) (destPixels + qsizetype(ty1) * dbpl)) + tx1;
 
     const __m128i nullVector = _mm_setzero_si128();
     const __m128i half = _mm_set1_epi16(0x80);
