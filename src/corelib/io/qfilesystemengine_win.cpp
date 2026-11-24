@@ -1349,7 +1349,7 @@ static bool tryFindFallback(const QFileSystemEntry &fname, QFileSystemMetaData &
         WIN32_FIND_DATA findData;
         if (getFindData(fname.nativeFilePath(), findData)
             && findData.dwFileAttributes != INVALID_FILE_ATTRIBUTES) {
-            data.fillFromFindData(findData, true, fname.isDriveRoot());
+            data.fillFromFindData(findData, fname.isDriveRoot());
             filledData = true;
         }
     }
@@ -1418,7 +1418,7 @@ bool QFileSystemEngine::fillMetaData(const QFileSystemEntry &entry, QFileSystemM
                 reinterpret_cast<const wchar_t *>(fname.nativeFilePath().utf16()),
                 GetFileExInfoStandard, reinterpret_cast<WIN32_FILE_ATTRIBUTE_DATA *>(&findData));
         if (ok) {
-            data.fillFromFindData(findData, false, fname.isDriveRoot());
+            data.fillFromFindData(findData, fname.isDriveRoot());
         } else {
             const DWORD lastError = GetLastError();
             // disconnected drive
@@ -1436,11 +1436,34 @@ bool QFileSystemEngine::fillMetaData(const QFileSystemEntry &entry, QFileSystemM
         fillPermissions(fname, data, what);
     if (what & QFileSystemMetaData::LinkType) {
         data.knownFlagsMask |= QFileSystemMetaData::LinkType;
-        if (data.fileAttribute_ & FILE_ATTRIBUTE_REPARSE_POINT) {
-            WIN32_FIND_DATA findData;
-            if (getFindData(fname.nativeFilePath(), findData))
-                data.fillFromFindData(findData, true);
+        UINT oldmode = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
+        const auto handle = CreateFile(
+                reinterpret_cast<const wchar_t *>(fname.nativeFilePath().utf16()),
+                FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                nullptr, OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+        if (handle != INVALID_HANDLE_VALUE) {
+            FILE_ATTRIBUTE_TAG_INFO tagInfo;
+            if (GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &tagInfo,
+                                             sizeof(tagInfo))) {
+                data.entryFlags &= ~(QFileSystemMetaData::LinkType
+                                     | QFileSystemMetaData::JunctionType);
+                if (tagInfo.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+                    if (tagInfo.ReparseTag == IO_REPARSE_TAG_SYMLINK) {
+                        data.entryFlags |= QFileSystemMetaData::LinkType;
+                    } else if ((tagInfo.FileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+                               && tagInfo.ReparseTag == IO_REPARSE_TAG_MOUNT_POINT) {
+                        data.entryFlags |= QFileSystemMetaData::JunctionType;
+                    }
+                }
+            }
+            CloseHandle(handle);
+        } else if (data.fileAttribute_ & FILE_ATTRIBUTE_REPARSE_POINT) {
+            // It has the reparse point attribute in the directory index but we
+            // couldn't check what kind, so we mark it a symlink:
+            data.entryFlags |= QFileSystemMetaData::LinkType;
         }
+        SetErrorMode(oldmode);
     }
     data.knownFlagsMask |= what;
     return data.hasFlags(what);
