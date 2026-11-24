@@ -11746,6 +11746,14 @@ void QRhiCommandBuffer::setShaderResources(QRhiShaderResourceBindings *srb,
     automatically with most backends and therefore applications do not need to
     overoptimize to avoid calls to this function.
 
+    \note With some backends, parts of the active QRhiGraphicsPipeline's vertex
+    input layout, most importantly the stride of each binding, are applied by
+    setVertexInput() and not by setGraphicsPipeline(). Therefore, after
+    switching to a pipeline with a different vertex input layout, for example
+    one that specifies different strides, call setVertexInput() again, even if
+    the vertex buffers and offsets stay the same. When the vertex input layout
+    is the same, there is no need to call setVertexInput() again.
+
     \note This function can only be called inside a render pass, meaning
     between a beginPass() and endPass() call.
 
