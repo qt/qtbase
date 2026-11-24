@@ -102,7 +102,7 @@ class QWhatsThat : public QWidget
     Q_OBJECT
 
 public:
-    QWhatsThat(const QString& txt, QWidget* parent, QWidget *showTextFor);
+    QWhatsThat(const QString &txt, QWidget *parent, QWidget *showTextFor, QSize screenSize);
     ~QWhatsThat() ;
 
     static QWhatsThat *instance;
@@ -136,7 +136,7 @@ static inline bool dropShadow()
     return false;
 }
 
-QWhatsThat::QWhatsThat(const QString& txt, QWidget* parent, QWidget *showTextFor)
+QWhatsThat::QWhatsThat(const QString &txt, QWidget *parent, QWidget *showTextFor, QSize screenSize)
     : QWidget(parent, Qt::Popup),
       widget(showTextFor), pressed(false), text(txt)
 {
@@ -183,7 +183,8 @@ QWhatsThat::QWhatsThat(const QString& txt, QWidget* parent, QWidget *showTextFor
                                         text);
     }
     shadowWidth = dropShadow() ? 0 : 6;
-    resize(r.width() + 2*hMargin + shadowWidth, r.height() + 2*vMargin + shadowWidth);
+    const QSize sz(r.width() + 2 * hMargin + shadowWidth, r.height() + 2 * vMargin + shadowWidth);
+    resize(sz.boundedTo(screenSize));
 }
 
 QWhatsThat::~QWhatsThat()
@@ -528,15 +529,15 @@ void QWhatsThisPrivate::say(QWidget * widget, const QString &text, int x, int y)
 {
     if (text.size() == 0)
         return;
-    // make a fresh widget, and set it up
-    QWhatsThat *whatsThat = new QWhatsThat(text, nullptr, widget);
-
     // okay, now to find a suitable location
     QScreen *screen = widget ? widget->screen()
                              : QGuiApplication::screenAt(QPoint(x, y));
     if (!screen)
         screen = QGuiApplication::primaryScreen();
     QRect screenRect = screen->geometry();
+
+    // make a fresh widget, and set it up
+    QWhatsThat *whatsThat = new QWhatsThat(text, nullptr, widget, screenRect.size());
 
     int w = whatsThat->width();
     int h = whatsThat->height();
