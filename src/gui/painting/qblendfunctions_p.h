@@ -85,7 +85,7 @@ void qt_scale_image_16bit(uchar *destPixels, int dbpl,
         srcy = quint64(srcRect.top() * 65536) + dsty;
     }
 
-    quint16 *dst = ((quint16 *) (destPixels + ty1 * dbpl)) + tx1;
+    quint16 *dst = ((quint16 *) (destPixels + qsizetype(ty1) * dbpl)) + tx1;
 
     // this bounds check here is required as floating point rounding above might in some cases lead to
     // w/h values that are one pixel too large, falling outside of the valid image area.
@@ -181,7 +181,7 @@ template <typename T> void qt_scale_image_32bit(uchar *destPixels, int dbpl,
         srcy = quint64(srcRect.top() * 65536) + dsty;
     }
 
-    quint32 *dst = ((quint32 *) (destPixels + ty1 * dbpl)) + tx1;
+    quint32 *dst = ((quint32 *) (destPixels + qsizetype(ty1) * dbpl)) + tx1;
 
     // this bounds check here is required as floating point rounding above might in some cases lead to
     // w/h values that are one pixel too large, falling outside of the valid image area.
