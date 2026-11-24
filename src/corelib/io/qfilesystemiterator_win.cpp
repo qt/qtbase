@@ -117,7 +117,7 @@ std::optional<QDirEntryInfo> QFileSystemIterator::advance()
         QString fileName = QString::fromWCharArray(findData.cFileName);
         fileEntry = QFileSystemEntry(dirPath + fileName);
         if (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY || !fileName.endsWith(".lnk"_L1)) {
-            metaData.fillFromFindData(findData, true);
+            metaData.fillFromFindData(findData);
         }
     }
     return QDirEntryInfo{std::move(fileEntry), std::move(metaData)};

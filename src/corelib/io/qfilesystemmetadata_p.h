@@ -209,7 +209,7 @@ public:
 
 #if defined(Q_OS_WIN)
     inline void fillFromFileAttribute(DWORD fileAttribute, bool isDriveRoot = false);
-    inline void fillFromFindData(WIN32_FIND_DATA &findData, bool setLinkType = false, bool isDriveRoot = false);
+    inline void fillFromFindData(WIN32_FIND_DATA &findData, bool isDriveRoot = false);
     inline void fillFromFindInfo(BY_HANDLE_FILE_INFORMATION &fileInfo);
 #endif
 private:
@@ -343,7 +343,7 @@ inline void QFileSystemMetaData::fillFromFileAttribute(DWORD fileAttribute,bool 
     knownFlagsMask |= WinLnkType;
 }
 
-inline void QFileSystemMetaData::fillFromFindData(WIN32_FIND_DATA &findData, bool setLinkType, bool isDriveRoot)
+inline void QFileSystemMetaData::fillFromFindData(WIN32_FIND_DATA &findData, bool isDriveRoot)
 {
     fillFromFileAttribute(findData.dwFileAttributes, isDriveRoot);
     birthTime_ = findData.ftCreationTime;
@@ -357,20 +357,6 @@ inline void QFileSystemMetaData::fillFromFindData(WIN32_FIND_DATA &findData, boo
         size_ += findData.nFileSizeLow;
     }
     knownFlagsMask |=  Times | SizeAttribute;
-    if (setLinkType) {
-        knownFlagsMask |=  LinkType;
-        entryFlags &= ~LinkType;
-        if (fileAttribute_ & FILE_ATTRIBUTE_REPARSE_POINT) {
-            if (findData.dwReserved0 == IO_REPARSE_TAG_SYMLINK) {
-                entryFlags |= LinkType;
-#if defined(IO_REPARSE_TAG_MOUNT_POINT)
-            } else if ((fileAttribute_ & FILE_ATTRIBUTE_DIRECTORY)
-                    && (findData.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT)) {
-                entryFlags |= JunctionType;
-#endif
-            }
-        }
-    }
 }
 
 inline void QFileSystemMetaData::fillFromFindInfo(BY_HANDLE_FILE_INFORMATION &fileInfo)
