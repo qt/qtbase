@@ -522,6 +522,15 @@ void QRecursiveMutex::unlock() noexcept
 */
 
 /*!
+    \fn template <typename Mutex> void swap(QMutexLocker<Mutex> &lhs, QMutexLocker<Mutex> &rhs) noexcept
+    \relates QMutexLocker
+
+    Swaps the mutexes and lock states of \a lhs and \a rhs.
+
+    \sa QMutexLocker::swap()
+*/
+
+/*!
     \fn template <typename Mutex> QMutexLocker<Mutex>::~QMutexLocker() noexcept
 
     Destroys the QMutexLocker and unlocks the mutex that was locked
