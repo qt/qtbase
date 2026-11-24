@@ -164,12 +164,12 @@ void  QTipLabel::updateSize(const QPoint &pos)
     if (fm.descent() == 2 && fm.ascent() >= 11)
         ++extra.rheight();
     QSize sh = sizeHint();
-    const QScreen *screen = getTipScreen(pos, this);
-    if (!wordWrap() && sh.width() > screen->geometry().width()) {
+    const QSize screenSize = getTipScreen(pos, this)->size();
+    if (!wordWrap() && sh.width() > screenSize.width()) {
         setWordWrap(true);
         sh = sizeHint();
     }
-    resize(sh + extra);
+    resize((sh + extra).boundedTo(screenSize));
 }
 
 void QTipLabel::paintEvent(QPaintEvent *ev)
