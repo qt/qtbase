@@ -1163,6 +1163,7 @@ struct QD3D12CommandBuffer : public QRhiCommandBuffer
         currentIndexFormat = DXGI_FORMAT_R16_UINT;
         currentVertexBuffers = {};
         currentVertexOffsets = {};
+        currentVertexStrides = {};
         hasShadingRateSet = false;
         hasShadingRateMapSet = false;
         hasCustomScissorSet = false;
@@ -1187,6 +1188,7 @@ struct QD3D12CommandBuffer : public QRhiCommandBuffer
     DXGI_FORMAT currentIndexFormat;
     std::array<QD3D12ObjectHandle, D3D12_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT> currentVertexBuffers;
     std::array<quint32, D3D12_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT> currentVertexOffsets;
+    std::array<quint32, D3D12_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT> currentVertexStrides;
     bool hasShadingRateSet;
     bool hasShadingRateMapSet;
     bool hasCustomScissorSet;

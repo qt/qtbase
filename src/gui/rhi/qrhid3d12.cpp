@@ -1884,8 +1884,16 @@ void QRhiD3D12::setVertexInput(QRhiCommandBuffer *cb,
     QD3D12CommandBuffer *cbD = QRHI_RES(QD3D12CommandBuffer, cb);
     Q_ASSERT(cbD->recordingPass == QD3D12CommandBuffer::RenderPass);
 
+    const QRhiVertexInputLayout *inputLayout = cbD->currentGraphicsPipeline
+            ? &cbD->currentGraphicsPipeline->m_vertexInputLayout : nullptr;
+    const int inputBindingCount = inputLayout
+            ? inputLayout->cendBindings() - inputLayout->cbeginBindings() : 0;
+    const int vertexBindingCount = qMin(bindingCount, inputBindingCount - startBinding);
+
+    // The vertex buffer view includes the pipeline's stride. Switching
+    // pipelines can change the view even when the buffer and offset match.
     bool needsBindVBuf = false;
-    for (int i = 0; i < bindingCount; ++i) {
+    for (int i = 0; i < vertexBindingCount; ++i) {
         const int inputSlot = startBinding + i;
         QD3D12Buffer *bufD = QRHI_RES(QD3D12Buffer, bindings[i].first);
         Q_ASSERT(bufD->m_usage.testFlag(QRhiBuffer::VertexBuffer));
@@ -1893,28 +1901,30 @@ void QRhiD3D12::setVertexInput(QRhiCommandBuffer *cb,
         if (isDynamic)
             bufD->executeHostWritesForFrameSlot(currentFrameSlot);
 
-        if (cbD->currentVertexBuffers[inputSlot] != bufD->handles[isDynamic ? currentFrameSlot : 0]
-                || cbD->currentVertexOffsets[inputSlot] != bindings[i].second)
+        const QD3D12ObjectHandle handle = bufD->handles[isDynamic ? currentFrameSlot : 0];
+        const quint32 offset = bindings[i].second;
+        const quint32 stride = inputLayout->bindingAt(inputSlot)->stride();
+        if (cbD->currentVertexBuffers[inputSlot] != handle
+                || cbD->currentVertexOffsets[inputSlot] != offset
+                || cbD->currentVertexStrides[inputSlot] != stride)
         {
             needsBindVBuf = true;
-            cbD->currentVertexBuffers[inputSlot] = bufD->handles[isDynamic ? currentFrameSlot : 0];
-            cbD->currentVertexOffsets[inputSlot] = bindings[i].second;
+            cbD->currentVertexBuffers[inputSlot] = handle;
+            cbD->currentVertexOffsets[inputSlot] = offset;
+            cbD->currentVertexStrides[inputSlot] = stride;
         }
     }
 
     if (needsBindVBuf) {
         QVarLengthArray<D3D12_VERTEX_BUFFER_VIEW, 4> vbv;
-        vbv.reserve(bindingCount);
+        vbv.reserve(vertexBindingCount);
 
-        QD3D12GraphicsPipeline *psD = cbD->currentGraphicsPipeline;
-        const QRhiVertexInputLayout &inputLayout(psD->m_vertexInputLayout);
-        const int inputBindingCount = inputLayout.cendBindings() - inputLayout.cbeginBindings();
-
-        for (int i = 0, ie = qMin(bindingCount, inputBindingCount); i != ie; ++i) {
+        for (int i = 0; i < vertexBindingCount; ++i) {
+            const int inputSlot = startBinding + i;
             QD3D12Buffer *bufD = QRHI_RES(QD3D12Buffer, bindings[i].first);
-            const QD3D12ObjectHandle handle = bufD->handles[bufD->m_type == QRhiBuffer::Dynamic ? currentFrameSlot : 0];
-            const quint32 offset = bindings[i].second;
-            const quint32 stride = inputLayout.bindingAt(i)->stride();
+            const QD3D12ObjectHandle handle = cbD->currentVertexBuffers[inputSlot];
+            const quint32 offset = cbD->currentVertexOffsets[inputSlot];
+            const quint32 stride = cbD->currentVertexStrides[inputSlot];
 
             if (bufD->m_type != QRhiBuffer::Dynamic) {
                 barrierGen.addTransitionBarrier(handle, D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);

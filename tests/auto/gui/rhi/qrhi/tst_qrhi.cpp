@@ -133,6 +133,8 @@ private slots:
 
     void renderToTextureSimple_data();
     void renderToTextureSimple();
+    void vertexBufferStrideChange_data();
+    void vertexBufferStrideChange();
     void frameEndBindsDefaultFramebuffer_data();
     void frameEndBindsDefaultFramebuffer();
     void renderToTextureMip_data();
@@ -2993,7 +2995,9 @@ void tst_QRhi::renderToTextureSimple_data()
     rhiTestData();
 }
 
-static QRhiGraphicsPipeline *createSimplePipeline(QRhi *rhi, QRhiShaderResourceBindings *srb, QRhiRenderPassDescriptor *rpDesc)
+static QRhiGraphicsPipeline *createSimplePipeline(QRhi *rhi, QRhiShaderResourceBindings *srb,
+                                                   QRhiRenderPassDescriptor *rpDesc,
+                                                   quint32 vertexStride = 2 * sizeof(float))
 {
     std::unique_ptr<QRhiGraphicsPipeline> pipeline(rhi->newGraphicsPipeline());
     QShader vs = loadShader(":/data/simple.vert.qsb");
@@ -3004,7 +3008,7 @@ static QRhiGraphicsPipeline *createSimplePipeline(QRhi *rhi, QRhiShaderResourceB
         return nullptr;
     pipeline->setShaderStages({ { QRhiShaderStage::Vertex, vs }, { QRhiShaderStage::Fragment, fs } });
     QRhiVertexInputLayout inputLayout;
-    inputLayout.setBindings({ { 2 * sizeof(float) } });
+    inputLayout.setBindings({ { vertexStride } });
     inputLayout.setAttributes({ { 0, 0, QRhiVertexInputAttribute::Float2, 0 } });
     pipeline->setVertexInputLayout(inputLayout);
     pipeline->setShaderResourceBindings(srb);
@@ -3108,6 +3112,76 @@ void tst_QRhi::renderToTextureSimple()
         QCOMPARE_LT(redCount, blueCount);
     else
         QCOMPARE_GT(redCount, blueCount);
+}
+
+void tst_QRhi::vertexBufferStrideChange_data()
+{
+    rhiTestData();
+}
+
+void tst_QRhi::vertexBufferStrideChange()
+{
+    QFETCH(QRhi::Implementation, impl);
+    QFETCH(QRhiInitParams *, initParams);
+
+    if (impl == QRhi::Null)
+        QSKIP("The null backend does not render");
+
+    QScopedPointer<QRhi> rhi(QRhi::create(impl, initParams));
+    if (!rhi)
+        QSKIP("QRhi could not be created");
+
+    const QSize size(32, 32);
+    QScopedPointer<QRhiTexture> texture(rhi->newTexture(QRhiTexture::RGBA8, size, 1,
+                                                        QRhiTexture::RenderTarget
+                                                                | QRhiTexture::UsedAsTransferSource));
+    QVERIFY(texture->create());
+    QScopedPointer<QRhiTextureRenderTarget> rt(rhi->newTextureRenderTarget({ texture.get() }));
+    QScopedPointer<QRhiRenderPassDescriptor> rpDesc(rt->newCompatibleRenderPassDescriptor());
+    rt->setRenderPassDescriptor(rpDesc.get());
+    QVERIFY(rt->create());
+
+    // The wider stride reads a degenerate triangle. With the narrower stride,
+    // the same buffer and offset produce a triangle covering the center.
+    static const float vertices[] = { -1, -1, 1, -1, 0, 1, -1, -1, -1, -1, -1, -1 };
+    QScopedPointer<QRhiBuffer> vbuf(rhi->newBuffer(QRhiBuffer::Immutable,
+                                                  QRhiBuffer::VertexBuffer, sizeof(vertices)));
+    QVERIFY(vbuf->create());
+    QScopedPointer<QRhiShaderResourceBindings> srb(rhi->newShaderResourceBindings());
+    QVERIFY(srb->create());
+    QScopedPointer<QRhiGraphicsPipeline> widePipeline(
+            createSimplePipeline(rhi.get(), srb.get(), rpDesc.get(), 4 * sizeof(float)));
+    QScopedPointer<QRhiGraphicsPipeline> narrowPipeline(
+            createSimplePipeline(rhi.get(), srb.get(), rpDesc.get()));
+    QVERIFY(widePipeline);
+    QVERIFY(narrowPipeline);
+
+    QRhiCommandBuffer *cb = nullptr;
+    QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
+    QRhiResourceUpdateBatch *updates = rhi->nextResourceUpdateBatch();
+    updates->uploadStaticBuffer(vbuf.get(), vertices);
+    cb->beginPass(rt.get(), Qt::blue, { 1.0f, 0 }, updates);
+    const QRhiCommandBuffer::VertexInput binding(vbuf.get(), 0);
+    cb->setGraphicsPipeline(widePipeline.get());
+    cb->setViewport({ 0, 0, float(size.width()), float(size.height()) });
+    cb->setShaderResources(srb.get());
+    cb->setVertexInput(0, 1, &binding);
+    cb->draw(3);
+    cb->setGraphicsPipeline(narrowPipeline.get());
+    cb->setShaderResources(srb.get());
+    cb->setVertexInput(0, 1, &binding);
+    cb->draw(3);
+
+    QRhiReadbackResult readResult;
+    QRhiResourceUpdateBatch *readback = rhi->nextResourceUpdateBatch();
+    readback->readBackTexture(texture.get(), &readResult);
+    cb->endPass(readback);
+    QCOMPARE(rhi->endOffscreenFrame(), QRhi::FrameOpSuccess);
+
+    QCOMPARE(readResult.pixelSize, size);
+    const QImage image(reinterpret_cast<const uchar *>(readResult.data.constData()),
+                       size.width(), size.height(), QImage::Format_RGBA8888_Premultiplied);
+    QCOMPARE(image.pixelColor(size.width() / 2, size.height() / 2), QColor(Qt::red));
 }
 
 void tst_QRhi::frameEndBindsDefaultFramebuffer_data()

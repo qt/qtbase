@@ -631,6 +631,7 @@ struct QD3D11CommandBuffer : public QRhiCommandBuffer
     DXGI_FORMAT currentIndexFormat;
     ID3D11Buffer *currentVertexBuffers[D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT];
     quint32 currentVertexOffsets[D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT];
+    quint32 currentVertexStrides[D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT];
     quint32 currentStencilRef;
     QD3D11RenderTargetData::Views currentRenderTargetViews;
     QVarLengthArray<char, 128> pushConstantData;
@@ -694,6 +695,7 @@ struct QD3D11CommandBuffer : public QRhiCommandBuffer
         pushConstantData.clear();
         memset(currentVertexBuffers, 0, sizeof(currentVertexBuffers));
         memset(currentVertexOffsets, 0, sizeof(currentVertexOffsets));
+        memset(currentVertexStrides, 0, sizeof(currentVertexStrides));
         currentStencilRef = 0;
     }
 };

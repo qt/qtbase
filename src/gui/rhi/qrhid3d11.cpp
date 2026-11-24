@@ -1273,20 +1273,37 @@ void QRhiD3D11::setVertexInput(QRhiCommandBuffer *cb,
     QD3D11CommandBuffer *cbD = QRHI_RES(QD3D11CommandBuffer, cb);
     Q_ASSERT(cbD->recordingPass == QD3D11CommandBuffer::RenderPass);
 
+    const int maxBindings = QD3D11CommandBuffer::MAX_VERTEX_BUFFER_BINDING_COUNT;
+    if (bindingCount > maxBindings)
+        qWarning("Too many vertex buffer bindings (%d, max is %d)", bindingCount, maxBindings);
+
+    const auto *psD = QRHI_RES(QD3D11GraphicsPipeline, cbD->currentGraphicsPipeline);
+    const QRhiVertexInputLayout *inputLayout = psD ? &psD->m_vertexInputLayout : nullptr;
+    const int inputBindingCount = inputLayout
+            ? inputLayout->cendBindings() - inputLayout->cbeginBindings() : 0;
+    const int vertexBindingCount = qMin(qMin(bindingCount, maxBindings),
+                                        inputBindingCount - startBinding);
+
+    // The stride is part of IASetVertexBuffers state and can change with the
+    // pipeline even when the buffer and offset are reused.
     bool needsBindVBuf = false;
-    for (int i = 0; i < bindingCount; ++i) {
+    for (int i = 0; i < vertexBindingCount; ++i) {
         const int inputSlot = startBinding + i;
         QD3D11Buffer *bufD = QRHI_RES(QD3D11Buffer, bindings[i].first);
         Q_ASSERT(bufD->m_usage.testFlag(QRhiBuffer::VertexBuffer));
         if (bufD->m_type == QRhiBuffer::Dynamic)
             executeBufferHostWrites(bufD);
 
+        const quint32 offset = bindings[i].second;
+        const quint32 stride = inputLayout->bindingAt(inputSlot)->stride();
         if (cbD->currentVertexBuffers[inputSlot] != bufD->buffer
-                || cbD->currentVertexOffsets[inputSlot] != bindings[i].second)
+                || cbD->currentVertexOffsets[inputSlot] != offset
+                || cbD->currentVertexStrides[inputSlot] != stride)
         {
             needsBindVBuf = true;
             cbD->currentVertexBuffers[inputSlot] = bufD->buffer;
-            cbD->currentVertexOffsets[inputSlot] = bindings[i].second;
+            cbD->currentVertexOffsets[inputSlot] = offset;
+            cbD->currentVertexStrides[inputSlot] = stride;
         }
     }
 
@@ -1294,20 +1311,12 @@ void QRhiD3D11::setVertexInput(QRhiCommandBuffer *cb,
         QD3D11CommandBuffer::Command &cmd(cbD->commands.get());
         cmd.cmd = QD3D11CommandBuffer::Command::BindVertexBuffers;
         cmd.args.bindVertexBuffers.startSlot = startBinding;
-        if (bindingCount > QD3D11CommandBuffer::MAX_VERTEX_BUFFER_BINDING_COUNT) {
-            qWarning("Too many vertex buffer bindings (%d, max is %d)",
-                     bindingCount, QD3D11CommandBuffer::MAX_VERTEX_BUFFER_BINDING_COUNT);
-            bindingCount = QD3D11CommandBuffer::MAX_VERTEX_BUFFER_BINDING_COUNT;
-        }
-        cmd.args.bindVertexBuffers.slotCount = bindingCount;
-        QD3D11GraphicsPipeline *psD = QRHI_RES(QD3D11GraphicsPipeline, cbD->currentGraphicsPipeline);
-        const QRhiVertexInputLayout &inputLayout(psD->m_vertexInputLayout);
-        const int inputBindingCount = inputLayout.cendBindings() - inputLayout.cbeginBindings();
-        for (int i = 0, ie = qMin(bindingCount, inputBindingCount); i != ie; ++i) {
-            QD3D11Buffer *bufD = QRHI_RES(QD3D11Buffer, bindings[i].first);
-            cmd.args.bindVertexBuffers.buffers[i] = bufD->buffer;
-            cmd.args.bindVertexBuffers.offsets[i] = bindings[i].second;
-            cmd.args.bindVertexBuffers.strides[i] = inputLayout.bindingAt(i)->stride();
+        cmd.args.bindVertexBuffers.slotCount = vertexBindingCount;
+        for (int i = 0; i < vertexBindingCount; ++i) {
+            const int inputSlot = startBinding + i;
+            cmd.args.bindVertexBuffers.buffers[i] = cbD->currentVertexBuffers[inputSlot];
+            cmd.args.bindVertexBuffers.offsets[i] = cbD->currentVertexOffsets[inputSlot];
+            cmd.args.bindVertexBuffers.strides[i] = cbD->currentVertexStrides[inputSlot];
         }
     }
 
