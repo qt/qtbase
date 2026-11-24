@@ -226,6 +226,13 @@ void QWaylandXdgSurface::Toplevel::requestWindowStates(Qt::WindowStates states)
         return;
     }
 
+    // Unset fullscreen first, so that transition from fullscreen to maximize works.
+    if (changedStates & Qt::WindowFullScreen) {
+        if (!(states & Qt::WindowFullScreen)) {
+            unset_fullscreen();
+        }
+    }
+
     if (changedStates & Qt::WindowMaximized) {
         if (states & Qt::WindowMaximized)
             set_maximized();
@@ -239,8 +246,7 @@ void QWaylandXdgSurface::Toplevel::requestWindowStates(Qt::WindowStates states)
             if (screen) {
                 set_fullscreen(screen->output());
             }
-        } else
-            unset_fullscreen();
+        }
     }
 
 
