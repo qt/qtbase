@@ -93,7 +93,26 @@ QAndroidStyle::QAndroidStyle()
             break;
         }
     }
+    for (auto it = m_androidControlsHash.cbegin(); it != m_androidControlsHash.cend(); ++it) {
+        if (it.value()->hasDrawable()) {
+            m_hasAndroidDrawables = true;
+            break;
+        }
+    }
     *object = QJsonObject(); // free memory
+}
+
+QAndroidStyle::AndroidControl *QAndroidStyle::androidControl(ItemType itemType) const
+{
+    const auto it = m_androidControlsHash.constFind(int(itemType));
+    if (it == m_androidControlsHash.constEnd() || !it.value()->hasDrawable())
+        return nullptr;
+    return it.value();
+}
+
+QAndroidStyle::AndroidCompoundButtonControl *QAndroidStyle::checkBoxControl() const
+{
+    return m_checkBoxControl && m_checkBoxControl->hasDrawable() ? m_checkBoxControl : nullptr;
 }
 
 QAndroidStyle::~QAndroidStyle()
@@ -253,16 +272,14 @@ void QAndroidStyle::drawPrimitive(PrimitiveElement pe,
                                   const QWidget *w) const
 {
     const ItemType itemType = qtControl(pe);
-    AndroidControlsHash::const_iterator it = itemType != QC_UnknownType
-                                             ? m_androidControlsHash.find(itemType)
-                                             : m_androidControlsHash.end();
-    if (it != m_androidControlsHash.end()) {
+    AndroidControl *control = androidControl(itemType);
+    if (control) {
         if (itemType != QC_EditText) {
-            it.value()->drawControl(opt, p, w);
+            control->drawControl(opt, p, w);
         } else {
             QStyleOption copy(*opt);
             copy.state &= ~QStyle::State_Sunken;
-            it.value()->drawControl(&copy, p, w);
+            control->drawControl(&copy, p, w);
         }
     } else if (pe == PE_FrameGroupBox) {
         if (const QStyleOptionFrame *frame = qstyleoption_cast<const QStyleOptionFrame *>(opt)) {
@@ -290,18 +307,14 @@ void QAndroidStyle::drawControl(QStyle::ControlElement element,
                                 const QWidget *w) const
 {
     const ItemType itemType = qtControl(element);
-    AndroidControlsHash::const_iterator it = itemType != QC_UnknownType
-                                             ? m_androidControlsHash.find(itemType)
-                                             : m_androidControlsHash.end();
-    if (it != m_androidControlsHash.end()) {
-        AndroidControl *androidControl = it.value();
-
+    AndroidControl *control = androidControl(itemType);
+    if (control) {
         if (element != QStyle::CE_CheckBoxLabel
                 && element != QStyle::CE_PushButtonLabel
                 && element != QStyle::CE_RadioButtonLabel
                 && element != QStyle::CE_TabBarTabLabel
                 && element != QStyle::CE_ProgressBarLabel) {
-            androidControl->drawControl(opt, p, w);
+            control->drawControl(opt, p, w);
         }
 
         if (element != QStyle::CE_PushButtonBevel
@@ -311,7 +324,7 @@ void QAndroidStyle::drawControl(QStyle::ControlElement element,
             case QC_Button:
                 if (const QStyleOptionButton *buttonOption =
                     qstyleoption_cast<const QStyleOptionButton *>(opt)) {
-                    QMargins padding = androidControl->padding();
+                    QMargins padding = control->padding();
                     QStyleOptionButton copy(*buttonOption);
                     copy.rect.adjust(padding.left(), padding.top(), -padding.right(), -padding.bottom());
                     QFusionStyle::drawControl(CE_PushButtonLabel, &copy, p, w);
@@ -331,7 +344,7 @@ void QAndroidStyle::drawControl(QStyle::ControlElement element,
             case QC_Combobox:
                 if (const QStyleOptionComboBox *comboboxOption =
                     qstyleoption_cast<const QStyleOptionComboBox *>(opt)) {
-                    QMargins padding = androidControl->padding();
+                    QMargins padding = control->padding();
                     QStyleOptionComboBox copy (*comboboxOption);
                     copy.rect.adjust(padding.left(), padding.top(), -padding.right(), -padding.bottom());
                     QFusionStyle::drawControl(CE_ComboBoxLabel, comboboxOption, p, w);
@@ -352,11 +365,8 @@ QRect QAndroidStyle::subElementRect(SubElement subElement,
                                     const QWidget *widget) const
 {
     const ItemType itemType = qtControl(subElement);
-    AndroidControlsHash::const_iterator it = itemType != QC_UnknownType
-                                             ? m_androidControlsHash.find(itemType)
-                                             : m_androidControlsHash.end();
-    if (it != m_androidControlsHash.end())
-        return it.value()->subElementRect(subElement, option, widget);
+    if (AndroidControl *control = androidControl(itemType))
+        return control->subElementRect(subElement, option, widget);
     return QFusionStyle::subElementRect(subElement, option, widget);
 }
 
@@ -366,15 +376,13 @@ void QAndroidStyle::drawComplexControl(ComplexControl cc,
                                        const QWidget *widget) const
 {
     const ItemType itemType = qtControl(cc);
-    AndroidControlsHash::const_iterator it = itemType != QC_UnknownType
-                                             ? m_androidControlsHash.find(itemType)
-                                             : m_androidControlsHash.end();
-    if (it != m_androidControlsHash.end()) {
-        it.value()->drawControl(opt, p, widget);
+    if (AndroidControl *control = androidControl(itemType)) {
+        control->drawControl(opt, p, widget);
         return;
     }
     if (cc == CC_GroupBox) {
-        if (!m_checkBoxControl) {
+        AndroidCompoundButtonControl *checkBox = checkBoxControl();
+        if (!checkBox) {
             QFusionStyle::drawComplexControl(cc, opt, p, widget);
             return;
         }
@@ -435,7 +443,7 @@ void QAndroidStyle::drawComplexControl(ComplexControl cc,
                 QStyleOptionButton box;
                 box.QStyleOption::operator=(*groupBox);
                 box.rect = checkBoxRect;
-                m_checkBoxControl->drawControl(&box, p, widget);
+                checkBox->drawControl(&box, p, widget);
             }
         }
         return;
@@ -449,18 +457,15 @@ QStyle::SubControl QAndroidStyle::hitTestComplexControl(ComplexControl cc,
                                                         const QWidget *widget) const
 {
     const ItemType itemType = qtControl(cc);
-    AndroidControlsHash::const_iterator it = itemType != QC_UnknownType
-                                             ? m_androidControlsHash.find(itemType)
-                                             : m_androidControlsHash.end();
-    if (it != m_androidControlsHash.end()) {
+    if (AndroidControl *control = androidControl(itemType)) {
         switch (cc) {
         case CC_Slider:
             if (const QStyleOptionSlider *slider = qstyleoption_cast<const QStyleOptionSlider *>(opt)) {
-                QRect r = it.value()->subControlRect(slider, SC_SliderHandle, widget);
+                QRect r = control->subControlRect(slider, SC_SliderHandle, widget);
                 if (r.isValid() && r.contains(pt)) {
                     return SC_SliderHandle;
                 } else {
-                    r = it.value()->subControlRect(slider, SC_SliderGroove, widget);
+                    r = control->subControlRect(slider, SC_SliderGroove, widget);
                     if (r.isValid() && r.contains(pt))
                         return SC_SliderGroove;
                 }
@@ -478,21 +483,19 @@ QRect QAndroidStyle::subControlRect(ComplexControl cc,
                                     SubControl sc,
                                     const QWidget *widget) const
 {
-    if (cc == CC_GroupBox && !m_checkBoxControl)
+    AndroidCompoundButtonControl *checkBox = checkBoxControl();
+    if (cc == CC_GroupBox && !checkBox)
         return QFusionStyle::subControlRect(cc, opt, sc, widget);
 
     const ItemType itemType = qtControl(cc);
-    AndroidControlsHash::const_iterator it = itemType != QC_UnknownType
-                                             ? m_androidControlsHash.find(itemType)
-                                             : m_androidControlsHash.end();
-    if (it != m_androidControlsHash.end())
-        return it.value()->subControlRect(opt, sc, widget);
+    if (AndroidControl *control = androidControl(itemType))
+        return control->subControlRect(opt, sc, widget);
     QRect rect = opt->rect;
     switch (cc) {
         case CC_GroupBox: {
             if (const QStyleOptionGroupBox *groupBox = qstyleoption_cast<const QStyleOptionGroupBox *>(opt)) {
                 QSize textSize = opt->fontMetrics.boundingRect(groupBox->text).size() + QSize(2, 2);
-                QSize checkBoxSize = m_checkBoxControl->size(opt);
+                QSize checkBoxSize = checkBox->size(opt);
                 int indicatorWidth = checkBoxSize.width();
                 int indicatorHeight = checkBoxSize.height();
                 QRect checkBoxRect;
@@ -540,26 +543,45 @@ QRect QAndroidStyle::subControlRect(ComplexControl cc,
 int QAndroidStyle::pixelMetric(PixelMetric metric, const QStyleOption *option,
                         const QWidget *widget) const
 {
+    // The zero metrics assume the Android drawables provide the padding/frame
+    // that Fusion would add, keep Fusion's metrics otherwise.
     switch (metric) {
     case PM_ButtonMargin:
+        if (androidControl(QC_Button))
+            return 0;
+        break;
     case PM_FocusFrameVMargin:
     case PM_FocusFrameHMargin:
+        if (androidControl(QC_View))
+            return 0;
+        break;
     case PM_ComboBoxFrameWidth:
+        if (androidControl(QC_Combobox))
+            return 0;
+        break;
     case PM_SpinBoxFrameWidth:
+        // Android has no spin box of its own, use an Android line edit.
+        if (androidControl(QC_EditText))
+            return 0;
+        break;
     case PM_ScrollBarExtent:
-        return 0;
+        // Android overlay scroll bars take no layout space.
+        if (hasAndroidDrawables())
+            return 0;
+        break;
     case PM_IndicatorWidth:
-        if (m_checkBoxControl)
-            return m_checkBoxControl->size(option).width();
-        return QFusionStyle::pixelMetric(metric, option, widget);
     case PM_IndicatorHeight:
-        if (m_checkBoxControl)
-            return m_checkBoxControl->size(option).height();
-        return QFusionStyle::pixelMetric(metric, option, widget);
+        if (m_checkBoxControl) {
+            const QSize size = m_checkBoxControl->size(option);
+            if (size.isValid())
+                return metric == PM_IndicatorWidth ? size.width() : size.height();
+        }
+        break;
     default:
-        return QFusionStyle::pixelMetric(metric, option, widget);
+        break;
     }
 
+    return QFusionStyle::pixelMetric(metric, option, widget);
 }
 
 QSize QAndroidStyle::sizeFromContents(ContentsType ct,
@@ -598,15 +620,13 @@ QSize QAndroidStyle::sizeFromContents(ContentsType ct,
         }
     }
     const ItemType itemType = qtControl(ct);
-    AndroidControlsHash::const_iterator it = itemType != QC_UnknownType
-                                             ? m_androidControlsHash.find(itemType)
-                                             : m_androidControlsHash.end();
-    if (it != m_androidControlsHash.end())
-        return it.value()->sizeFromContents(opt, sz, w);
-    if (ct == CT_GroupBox && m_checkBoxControl) {
+    if (AndroidControl *control = androidControl(itemType))
+        return control->sizeFromContents(opt, sz, w);
+    AndroidCompoundButtonControl *checkBox = ct == CT_GroupBox ? checkBoxControl() : nullptr;
+    if (checkBox) {
         if (const QStyleOptionGroupBox *groupBox = qstyleoption_cast<const QStyleOptionGroupBox *>(opt)) {
             QSize textSize = opt->fontMetrics.boundingRect(groupBox->text).size() + QSize(2, 2);
-            QSize checkBoxSize = m_checkBoxControl->size(opt);
+            QSize checkBoxSize = checkBox->size(opt);
             int indicatorWidth = checkBoxSize.width();
             int indicatorHeight = checkBoxSize.height();
             QRect checkBoxRect;
