@@ -477,6 +477,20 @@ void QXcbConnection::xi2SetupDevices()
         });
     };
 
+    // X moves a slave to another master instead of removing it when
+    // XIRemoveMaster is sent with return_mode=ATTACH: the device keeps its ID
+    // and is reported with the new attachment. Slaves are QObject children of
+    // their master, so mirror the reported attachment here; otherwise deleting
+    // the old master deletes a slave that X still reports.
+    auto updateParent = [](const xcb_input_xi_device_info_t *deviceInfo) {
+        auto *device = const_cast<QInputDevice *>(QInputDevicePrivate::fromId(deviceInfo->deviceid));
+        auto *master = const_cast<QInputDevice *>(QInputDevicePrivate::fromId(deviceInfo->attachment));
+        if (device && master && device->parent() != master) {
+            device->setParent(master);
+            QInputDevicePrivate::get(device)->seatName = master->seatName();
+        }
+    };
+
     // XInput doesn't provide a way to identify "seats"; but each device has an attachment to another device.
     // So we make up a seatId: master-keyboard-id << 16 | master-pointer-id.
 
@@ -524,6 +538,8 @@ void QXcbConnection::xi2SetupDevices()
                 QInputDevice *master = const_cast<QInputDevice *>(QInputDevicePrivate::fromId(deviceInfo->attachment));
                 Q_ASSERT(master);
                 xi2SetupSlavePointerDevice(deviceInfo, qobject_cast<QPointingDevice *>(master));
+            } else {
+                updateParent(deviceInfo);
             }
         } break;
         case XCB_INPUT_DEVICE_TYPE_SLAVE_KEYBOARD: {
@@ -534,6 +550,8 @@ void QXcbConnection::xi2SetupDevices()
                     QString::fromUtf8(xcb_input_xi_device_info_name(deviceInfo),
                                       xcb_input_xi_device_info_name_length(deviceInfo)), deviceInfo->deviceid,
                     QInputDevice::DeviceType::Keyboard, master->seatName(), master));
+            } else {
+                updateParent(deviceInfo);
             }
         } break;
         case XCB_INPUT_DEVICE_TYPE_FLOATING_SLAVE:
