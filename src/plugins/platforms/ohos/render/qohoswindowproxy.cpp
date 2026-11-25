@@ -1254,17 +1254,17 @@ void QOhosWindowProxy::setWindowTitleMoveEnabled(bool enabled, JsCallBatch &jsCa
 
 void QOhosWindowProxy::setWindowShadowRadius(double radius, JsCallBatch &jsCallBatch)
 {
-    if (!(QOhosDeviceInfo::is2in1() || QOhosDeviceInfo::isTablet())) {
-        qOhosPrintfWarning("%s: can be used only on 2-in-1 devices or tablets - skipping", Q_FUNC_INFO);
-        return;
-    }
-
     if (qtIsMainWindow())
         return;
 
     jsCallBatch.submit(
-        [this, radius](QOhosJsState &) {
-            m_jsScopeData->jsWindowRef->eval("setWindowShadowRadius(*)", {radius});
+        [this, radius](QOhosJsState &jsState) {
+            constexpr auto capabilityNotSupportedErrorCode = 801;
+            QtOhos::runIgnoringJsBusinessError(
+                jsState, {capabilityNotSupportedErrorCode}, "setWindowShadowRadius()",
+                [&]() {
+                    m_jsScopeData->jsWindowRef->eval("setWindowShadowRadius(*)", {radius});
+                });
         },
         Q_FUNC_INFO);
 }
