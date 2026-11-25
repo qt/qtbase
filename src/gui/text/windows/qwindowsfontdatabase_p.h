@@ -81,11 +81,14 @@ public:
         FontHandle(const QString &name) : faceName(name) {}
 #if QT_CONFIG(directwrite)
         FontHandle(IDWriteFontFace *face, const QString &name);
+        FontHandle(IDWriteFont *font, const QString &name);
 #endif // !QT_NO_DIRECTWRITE
         ~FontHandle();
 
 #if QT_CONFIG(directwrite)
         IDWriteFontFace *fontFace = nullptr;
+        IDWriteFont *font = nullptr;
+        bool fontFaceCreationFailed = false;
 #endif // !QT_NO_DIRECTWRITE
         QString faceName;
     };

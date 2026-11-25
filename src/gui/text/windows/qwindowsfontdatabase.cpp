@@ -1114,6 +1114,12 @@ void QWindowsFontDatabase::removeApplicationFonts()
 }
 
 #if QT_CONFIG(directwrite)
+QWindowsFontDatabase::FontHandle::FontHandle(IDWriteFont *font, const QString &name)
+    : font(font), faceName(name)
+{
+    font->AddRef();
+}
+
 QWindowsFontDatabase::FontHandle::FontHandle(IDWriteFontFace *face, const QString &name)
     : fontFace(face), faceName(name)
 {
@@ -1127,6 +1133,8 @@ QWindowsFontDatabase::FontHandle::~FontHandle()
 #if QT_CONFIG(directwrite)
     if (fontFace != nullptr)
         fontFace->Release();
+    if (font != nullptr)
+        font->Release();
 #endif // !QT_NO_DIRECTWRITE
 }
 

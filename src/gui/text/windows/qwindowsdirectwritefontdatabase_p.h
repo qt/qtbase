@@ -76,6 +76,8 @@ private:
                                        std::function<void(const QString &, const QString &)> registerFamily);
 
     QSupportedWritingSystems supportedWritingSystems(IDWriteFontFace *face) const;
+    bool supportedWritingSystems(IDWriteFont *font, IDWriteGdiInterop1 *gdiInterop1,
+                                 QSupportedWritingSystems *writingSystems) const;
 
     QHash<QString, IDWriteFontFamily *> m_populatedFonts;
     QSet<QString> m_populatedBitmapFonts;
