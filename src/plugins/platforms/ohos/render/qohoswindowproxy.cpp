@@ -995,13 +995,9 @@ void QOhosWindowProxy::setWindowLimits(const QSize &minSize, const QSize &maxSiz
                     {"maxHeight", maxSize.height()},
                 });
 
-            std::vector<QNapi::ValueWrapper> setWindowLimitsArgs = {windowLimits};
-            if (QOhosDeviceInfo::is2in1()) {
-                constexpr bool isForcible = true;
-                setWindowLimitsArgs.push_back(isForcible);
-            }
+            constexpr bool isForcible = true;
             m_jsScopeData->jsWindowRef->evalToPromiseOrRejectOnThrow(
-                "setWindowLimits(*)", setWindowLimitsArgs)
+                "setWindowLimits(*)", {windowLimits, isForcible})
             .onCatch(QtOhos::makeErrorLoggingJsCallback("setWindowLimits()"))
             .onFinally(std::move(taskPromise).makeChained(Q_FUNC_INFO));
         },
