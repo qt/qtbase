@@ -57,7 +57,7 @@ class QtActivityLoader extends QtLoader {
         return size;
     }
 
-    private void setupStyleExtraction()
+    void setupStyleExtraction()
     {
         int displayDensity = m_activity.getResources().getDisplayMetrics().densityDpi;
         setEnvironmentVariable("QT_ANDROID_THEME_DISPLAY_DPI", String.valueOf(displayDensity));
@@ -77,8 +77,6 @@ class QtActivityLoader extends QtLoader {
 
         setEnvironmentVariable("QT_USE_ANDROID_NATIVE_DIALOGS", String.valueOf(1));
         setEnvironmentVariable("QT_ANDROID_APP_ICON_SIZE", String.valueOf(getAppIconSize()));
-
-        setupStyleExtraction();
 
         Intent intent = m_activity.getIntent();
         if (intent == null) {

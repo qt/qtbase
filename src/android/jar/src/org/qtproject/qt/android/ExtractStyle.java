@@ -592,7 +592,15 @@ class ExtractStyle {
             Object state = getAccessibleField(NinePatchDrawable.class, "mNinePatchState").get(d);
             np = (NinePatch) getAccessibleField(Objects.requireNonNull(state).getClass(), "mNinePatch").get(state);
         }
-        return getJsonChunkInfo(extractNativeChunkInfo20(getAccessibleField(Objects.requireNonNull(np).getClass(), "mNativeChunk").getLong(np)));
+        try {
+            long nativeChunk = getAccessibleField(
+                Objects.requireNonNull(np).getClass(), "mNativeChunk").getLong(np);
+            return getJsonChunkInfo(extractNativeChunkInfo20(nativeChunk));
+        } catch (UnsatisfiedLinkError e) {
+            // Only the nine-patch stretch data is lost if the native helper is missing.
+            Log.e(QtTAG, "Failed to read nine-patch chunk data: " + e);
+            return new JSONObject();
+        }
     }
 
     private JSONObject getRippleDrawable(Object drawable, String filename, Rect padding) {

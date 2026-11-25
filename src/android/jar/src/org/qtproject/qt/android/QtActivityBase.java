@@ -134,6 +134,7 @@ public class QtActivityBase extends Activity
                 }
 
                 if (result == QtLoader.LoadingResult.Succeeded) {
+                    loader.setupStyleExtraction();
                     loader.appendApplicationParameters(m_applicationParams);
                     final String params = loader.getApplicationParameters();
                     m_delegate.startNativeApplication(params, loader.getMainLibraryPath());
