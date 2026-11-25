@@ -2,6 +2,8 @@
 centos
 opensuse-leap
 macos
+# QTBUG-149722
+harmonyos
 [resizeTimer]
 macos
 
