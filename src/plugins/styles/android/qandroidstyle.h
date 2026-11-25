@@ -219,6 +219,9 @@ public:
                                        const QWidget *w) const;
         virtual QMargins padding();
         virtual QSize size(const QStyleOption *option);
+
+        // Only usable if the extraction actually provided a drawable.
+        virtual bool hasDrawable() const { return backgroundDrawable() != nullptr; }
     protected:
         virtual const AndroidDrawable * backgroundDrawable() const;
         const AndroidDrawable *m_background;
@@ -244,14 +247,18 @@ public:
     public:
         AndroidProgressBarControl(const QVariantMap &control, ItemType itemType);
         virtual ~AndroidProgressBarControl();
-        virtual void drawControl(const QStyleOption *option, QPainter *p, const QWidget *w);
-        virtual QRect subElementRect(SubElement subElement,
-                                     const QStyleOption *option,
-                                     const QWidget *widget = nullptr) const;
+        void drawControl(const QStyleOption *option, QPainter *p, const QWidget *w) override;
+        QRect subElementRect(SubElement subElement,
+                             const QStyleOption *option,
+                             const QWidget *widget = nullptr) const override;
 
         QSize sizeFromContents(const QStyleOption *opt,
                                const QSize &contentsSize,
-                               const QWidget *w) const;
+                               const QWidget *w) const override;
+
+        bool hasDrawable() const override {
+            return AndroidControl::hasDrawable() || m_progressDrawable || m_indeterminateDrawable;
+        }
     protected:
         AndroidDrawable *m_progressDrawable;
         AndroidDrawable *m_indeterminateDrawable;
@@ -264,11 +271,15 @@ public:
     public:
         AndroidSeekBarControl(const QVariantMap &control, ItemType itemType);
         virtual ~AndroidSeekBarControl();
-        virtual void drawControl(const QStyleOption *option, QPainter *p, const QWidget *w);
+        void drawControl(const QStyleOption *option, QPainter *p, const QWidget *w) override;
         QSize sizeFromContents(const QStyleOption *opt,
-                                       const QSize &contentsSize, const QWidget *w) const;
+                               const QSize &contentsSize, const QWidget *w) const override;
         QRect subControlRect(const QStyleOptionComplex *option, SubControl sc,
-                             const QWidget *widget = nullptr) const;
+                             const QWidget *widget = nullptr) const override;
+
+        bool hasDrawable() const override {
+            return AndroidProgressBarControl::hasDrawable() || m_seekBarThumb;
+        }
     private:
         AndroidDrawable *m_seekBarThumb;
     };
@@ -337,6 +348,11 @@ private:
     AndroidControlsHash m_androidControlsHash;
     QPalette m_standardPalette;
     AndroidCompoundButtonControl *m_checkBoxControl = nullptr;
+
+    AndroidControl *androidControl(ItemType itemType) const;
+    AndroidCompoundButtonControl *checkBoxControl() const;
+    bool hasAndroidDrawables() const { return m_hasAndroidDrawables; }
+    bool m_hasAndroidDrawables = false;
 };
 
 QT_END_NAMESPACE
