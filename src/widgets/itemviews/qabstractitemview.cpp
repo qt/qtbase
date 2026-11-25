@@ -1928,6 +1928,14 @@ void QAbstractItemView::mouseMoveEvent(QMouseEvent *event)
 
 #if QT_CONFIG(draganddrop)
     if (state() == DraggingState) {
+        if (event->buttons() == Qt::NoButton) {
+            stopAutoScroll();
+            setState(NoState);
+            d->hover = QModelIndex();
+            d->viewport->update();
+            return;
+        }
+
         d->maybeStartDrag(bottomRight);
         return;
     }

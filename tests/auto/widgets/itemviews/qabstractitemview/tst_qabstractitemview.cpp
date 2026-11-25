@@ -132,6 +132,7 @@ private slots:
     void dragSelectAfterNewPress();
     void dragWithSecondClick_data();
     void dragWithSecondClick();
+    void noDragOnMouseMoveWithoutButton();
     void clickAfterDoubleClick();
     void selectionCommand_data();
     void selectionCommand();
@@ -2538,6 +2539,61 @@ void tst_QAbstractItemView::dragWithSecondClick()
     QVERIFY(QApplication::sendEvent(view->viewport(), &mouseMoveEvent));
     QVERIFY(dragRecorder->dragStarted);
     QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, dragTo);
+}
+
+void tst_QAbstractItemView::noDragOnMouseMoveWithoutButton()
+{
+    QStandardItemModel model;
+    for (int i = 0; i < 10; ++i) {
+        QStandardItem *item = new QStandardItem(QString::number(i));
+        item->setDragEnabled(true);
+        model.appendRow(item);
+    }
+
+    DragRecorderView<QListView> view;
+    view.setModel(&model);
+    view.setFixedSize(160, 650); // Minimum width for windows with frame on Windows 8
+    view.setDragEnabled(true);
+    view.setDragDropMode(QAbstractItemView::InternalMove);
+    centerOnScreen(&view);
+    moveCursorAway(&view);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    const QModelIndex index = model.index(0, 0);
+    const QPoint pressPos = view.visualRect(index).center();
+
+    // Select the item first, so that a subsequent right-button move can enter
+    // DraggingState through the regular mouseMoveEvent() code path.
+    QTest::mouseClick(view.viewport(), Qt::LeftButton, Qt::NoModifier, pressPos);
+    QTest::mousePress(view.viewport(), Qt::RightButton, Qt::NoModifier, pressPos);
+
+    // A small move with the button down sets DraggingState without reaching
+    // the drag start distance.
+    const int startDistance = QApplication::startDragDistance();
+    const QPoint smallMovePos = pressPos + QPoint(qMax(0, startDistance - 1), 0);
+    QMouseEvent moveWithButton(QEvent::MouseMove, smallMovePos,
+                               view.viewport()->mapToGlobal(smallMovePos),
+                               Qt::NoButton, Qt::RightButton, Qt::NoModifier);
+    QVERIFY(QApplication::sendEvent(view.viewport(), &moveWithButton));
+    QCOMPARE(view.state(), QAbstractItemView::DraggingState);
+    QVERIFY(!view.dragStarted);
+
+    // Deliberately do not deliver the right-button release: a context menu
+    // can consume it, leaving the view in DraggingState. A later move with no
+    // button pressed must not start a drag.
+    view.viewport()->setMouseTracking(true);
+    const int distance = qMax(20, 2 * startDistance);
+    const QPoint movePos = pressPos + QPoint(distance, distance);
+    QMouseEvent moveEvent(QEvent::MouseMove, movePos,
+                          view.viewport()->mapToGlobal(movePos),
+                          Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QVERIFY(QApplication::sendEvent(view.viewport(), &moveEvent));
+
+    QVERIFY(!view.dragStarted);
+    QCOMPARE(view.state(), QAbstractItemView::NoState);
+
+    QTest::mouseRelease(view.viewport(), Qt::RightButton, Qt::NoModifier, movePos);
 }
 
 void tst_QAbstractItemView::clickAfterDoubleClick()
