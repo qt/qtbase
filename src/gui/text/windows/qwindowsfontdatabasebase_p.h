@@ -24,6 +24,7 @@
 #if QT_CONFIG(directwrite)
     struct IDWriteFactory;
     struct IDWriteGdiInterop;
+    struct IDWriteFont;
     struct IDWriteFontFace;
 #endif
 

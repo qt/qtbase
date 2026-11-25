@@ -135,6 +135,13 @@ void QWindowsDirectWriteFontDatabase::populateFamily(const QString &familyName)
     const bool antialias = false;
     const int size = SMOOTH_SCALABLE;
 
+    DirectWriteScope<IDWriteGdiInterop> gdiInterop;
+    DirectWriteScope<IDWriteGdiInterop1> gdiInterop1;
+    if (SUCCEEDED(data()->directWriteFactory->GetGdiInterop(&gdiInterop))) {
+        gdiInterop->QueryInterface(__uuidof(IDWriteGdiInterop1),
+                                   reinterpret_cast<void **>(&gdiInterop1));
+    }
+
     DirectWriteScope<IDWriteFontList> matchingFonts;
     if (SUCCEEDED(fontFamily->GetMatchingFonts(DWRITE_FONT_WEIGHT_REGULAR,
                                                DWRITE_FONT_STRETCH_NORMAL,
@@ -183,10 +190,8 @@ void QWindowsDirectWriteFontDatabase::populateFamily(const QString &familyName)
                 bool fixed = font2->IsMonospacedFont();
                 bool color = font2->IsColorFont();
 
-                DirectWriteScope<IDWriteFontFace> face;
-                if (SUCCEEDED(font->CreateFontFace(&face))) {
-                    QSupportedWritingSystems writingSystems = supportedWritingSystems(*face);
-
+                QSupportedWritingSystems writingSystems;
+                if (supportedWritingSystems(*font, *gdiInterop1, &writingSystems)) {
                     auto registerFontName = [&](const QString &rFamilyName,
                                                 const QString &rStyleName) {
                         qCDebug(lcQpaFonts) << "Family" << familyName << "has variant"
@@ -209,7 +214,7 @@ void QWindowsDirectWriteFontDatabase::populateFamily(const QString &familyName)
                                                             fixed,
                                                             color,
                                                             writingSystems,
-                                                            new FontHandle(*face, rFamilyName));
+                                                            new FontHandle(*font, rFamilyName));
                     };
 
                     // Register the standard face names
@@ -313,6 +318,33 @@ QSupportedWritingSystems QWindowsDirectWriteFontDatabase::supportedWritingSystem
     return writingSystems;
 }
 
+bool QWindowsDirectWriteFontDatabase::supportedWritingSystems(IDWriteFont *font,
+                                                              IDWriteGdiInterop1 *gdiInterop1,
+                                                              QSupportedWritingSystems *writingSystems) const
+{
+    FONTSIGNATURE signature = {};
+    // Prefers the GDI font signature, which avoids creating a font face.
+    const bool hasSignature = gdiInterop1 != nullptr
+            && SUCCEEDED(gdiInterop1->GetFontSignature(font, &signature))
+            && (signature.fsUsb[0] | signature.fsUsb[1] | signature.fsUsb[2]
+                | signature.fsUsb[3] | signature.fsCsb[0] | signature.fsCsb[1]) != 0;
+    if (hasSignature) {
+        quint32 unicodeRange[4] = { signature.fsUsb[0], signature.fsUsb[1],
+                                    signature.fsUsb[2], signature.fsUsb[3] };
+        quint32 codePageRange[2] = { signature.fsCsb[0], signature.fsCsb[1] };
+        *writingSystems = QPlatformFontDatabase::writingSystemsFromTrueTypeBits(unicodeRange,
+                                                                                 codePageRange);
+        return true;
+    }
+
+    DirectWriteScope<IDWriteFontFace> face;
+    if (FAILED(font->CreateFontFace(&face)))
+        return false;
+
+    *writingSystems = supportedWritingSystems(*face);
+    return true;
+}
+
 bool QWindowsDirectWriteFontDatabase::populateFamilyAliases(const QString &missingFamily)
 {
     // Skip over implementation in QWindowsFontDatabase
@@ -329,7 +361,16 @@ QFontEngine *QWindowsDirectWriteFontDatabase::fontEngine(const QByteArray &fontD
 
 QFontEngine *QWindowsDirectWriteFontDatabase::fontEngine(const QFontDef &fontDef, void *handle)
 {
-    const FontHandle *fontHandle = static_cast<const FontHandle *>(handle);
+    FontHandle *fontHandle = static_cast<FontHandle *>(handle);
+    // findFont() serializes access with the font database mutex.
+    if (fontHandle->font != nullptr && fontHandle->fontFace == nullptr
+        && !fontHandle->fontFaceCreationFailed) {
+        if (FAILED(fontHandle->font->CreateFontFace(&fontHandle->fontFace))) {
+            fontHandle->fontFaceCreationFailed = true;
+            qCWarning(lcQpaFonts) << "DirectWrite: Cannot create font face for"
+                                  << fontHandle->faceName << "; falling back to GDI";
+        }
+    }
     IDWriteFontFace *face = fontHandle->fontFace;
     if (face == nullptr) {
         qCDebug(lcQpaFonts) << "Falling back to GDI";
