@@ -1121,13 +1121,6 @@ void QOhosWindowProxy::setSubWindowModalEnabled(ModalityType modalityType, JsCal
     if (qtIsMainWindow())
         return;
 
-    if (modalityType == ModalityType::APPLICATION_MODALITY && !QOhosSettings::instance().isWindowPcModeEnabled()) {
-        qOhosPrintfWarning(
-            "%s: APPLICATION_MODALITY option can be used only on devices in the freeform window state - skipping",
-            Q_FUNC_INFO);
-        return;
-    }
-
     jsCallBatch.submit(
         [this, modalityType](QOhosJsState &jsState, QOhosTaskPromise<> taskPromise) {
             if (m_jsScopeData->isWindowClosing()) {
@@ -1136,7 +1129,20 @@ void QOhosWindowProxy::setSubWindowModalEnabled(ModalityType modalityType, JsCal
             }
             m_jsScopeData->jsWindowRef->evalToPromiseOrRejectOnThrow(
                 "setSubWindowModal(*)", {true, jsState.mapOhosEnumToJs(modalityType)})
-            .onCatch(QtOhos::makeErrorLoggingJsCallback("setSubWindowModal()"))
+            .onCatch([modalityType](const QtOhos::CallbackInfo &cbInfo) {
+                constexpr auto capabilityNotSupportedErrorCode = 801;
+                if (modalityType == ModalityType::APPLICATION_MODALITY && cbInfo.Length() != 0) {
+                    const auto error = cbInfo.getFirstArg<QNapi::Value>(Q_FUNC_INFO);
+                    if (QtOhos::tryExtractErrorInfoFromJsError(error).optCode
+                        == capabilityNotSupportedErrorCode) {
+                        qOhosPrintfWarning(
+                            "%s: native application modality requires Free Windows mode (%d) - ignoring",
+                            Q_FUNC_INFO, capabilityNotSupportedErrorCode);
+                        return;
+                    }
+                }
+                QtOhos::logJsCallbackError(cbInfo, "Got error from 'setSubWindowModal()'");
+            })
             .onFinally(std::move(taskPromise).makeChained(Q_FUNC_INFO));
         },
         Q_FUNC_INFO);
