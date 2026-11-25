@@ -1259,6 +1259,9 @@ void QOhosWindowProxy::setWindowShadowRadius(double radius, JsCallBatch &jsCallB
 
     jsCallBatch.submit(
         [this, radius](QOhosJsState &jsState) {
+            if (m_jsScopeData->isWindowClosing())
+                return;
+
             constexpr auto capabilityNotSupportedErrorCode = 801;
             QtOhos::runIgnoringJsBusinessError(
                 jsState, {capabilityNotSupportedErrorCode}, "setWindowShadowRadius()",
