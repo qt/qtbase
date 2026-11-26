@@ -370,6 +370,8 @@ QOhosWindowProxy::JsThreadInitResult QOhosWindowProxy::initInJsThread(
 
     m_jsScopeData.addAsyncCleanup(
         [](QOhosJsState &, JsScopeData &jsScopeData, QOhosTaskPromise<> donePromise) {
+            jsScopeData.m_eventListenersHandle.reset();
+
             jsScopeData.startJsTeardown();
             donePromise();
         });
@@ -1579,18 +1581,12 @@ QOhosWindowProxy::JsScopeData::JsScopeData(
 
 void QOhosWindowProxy::JsScopeData::startJsTeardown()
 {
-    if (isWindowClosingFromSystem(jsWindowRef->jsObject(), windowProxyType, qAbilityPeer)) {
-        windowDestroyedFromSystem = true;
+    if (isWindowClosingFromSystem(jsWindowRef->jsObject(), windowProxyType, qAbilityPeer))
         return;
-    }
 
     QtOhos::JsWindowsTracker::tagWindowAsClosing(jsWindowRef->jsObject(), "QOhosWindowProxy::JsScopeData teardown");
 
     if (windowProxyType == WindowProxyType::MainWindow) {
-        // NOTE - Set the windowDestroyedFromSystem flag here early
-        // to avoid callbacks being invoked directly as a result of
-        // calling terminate
-        windowDestroyedFromSystem = true;
         qOhosPrintfWarning(
             "Attempting to terminate qAbility with instance id: %s",
             jsWindowRef->owningQAbilityInstanceId().c_str());
