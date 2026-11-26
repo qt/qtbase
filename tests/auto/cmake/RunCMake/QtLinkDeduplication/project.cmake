@@ -11,6 +11,12 @@ elseif(POLICY_CASE MATCHES "cmp0179_new$")
     cmake_policy(SET CMP0179 NEW)
 endif()
 
+if(POLICY_CASE STREQUAL "force_cmp0156_old")
+    set(QT_FORCE_CMP0156_TO_VALUE OLD)
+elseif(POLICY_CASE STREQUAL "force_cmp0179_old")
+    set(QT_FORCE_CMP0179_TO_VALUE OLD)
+endif()
+
 find_package(Qt6 REQUIRED COMPONENTS Core)
 
 set(CMAKE_AUTOMOC ON)

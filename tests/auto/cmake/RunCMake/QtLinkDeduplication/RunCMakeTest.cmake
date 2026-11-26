@@ -34,6 +34,9 @@ set(policy_cases
     cmp0156_new_cmp0179_old
     cmp0156_new_cmp0179_new
     subdir_cmp0156_old
+    subdir_cmp0156_new_cmp0179_old
+    force_cmp0156_old
+    force_cmp0179_old
 )
 
 # The CMP0179 policy was introduced in CMake 3.31.
