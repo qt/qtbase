@@ -668,7 +668,7 @@ qt_internal_extend_target(Gui CONDITION QT_FEATURE_movie
         image/qmovie.cpp image/qmovie.h
 )
 
-qt_internal_extend_target(Gui CONDITION QT_FEATURE_png
+qt_internal_extend_target(Gui CONDITION QT_FEATURE_imageformat_png
     SOURCES
         image/qpnghandler.cpp image/qpnghandler_p.h
     LIBRARIES
@@ -677,7 +677,7 @@ qt_internal_extend_target(Gui CONDITION QT_FEATURE_png
 
 qt_internal_extend_target(Gui
     CONDITION
-        QT_FEATURE_png AND WIN32 AND MINGW AND
+        QT_FEATURE_imageformat_png AND WIN32 AND MINGW AND
         (CMAKE_CXX_COMPILER_VESION VERSION_EQUAL "8.1.0")
     COMPILE_OPTIONS
         -fno-reorder-blocks-and-partition

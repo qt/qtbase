@@ -5763,6 +5763,7 @@ QIcon QCommonStylePrivate::iconFromMacTheme(QCommonStyle::StandardPixmap standar
             return closeIcon;
         }
 
+#if QT_CONFIG(imageformat_png)
         case QStyle::SP_TitleBarNormalButton:
         case QStyle::SP_TitleBarCloseButton: {
             QIcon titleBarIcon;
@@ -5778,6 +5779,7 @@ QIcon QCommonStylePrivate::iconFromMacTheme(QCommonStyle::StandardPixmap standar
             }
             return titleBarIcon;
         }
+#endif
 
         case QStyle::SP_MessageBoxQuestion:
         case QStyle::SP_MessageBoxInformation:
@@ -5835,9 +5837,9 @@ QIcon QCommonStylePrivate::iconFromResourceTheme(QCommonStyle::StandardPixmap st
                                                  const QStyleOption *option,
                                                  const QWidget *widget) const
 {
-    Q_Q(const QCommonStyle);
     QIcon icon;
-#ifndef QT_NO_IMAGEFORMAT_PNG
+#if QT_CONFIG(imageformat_png)
+    Q_Q(const QCommonStyle);
     switch (standardIcon) {
     case QStyle::SP_MessageBoxInformation:
         addIconFiles(u"information-", pngIconSizes, icon);
@@ -6052,11 +6054,11 @@ QIcon QCommonStylePrivate::iconFromResourceTheme(QCommonStyle::StandardPixmap st
     default:
         break;
     }
-#else // QT_NO_IMAGEFORMAT_PNG
+#else // QT_CONFIG(imageformat_png)
     Q_UNUSED(standardIcon);
     Q_UNUSED(option);
     Q_UNUSED(widget);
-#endif // QT_NO_IMAGEFORMAT_PNG
+#endif // QT_CONFIG(imageformat_png)
     return icon;
 }
 

@@ -5,9 +5,6 @@
 #include <qimageiohandler.h>
 #include <qstringlist.h>
 
-#ifdef QT_NO_IMAGEFORMAT_JPEG
-#undef QT_NO_IMAGEFORMAT_JPEG
-#endif
 #include <qjpeghandler_p.h>
 
 QT_BEGIN_NAMESPACE
