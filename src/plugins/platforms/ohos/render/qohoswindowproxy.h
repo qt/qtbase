@@ -270,10 +270,10 @@ private:
             QtOhos::QObjectThreadSafeRef owningQWindowRef);
         JsScopeData(JsScopeData &&) = default;
         JsScopeData &operator=(JsScopeData &&) = default;
-        ~JsScopeData();
         JsScopeData(const JsScopeData &) = delete;
         JsScopeData &operator=(const JsScopeData &) = delete;
 
+        void startJsTeardown();
         std::shared_ptr<void> registerEventListener(
             const std::string &eventName,
             void (JsScopeData::*handleFunctions)(const QtOhos::CallbackInfo &),
