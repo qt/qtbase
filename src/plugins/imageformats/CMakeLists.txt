@@ -4,7 +4,7 @@
 if(QT_FEATURE_ico)
     add_subdirectory(ico)
 endif()
-if(QT_FEATURE_jpeg)
+if(QT_FEATURE_imageformat_jpeg)
     add_subdirectory(jpeg)
 endif()
 if(QT_FEATURE_gif)

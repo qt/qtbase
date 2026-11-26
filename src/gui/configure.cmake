@@ -1217,7 +1217,6 @@ qt_feature("jpeg" PRIVATE
     CONDITION QT_FEATURE_imageformatplugin
     DISABLE INPUT_libjpeg STREQUAL 'no'
 )
-qt_feature_definition("jpeg" "QT_NO_IMAGEFORMAT_JPEG" NEGATE VALUE "1")
 qt_feature("system-jpeg" PRIVATE SYSTEM_LIBRARY
     LABEL "  Using system libjpeg"
     CONDITION QT_FEATURE_jpeg AND JPEG_FOUND
@@ -1228,7 +1227,6 @@ qt_feature("png" PRIVATE
     LABEL "PNG"
     DISABLE INPUT_libpng STREQUAL 'no'
 )
-qt_feature_definition("png" "QT_NO_IMAGEFORMAT_PNG" NEGATE)
 qt_feature("system-png" PRIVATE SYSTEM_LIBRARY
     LABEL "  Using system libpng"
     AUTODETECT QT_FEATURE_system_zlib
@@ -1454,12 +1452,14 @@ qt_feature("imageformat_png" PUBLIC
     SECTION "Images"
     LABEL "PNG Image Format"
     PURPOSE "Supports the Portable Network Graphics image file format."
+    CONDITION QT_FEATURE_png
 )
 qt_feature_definition("imageformat_png" "QT_NO_IMAGEFORMAT_PNG" NEGATE VALUE "1")
 qt_feature("imageformat_jpeg" PUBLIC
     SECTION "Images"
     LABEL "JPEG Image Format"
     PURPOSE "Supports the Joint Photographic Experts Group image file format."
+    CONDITION QT_FEATURE_jpeg
 )
 qt_feature_definition("imageformat_jpeg" "QT_NO_IMAGEFORMAT_JPEG" NEGATE VALUE "1")
 qt_feature("image_heuristic_mask" PUBLIC
