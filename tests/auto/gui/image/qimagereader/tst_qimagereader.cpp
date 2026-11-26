@@ -727,6 +727,7 @@ void tst_QImageReader::imageFormat()
 
 void tst_QImageReader::blackXPM()
 {
+    SKIP_IF_UNSUPPORTED("xpm");
     QImage image(prefix + QLatin1String("black.xpm"));
     QImage image2(prefix + QLatin1String("black.png"));
     QCOMPARE(image.pixel(25, 25), qRgb(190, 190, 190));
@@ -735,6 +736,7 @@ void tst_QImageReader::blackXPM()
 
 void tst_QImageReader::transparentXPM()
 {
+    SKIP_IF_UNSUPPORTED("xpm");
     QImage image(prefix + QLatin1String("nontransparent.xpm"));
     QImage image2(prefix + QLatin1String("transparent.xpm"));
     QCOMPARE(image.format(), QImage::Format_RGB32);
@@ -743,6 +745,7 @@ void tst_QImageReader::transparentXPM()
 
 void tst_QImageReader::multiWordNamedColorXPM()
 {
+    SKIP_IF_UNSUPPORTED("xpm");
     QImage image(prefix + QLatin1String("namedcolors.xpm"));
     QCOMPARE(image.pixel(0, 0), qRgb(102, 139, 139)); // pale turquoise 4
     QCOMPARE(image.pixel(0, 1), qRgb(250, 250, 210)); // light golden rod yellow
@@ -752,6 +755,8 @@ void tst_QImageReader::multiWordNamedColorXPM()
 
 void tst_QImageReader::xpmColorTableAllocationLimit()
 {
+    SKIP_IF_UNSUPPORTED("xpm");
+
     // 1x1 image with a 20000 entry color table
     const int ncols = 20000;
     QByteArray xpm = "/* XPM */\nstatic char *x[]={\n";

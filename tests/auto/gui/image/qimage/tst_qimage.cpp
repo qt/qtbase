@@ -320,10 +320,14 @@ void tst_QImage::create()
 
 void tst_QImage::createInvalidXPM()
 {
+#if QT_CONFIG(imageformat_xpm)
     QTest::ignoreMessage(QtWarningMsg, "QImage::QImage(), XPM is not supported");
     const char *xpm[] = {""};
     QImage invalidXPM(xpm);
     QVERIFY(invalidXPM.isNull());
+#else
+    QSKIP("XPM support is disabled");
+#endif
 }
 
 void tst_QImage::createFromUChar()
@@ -1714,6 +1718,7 @@ void tst_QImage::destructor()
 }
 
 
+#if QT_CONFIG(imageformat_xpm)
 /* XPM */
 static const char *monoPixmap[] = {
 /* width height ncolors chars_per_pixel */
@@ -1726,11 +1731,13 @@ static const char *monoPixmap[] = {
 "x..x",
 "xxxx"
 };
+#endif
 
 
 #ifndef QT_NO_IMAGE_HEURISTIC_MASK
 void tst_QImage::createHeuristicMask()
 {
+#if QT_CONFIG(imageformat_xpm)
     QImage img(monoPixmap);
     img = img.convertToFormat(QImage::Format_MonoLSB);
     QImage mask = img.createHeuristicMask();
@@ -1745,6 +1752,9 @@ void tst_QImage::createHeuristicMask()
     QVERIFY(newMask.pixel(0,2) != newMask.pixel(1,2));
     QCOMPARE(newMask.pixel(1,2), newMask.pixel(2,2));
     QVERIFY(newMask.pixel(2,2) != newMask.pixel(3,2));
+#else
+    QSKIP("XPM support is disabled");
+#endif
 }
 #endif
 

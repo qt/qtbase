@@ -20,6 +20,8 @@
 using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
 
+#ifdef QT_GUI_LIB
+#if QT_CONFIG(imageformat_xpm)
 /* XPM test data for QPixmap, QImage tests (use drag cursors as example) */
 
 static const char * const xpmPixmapData1[] = {
@@ -99,6 +101,8 @@ static const char * const xpmPixmapData3[] = {
 "............        ",
 "............        ",
 ".............       "};
+#endif
+#endif
 
 class tst_Cmptest: public QObject
 {
@@ -556,6 +560,19 @@ void tst_Cmptest::compareContainerToInitializerList()
 }
 
 #ifdef QT_GUI_LIB
+static QPixmap testPixmap(int index)
+{
+#if QT_CONFIG(imageformat_xpm)
+    static const char *const *const data[] = { xpmPixmapData1, xpmPixmapData2, xpmPixmapData3 };
+    return QPixmap(data[index - 1]);
+#else
+    // Stand-ins with the same sizes and alpha as the XPM images
+    QImage image(index == 3 ? QSize(20, 20) : QSize(11, 20), QImage::Format_ARGB32_Premultiplied);
+    image.fill(index == 2 ? QColor(0, 0, 255, 128) : QColor(0, 0, 0, 128));
+    return QPixmap::fromImage(std::move(image));
+#endif
+}
+
 void tst_Cmptest::compareQColor_data()
 {
     QTest::addColumn<QColor>("colorA");
@@ -579,9 +596,9 @@ void tst_Cmptest::compareQPixmaps_data()
     QTest::addColumn<QPixmap>("opA");
     QTest::addColumn<QPixmap>("opB");
 
-    const QPixmap pixmap1(xpmPixmapData1);
-    const QPixmap pixmap2(xpmPixmapData2);
-    const QPixmap pixmap3(xpmPixmapData3);
+    const QPixmap pixmap1 = testPixmap(1);
+    const QPixmap pixmap2 = testPixmap(2);
+    const QPixmap pixmap3 = testPixmap(3);
     QPixmap pixmapWrongDpr = pixmap1.scaled(2, 2);
     pixmapWrongDpr.setDevicePixelRatio(2);
 
@@ -607,10 +624,10 @@ void tst_Cmptest::compareQImages_data()
     QTest::addColumn<QImage>("opA");
     QTest::addColumn<QImage>("opB");
 
-    const QImage image1(QPixmap(xpmPixmapData1).toImage());
-    const QImage image2(QPixmap(xpmPixmapData2).toImage());
+    const QImage image1(testPixmap(1).toImage());
+    const QImage image2(testPixmap(2).toImage());
     const QImage image1Indexed = image1.convertToFormat(QImage::Format_Indexed8);
-    const QImage image3(QPixmap(xpmPixmapData3).toImage());
+    const QImage image3(testPixmap(3).toImage());
     QImage imageWrongDpr = image1.scaled(2, 2);
     imageWrongDpr.setDevicePixelRatio(2);
 

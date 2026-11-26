@@ -357,6 +357,7 @@ void tst_QAbstractButton::setIcon()
            QSKIP("DPR-sensitive setIcon test is not reliable on OHOS with PassThrough rounding.");
     }
 #endif
+#if QT_CONFIG(imageformat_xpm)
     const char *test1_xpm[] = {
     "12 8 2 1",
     ". c None",
@@ -402,6 +403,9 @@ void tst_QAbstractButton::setIcon()
 
     QCOMPARE( testWidget->height(), currentHeight );
     QCOMPARE( testWidget->width(), currentWidth );
+#else
+    QSKIP("XPM support is disabled");
+#endif
 }
 
 void tst_QAbstractButton::setEnabled()

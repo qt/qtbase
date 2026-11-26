@@ -394,6 +394,7 @@ void tst_QDataStream::stream_data(int noOfElements)
     }
 }
 
+#if QT_CONFIG(imageformat_xpm)
 static const char* open_xpm[]={
 "16 13 6 1",
 ". c None",
@@ -415,6 +416,19 @@ static const char* open_xpm[]={
 "..*acbcbcbcbb*dd",
 "..*************d",
 "...ddddddddddddd"};
+#endif
+
+static QImage openImage()
+{
+#if QT_CONFIG(imageformat_xpm)
+    return QImage(open_xpm);
+#else
+    // Stand-in for the XPM image
+    QImage image(16, 13, QImage::Format_ARGB32);
+    image.fill(qRgba(255, 255, 0, 128));
+    return image;
+#endif
+}
 
 #define STREAM_IMPL(TYPE) \
     QFETCH(QString, device); \
@@ -1018,7 +1032,7 @@ static QBrush qBrushData(int index)
     case 5: return QBrush(Qt::blue, Qt::Dense7Pattern);
     case 6:
         {
-            QPixmap pm(open_xpm);
+            QPixmap pm = QPixmap::fromImage(openImage());
             QBrush custom(Qt::black, pm);
             return custom;
         }
@@ -1171,10 +1185,10 @@ static QCursor qCursorData(int index)
     case 2: return QCursor(Qt::BitmapCursor);
     case 3: return QCursor(Qt::BlankCursor);
     case 4: return QCursor(Qt::BlankCursor);
-    case 5: return QCursor(QPixmap(open_xpm), 1, 1);
-    case 6: { QPixmap pm(open_xpm); return QCursor(QBitmap::fromPixmap(pm), pm.mask(), 3, 4); }
-    case 7: return QCursor(QPixmap(open_xpm), -1, 5);
-    case 8: return QCursor(QPixmap(open_xpm), 5, -1);
+    case 5: return QCursor(QPixmap::fromImage(openImage()), 1, 1);
+    case 6: { QPixmap pm = QPixmap::fromImage(openImage()); return QCursor(QBitmap::fromPixmap(pm), pm.mask(), 3, 4); }
+    case 7: return QCursor(QPixmap::fromImage(openImage()), -1, 5);
+    case 8: return QCursor(QPixmap::fromImage(openImage()), 5, -1);
     }
 
     return QCursor();
@@ -1571,13 +1585,13 @@ void tst_QDataStream::stream_QImage()
 
 void tst_QDataStream::writeQImage(QDataStream *s)
 {
-    QImage d12(open_xpm);
+    QImage d12 = openImage();
     *s << d12;
 }
 
 void tst_QDataStream::readQImage(QDataStream *s)
 {
-    QImage ref(open_xpm);
+    QImage ref = openImage();
 
     QImage d12;
     *s >> d12;
@@ -1715,13 +1729,13 @@ void tst_QDataStream::stream_QIcon()
 
 void tst_QDataStream::writeQPixmap(QDataStream *s)
 {
-    QPixmap d16(open_xpm);
+    QPixmap d16 = QPixmap::fromImage(openImage());
     *s << d16;
 }
 
 void tst_QDataStream::readQPixmap(QDataStream *s)
 {
-    QPixmap pm(open_xpm);
+    QPixmap pm = QPixmap::fromImage(openImage());
     QPixmap d16;
     *s >> d16;
     QVERIFY(!d16.isNull() && !pm.isNull());
@@ -1734,14 +1748,14 @@ void tst_QDataStream::readQPixmap(QDataStream *s)
 
 void tst_QDataStream::writeQIcon(QDataStream *s)
 {
-    QPixmap pm(open_xpm);
+    QPixmap pm = QPixmap::fromImage(openImage());
     QIcon d16(pm);
     *s << d16;
 }
 
 void tst_QDataStream::readQIcon(QDataStream *s)
 {
-    QPixmap pm(open_xpm);
+    QPixmap pm = QPixmap::fromImage(openImage());
     QIcon icon(pm);
     QIcon d16;
     *s >> d16;
@@ -3298,7 +3312,7 @@ void tst_QDataStream::streamToAndFromQByteArray()
 void tst_QDataStream::streamRealDataTypes()
 {
     // Generate QPicture from pixmap.
-    QPixmap pm(open_xpm);
+    QPixmap pm = QPixmap::fromImage(openImage());
     QVERIFY(!pm.isNull());
 #ifndef QT_NO_PICTURE
     QPicture picture;
@@ -3838,7 +3852,7 @@ void tst_QDataStream::transaction_data()
     QTest::addColumn<QByteArray>("strData");
     QTest::addColumn<QByteArray>("rawData");
 
-    QImage img1(open_xpm);
+    QImage img1 = openImage();
     QImage img2;
     QImage img3(50, 50, QImage::Format_ARGB32);
     img3.fill(qRgba(12, 34, 56, 78));
