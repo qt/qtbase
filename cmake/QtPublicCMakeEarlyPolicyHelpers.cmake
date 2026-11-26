@@ -13,6 +13,10 @@ function(__qt_internal_save_directory_scope_policy_cmp0156)
         return()
     endif()
 
+    # Inherited, so that targets created in subdirectories that don't find Qt themselves use the
+    # value saved in the parent directory.
+    define_property(DIRECTORY PROPERTY _qt_internal_policy_cmp0156_value INHERITED)
+
     cmake_policy(GET CMP0156 policy_value)
     set_property(DIRECTORY PROPERTY _qt_internal_policy_cmp0156_value "${policy_value}")
     set_property(DIRECTORY PROPERTY _qt_internal_policy_cmp0156_value_set "TRUE")
