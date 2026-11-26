@@ -368,6 +368,12 @@ QOhosWindowProxy::JsThreadInitResult QOhosWindowProxy::initInJsThread(
     }
     m_jsScopeData->m_eventListenersHandle = QtOhos::moveToSharedPtr(std::move(eventListenersHandles));
 
+    m_jsScopeData.addAsyncCleanup(
+        [](QOhosJsState &, JsScopeData &jsScopeData, QOhosTaskPromise<> donePromise) {
+            jsScopeData.startJsTeardown();
+            donePromise();
+        });
+
     auto &jsContext = QHarmonyJsContext::fromEnv(jsState.env());
     return JsThreadInitResult {
         .windowProxyType = windowProxyData.windowProxyType,
@@ -1571,30 +1577,28 @@ QOhosWindowProxy::JsScopeData::JsScopeData(
 {
 }
 
-QOhosWindowProxy::JsScopeData::~JsScopeData()
+void QOhosWindowProxy::JsScopeData::startJsTeardown()
 {
-    if (jsWindowRef) {
-        if (isWindowClosingFromSystem(jsWindowRef->jsObject(), windowProxyType, qAbilityPeer)) {
-            windowDestroyedFromSystem = true;
-            return;
-        }
+    if (isWindowClosingFromSystem(jsWindowRef->jsObject(), windowProxyType, qAbilityPeer)) {
+        windowDestroyedFromSystem = true;
+        return;
+    }
 
-        QtOhos::JsWindowsTracker::tagWindowAsClosing(jsWindowRef->jsObject(), "QOhosWindowProxy::JsScopeData destructor");
+    QtOhos::JsWindowsTracker::tagWindowAsClosing(jsWindowRef->jsObject(), "QOhosWindowProxy::JsScopeData teardown");
 
-        if (windowProxyType == WindowProxyType::MainWindow) {
-            // NOTE - Set the windowDestroyedFromSystem flag here early
-            // to avoid callbacks being invoked directly as a result of
-            // calling terminate
-            windowDestroyedFromSystem = true;
-            qOhosPrintfWarning(
-                "Attempting to terminate qAbility with instance id: %s",
-                jsWindowRef->owningQAbilityInstanceId().c_str());
-            qAbilityPeer->qAbility().eval("context.terminateSelf()");
-        } else if (!windowDestroyedFromSystem) {
-            // FIXME - destroyWindow usually does and returns nothing
-            // once the actual implementation is provided wait for the proomise that this function should return
-            jsWindowRef->eval("destroyWindow()");
-        }
+    if (windowProxyType == WindowProxyType::MainWindow) {
+        // NOTE - Set the windowDestroyedFromSystem flag here early
+        // to avoid callbacks being invoked directly as a result of
+        // calling terminate
+        windowDestroyedFromSystem = true;
+        qOhosPrintfWarning(
+            "Attempting to terminate qAbility with instance id: %s",
+            jsWindowRef->owningQAbilityInstanceId().c_str());
+        qAbilityPeer->qAbility().eval("context.terminateSelf()");
+    } else if (!windowDestroyedFromSystem) {
+        // FIXME - destroyWindow usually does and returns nothing
+        // once the actual implementation is provided wait for the proomise that this function should return
+        jsWindowRef->eval("destroyWindow()");
     }
 }
 
