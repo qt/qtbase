@@ -104,18 +104,48 @@ function(__qt_internal_require_suitable_cmake_version_for_using_qt)
     endif()
 endfunction()
 
+# Handle assignment of the CMP0179 policy when using CMake 3.31+.
+#
+# It controls which occurrence of a static library is kept when CMP0156 is NEW and the linker
+# allows de-duplicating static libraries. We default to NEW, which keeps the first occurrence,
+# but honor the value set by the project.
+# QT_FORCE_CMP0179_TO_VALUE can be set to OLD or NEW to override both the default and the
+# project value.
+function(__qt_internal_set_cmp0179)
+    if(NOT POLICY CMP0179)
+        return()
+    endif()
+
+    if(QT_FORCE_CMP0179_TO_VALUE)
+        cmake_policy(SET CMP0179 "${QT_FORCE_CMP0179_TO_VALUE}")
+        message(DEBUG "Force setting the CMP0179 policy to user provided value: "
+            "${QT_FORCE_CMP0179_TO_VALUE}")
+        return()
+    endif()
+
+    __qt_internal_get_directory_scope_policy(CMP0179 policy_value)
+    if(NOT policy_value)
+        set(policy_value NEW)
+    endif()
+    cmake_policy(SET CMP0179 "${policy_value}")
+endfunction()
+
 # Handle force-assignment of CMP0156 policy when using CMake 3.29+.
 #
 # For Apple-platforms we set it to NEW, to avoid duplicate linker issues when using -ObjC flag.
 # For Emscripten / WebAssembly we also set it to NEW, to avoid duplicate linker issues.
-# For Linux we default to NEW when using CMake 3.31.1+, but honor an explicitly set value.
+# In both cases, a warning is shown if the project sets the policy to OLD.
 #
-# For other platforms, we leave the policy value as-is, without showing any warnings.
+# For other platforms, we default to NEW, but honor the value set by the project.
+#
+# The CMP0179 policy is handled as well.
 function(__qt_internal_set_cmp0156)
     # Exit early if not using CMake 3.29+
     if(NOT POLICY CMP0156)
         return()
     endif()
+
+    __qt_internal_set_cmp0179()
 
     # Honor this variable if it's set and TRUE. It was previously introduced to allow working around
     # the forced OLD value.
@@ -144,7 +174,7 @@ function(__qt_internal_set_cmp0156)
     # might have been set by the project developer or the user.
     # And a function uses the policy values that were set when the function was defined, not when
     # it is called.
-    __qt_internal_get_directory_scope_policy_cmp0156(policy_value)
+    __qt_internal_get_directory_scope_policy(CMP0156 policy_value)
 
     # Apple linkers (legacy Apple ld64, as well as the new ld-prime) don't care about the
     # link line order when linking static libraries, compared to Linux GNU ld.
@@ -163,27 +193,13 @@ function(__qt_internal_set_cmp0156)
         # even if the library is not repeated.
         set(default_policy_value NEW)
         set(unsupported_policy_value OLD)
-    elseif(LINUX AND CMAKE_VERSION VERSION_GREATER_EQUAL "3.31.1")
-        # Setting OLD explicitly is deprecated in CMake 4.5+ which ends up showing deprecation
-        # warnings for each created target. To avoid that on Linux, we force the policy to NEW.
-        # NEW does not change the link line for GNU ld and gold.
-        # For lld, with CMake 3.31.1+, it only de-duplicates static libraries if CMP0179
-        # is also NEW. We don't set that for now.
+    else()
+        # For other platforms we honor the user's setting if any, otherwise we set the policy to
+        # NEW. Setting OLD explicitly is deprecated in CMake 4.5+.
         if(policy_value)
             set(default_policy_value "${policy_value}")
         else()
             set(default_policy_value NEW)
-        endif()
-        set(unsupported_policy_value "")
-    else()
-        # For other platforms we honor the user's setting if any, otherwise we
-        # set the policy to OLD to suppress the CMake warning when building Qt.
-        if(policy_value)
-            set(default_policy_value "${policy_value}")
-        elseif(QT_BUILDING_QT)
-            set(default_policy_value "OLD")
-        else()
-            set(default_policy_value "")
         endif()
         set(unsupported_policy_value "")
     endif()
