@@ -1591,7 +1591,7 @@ void QOhosWindowProxy::JsScopeData::startJsTeardown()
             "Attempting to terminate qAbility with instance id: %s",
             jsWindowRef->owningQAbilityInstanceId().c_str());
         qAbilityPeer->qAbility().eval("context.terminateSelf()");
-    } else if (!windowDestroyedFromSystem) {
+    } else {
         // FIXME - destroyWindow usually does and returns nothing
         // once the actual implementation is provided wait for the proomise that this function should return
         jsWindowRef->eval("destroyWindow()");
