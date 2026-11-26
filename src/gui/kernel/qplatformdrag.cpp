@@ -151,6 +151,7 @@ void QPlatformDrag::updateAction(Qt::DropAction action)
     }
 }
 
+#if QT_CONFIG(imageformat_xpm)
 static const char *const default_pm[] = {
 "13 9 3 1",
 ".      c None",
@@ -168,10 +169,17 @@ static const char *const default_pm[] = {
 };
 
 Q_GLOBAL_STATIC_WITH_ARGS(QPixmap,qt_drag_default_pixmap,(default_pm))
+#endif
 
 QPixmap QPlatformDrag::defaultPixmap()
 {
+#if QT_CONFIG(imageformat_xpm)
     return *qt_drag_default_pixmap();
+#else
+    QPixmap pm(13, 9);
+    pm.fill(QColor(128, 128, 128, 128));
+    return pm;
+#endif
 }
 
 /*!

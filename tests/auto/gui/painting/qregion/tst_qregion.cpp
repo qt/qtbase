@@ -332,6 +332,7 @@ void tst_QRegion::emptyPolygonRegion()
 }
 
 
+#if QT_CONFIG(imageformat_xpm)
 static const char *circle_xpm[] = {
     "20 20 2 1",
     "  c #FFFFFF",
@@ -357,6 +358,7 @@ static const char *circle_xpm[] = {
     "     ..........     ",
     "       ......       "
 };
+#endif
 
 void tst_QRegion::bitmapRegion()
 {
@@ -365,6 +367,7 @@ void tst_QRegion::bitmapRegion()
         QRegion region(circle);
         QVERIFY(region.isEmpty());
     }
+#if QT_CONFIG(imageformat_xpm)
     {
         circle = QBitmap::fromPixmap(QPixmap(circle_xpm));
         QRegion region(circle);
@@ -386,6 +389,7 @@ void tst_QRegion::bitmapRegion()
         QVERIFY(region.contains(QPoint(19, 10))); // Mid-right
         QVERIFY(region.contains(QPoint(10, 19))); // Mid-bottom
     }
+#endif
 }
 
 void tst_QRegion::intersected_data()

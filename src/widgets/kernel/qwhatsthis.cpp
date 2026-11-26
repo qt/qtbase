@@ -292,6 +292,7 @@ void QWhatsThat::paintEvent(QPaintEvent*)
     }
 }
 
+#if QT_CONFIG(imageformat_xpm)
 static const char * const button_image[] = {
 "16 16 3 1",
 "         c None",
@@ -313,6 +314,7 @@ static const char * const button_image[] = {
 "    ooo         ",
 "     ooo        ",
 "     ooo        "};
+#endif
 
 class QWhatsThisPrivate : public QObject
 {
@@ -458,7 +460,7 @@ private slots:
 
 QWhatsThisAction::QWhatsThisAction(QObject *parent) : QAction(tr("What's This?"), parent)
 {
-#ifndef QT_NO_IMAGEFORMAT_XPM
+#if QT_CONFIG(imageformat_xpm)
     QPixmap p(button_image);
     setIcon(p);
 #endif
