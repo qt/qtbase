@@ -1606,7 +1606,6 @@ QSize QTabBar::tabSizeHint(int index) const
         QSize iconSize = tab->icon.isNull() ? QSize(0, 0) : opt.iconSize;
         int hframe = style()->pixelMetric(QStyle::PM_TabBarTabHSpace, &opt, this);
         int vframe = style()->pixelMetric(QStyle::PM_TabBarTabVSpace, &opt, this);
-        const QFontMetrics fm = fontMetrics();
 
         int maxWidgetHeight = qMax(opt.leftButtonSize.height(), opt.rightButtonSize.height());
         int maxWidgetWidth = qMax(opt.leftButtonSize.width(), opt.rightButtonSize.width());
@@ -1627,17 +1626,20 @@ QSize QTabBar::tabSizeHint(int index) const
         if (!opt.icon.isNull())
             padding += 4;
 
-        QHash<QString, QSize>::iterator it = d->textSizes.find(tab->text);
-        if (it == d->textSizes.end())
-           it = d->textSizes.insert(tab->text, fm.size(Qt::TextShowMnemonic, tab->text));
+        auto it = d->textSizes.find(tab->text);
+        if (it == d->textSizes.end()) {
+            const QFontMetrics fm = fontMetrics();
+            it = d->textSizes.insert(tab->text, fm.size(Qt::TextShowMnemonic, tab->text));
+        }
         const int textWidth = it.value().width();
+        const int textHeight = it.value().height();
         QSize csz;
         if (verticalTabs(d->shape)) {
-            csz = QSize( qMax(maxWidgetWidth, qMax(fm.height(), iconSize.height())) + vframe,
+            csz = QSize(qMax(maxWidgetWidth, qMax(textHeight, iconSize.height())) + vframe,
                          textWidth + iconSize.width() + hframe + widgetHeight + padding);
         } else {
             csz = QSize(textWidth + iconSize.width() + hframe + widgetWidth + padding,
-                  qMax(maxWidgetHeight, qMax(fm.height(), iconSize.height())) + vframe);
+                        qMax(maxWidgetHeight, qMax(textHeight, iconSize.height())) + vframe);
         }
 
         QSize retSize = style()->sizeFromContents(QStyle::CT_TabBarTab, &opt, csz, this);
