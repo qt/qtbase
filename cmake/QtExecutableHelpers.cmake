@@ -38,37 +38,22 @@ function(qt_internal_add_executable name)
         _qt_is_benchmark_test ${arg_QT_BENCHMARK_TEST}
     )
 
-    # Opt out to skip the new way of running test finalizers, and instead use the old way for
-    # specific platforms.
-    # TODO: Remove once we confirm that the new way of running test finalizers for all platforms
-    # doesn't cause any issues.
-    if(NOT QT_INTERNAL_SKIP_TEST_FINALIZERS_V2)
-        # We don't run finalizers for all executables on all platforms, because there are still
-        # some unsolved issues there. One of them is trying to run finalizers for the
-        # qmlimportscanner executable would create a circular depenendecy trying to run
-        # qmlimportscanner on itself.
-        #
-        # For now, we only run finalizers for test-like executables on all platforms, and all
-        # android and wasm internal executables.
-        # For android and wasm all executables, to be behavior compatible with the old way of
-        # running finalizers.
-        if(ANDROID
-            OR WASM
-            OR arg_QT_TEST
-            OR arg_QT_MANUAL_TEST
-            OR arg_QT_BENCHMARK_TEST)
-            set(QT_INTERNAL_USE_POOR_MANS_SCOPE_FINALIZER TRUE)
-            _qt_internal_finalize_target_defer("${name}")
-        endif()
-    else()
-        if(ANDROID)
-            # This direct calls the finalizer, which in the v2 way is deferred.
-            _qt_internal_android_executable_finalizer(${name})
-        endif()
-        if(WASM)
-            # This defer calls the finalizer.
-            qt_internal_wasm_add_finalizers(${name})
-        endif()
+    # We don't run finalizers for all executables on all platforms, because there are still
+    # some unsolved issues there. One of them is trying to run finalizers for the
+    # qmlimportscanner executable would create a circular dependency trying to run
+    # qmlimportscanner on itself.
+    #
+    # For now, we only run finalizers for test-like executables on all platforms, and all
+    # android and wasm internal executables.
+    # For Android and WebAssembly, all executables get finalizers to keep the behavior of the
+    # old finalizer code.
+    if(ANDROID
+        OR WASM
+        OR arg_QT_TEST
+        OR arg_QT_MANUAL_TEST
+        OR arg_QT_BENCHMARK_TEST)
+        set(QT_INTERNAL_USE_POOR_MANS_SCOPE_FINALIZER TRUE)
+        _qt_internal_finalize_target_defer("${name}")
     endif()
 
     get_cmake_property(is_multi_config GENERATOR_IS_MULTI_CONFIG)

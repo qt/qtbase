@@ -155,7 +155,3 @@ function (qt_internal_setup_wasm_target_properties wasmTarget)
     endif()
 
 endfunction()
-
-function(qt_internal_wasm_add_finalizers target)
-    qt_add_list_file_finalizer(_qt_internal_finalize_wasm_app ${target})
-endfunction()
