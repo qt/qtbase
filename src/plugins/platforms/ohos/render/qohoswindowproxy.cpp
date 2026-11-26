@@ -1239,11 +1239,16 @@ void QOhosWindowProxy::setWindowTitleMoveEnabled(bool enabled, JsCallBatch &jsCa
     }
 
     jsCallBatch.submit(
-        [this, enabled](QOhosJsState &) {
+        [this, enabled](QOhosJsState &jsState) {
             if (m_jsScopeData->isWindowClosing())
                 return;
 
-            m_jsScopeData->jsWindowRef->eval("setWindowTitleMoveEnabled(*)", {enabled});
+            constexpr auto capabilityNotSupportedErrorCode = 801;
+            QtOhos::runIgnoringJsBusinessError(
+                jsState, {capabilityNotSupportedErrorCode}, "setWindowTitleMoveEnabled()",
+                [&]() {
+                    m_jsScopeData->jsWindowRef->eval("setWindowTitleMoveEnabled(*)", {enabled});
+                });
         },
         Q_FUNC_INFO);
 }
