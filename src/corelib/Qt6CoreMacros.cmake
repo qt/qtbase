@@ -173,7 +173,7 @@ endif()
 
 function(qt6_wrap_cpp)
     # check if the first argument is a target
-    if(TARGET ${ARGV0})
+    if(TARGET "${ARGV0}")
         _qt_internal_wrap_cpp(__qt_internal_target_signature_marker
             TARGET ${ARGV}
         )
@@ -414,7 +414,7 @@ endfunction()
 # qt6_add_resources(outfiles inputfile ... )
 
 function(qt6_add_resources outfiles )
-    if (TARGET ${outfiles})
+    if(TARGET "${outfiles}")
         cmake_parse_arguments(arg "" "OUTPUT_TARGETS" "" ${ARGN})
         _qt_internal_process_resource(${ARGV})
         if (arg_OUTPUT_TARGETS)
@@ -498,7 +498,7 @@ if(NOT QT_NO_CREATE_VERSIONLESS_FUNCTIONS)
         elseif(QT_DEFAULT_MAJOR_VERSION EQUAL 6)
             qt6_add_resources("${outfiles}" ${ARGN})
         endif()
-        if(TARGET ${outfiles})
+        if(TARGET "${outfiles}")
             cmake_parse_arguments(PARSE_ARGV 1 arg "" "OUTPUT_TARGETS" "")
             if (arg_OUTPUT_TARGETS)
                 set(${arg_OUTPUT_TARGETS} ${${arg_OUTPUT_TARGETS}} PARENT_SCOPE)
@@ -998,14 +998,14 @@ function(_qt_internal_finalize_source_groups target)
     foreach(source IN LISTS sources)
         string(GENEX_STRIP "${source}" source)
 
-        if(IS_ABSOLUTE ${source})
+        if(IS_ABSOLUTE "${source}")
             set(source_file_path "${source}")
         else()
             # Resolve absolute path. Can't use LOCATION, as that
             # will error out if the file doesn't exist :(
             get_filename_component(source_file_path "${source}"
                 ABSOLUTE BASE_DIR "${source_dir}")
-            if(NOT EXISTS ${source_file_path})
+            if(NOT EXISTS "${source_file_path}")
                 # Likely generated file, will end up in build dir
                 get_filename_component(source_file_path "${source}"
                     ABSOLUTE BASE_DIR "${binary_dir}")
@@ -1267,7 +1267,7 @@ function(_qt_internal_assign_to_internal_targets_folder target)
 endfunction()
 
 function(_qt_internal_ensure_internal_custom_target target)
-    if(TARGET ${target})
+    if(TARGET "${target}")
         return()
     endif()
     add_custom_target(${target} ${ARGN})
@@ -1659,7 +1659,7 @@ function(qt6_extract_metatypes target)
     # which link against the current target do not produce the error. This dummy
     # file is then replaced with the contents of the generated file during
     # build.
-    if (NOT EXISTS ${metatypes_file})
+    if(NOT EXISTS "${metatypes_file}")
         file(MAKE_DIRECTORY "${metatypes_dir}")
         file(TOUCH ${metatypes_file})
     endif()
@@ -2375,7 +2375,7 @@ function(_qt_internal_expose_source_file_to_ide target file)
 
     # Fallback for targets that are not finalized: Create fake target under which the file is added.
     set(ide_target ${target}_other_files)
-    if(NOT TARGET ${ide_target})
+    if(NOT TARGET "${ide_target}")
         add_custom_target(${ide_target} SOURCES "${file}")
 
         # The new Xcode build system requires a common target to drive the generation of files,
@@ -2609,7 +2609,7 @@ function(_qt_internal_process_resource target resourceName)
     foreach(file IN LISTS resource_files)
         __qt_get_relative_resource_path_for_file(file_resource_path ${file})
 
-        if (NOT IS_ABSOLUTE ${file})
+        if(NOT IS_ABSOLUTE "${file}")
             set(file "${CMAKE_CURRENT_SOURCE_DIR}/${file}")
         endif()
 
@@ -2648,7 +2648,7 @@ function(_qt_internal_process_resource target resourceName)
         # TODO: Figure out how to avoid the issue on Xcode, while also enabling proper
         # dependency tracking when ${file} is touched.
         if(target_dependency AND CMAKE_GENERATOR STREQUAL "Xcode")
-            if(NOT TARGET ${target_dependency})
+            if(NOT TARGET "${target_dependency}")
                 message(FATAL_ERROR
                         "Target dependency on resource file ${file} is not a cmake target.")
             endif()
@@ -3627,14 +3627,14 @@ function(qt6_policy mode policy behaviorOrVariable)
     # When building Qt, tests and examples might expect a policy to be known, but they won't be
     # known depending on which scope or when a find_package(Module) with the respective policy
     # is called. Check the global list of known policies to accommodate that.
-    if(QT_BUILDING_QT AND NOT DEFINED QT_KNOWN_POLICY_${policy})
+    if(QT_BUILDING_QT AND NOT DEFINED "QT_KNOWN_POLICY_${policy}")
         get_property(global_known_policies GLOBAL PROPERTY _qt_global_known_policies)
         if(policy IN_LIST global_known_policies)
             set(QT_KNOWN_POLICY_${policy} TRUE)
         endif()
     endif()
 
-    if (NOT DEFINED QT_KNOWN_POLICY_${policy})
+    if(NOT DEFINED "QT_KNOWN_POLICY_${policy}")
         message(FATAL_ERROR
             "${policy} is not a known Qt policy. Did you include the necessary Qt module?"
         )
@@ -3654,7 +3654,7 @@ endfunction()
 
 # Internal helper function; can be used in any module before doing a policy check
 function(__qt_internal_setup_policy policy sinceversion policyexplanation)
-    if(DEFINED __QT_INTERNAL_POLICY_${policy})
+    if(DEFINED "__QT_INTERNAL_POLICY_${policy}")
         if (__QT_INTERNAL_POLICY_${policy} STREQUAL "OLD")
             # policy is explicitly disabled
             message(DEPRECATION
@@ -3770,7 +3770,7 @@ macro(qt6_standard_project_setup)
         # Turn these on by default, unless they are already set. Projects can
         # always turn off any they really don't want after we return.
         foreach(auto_set IN ITEMS MOC UIC)
-            if(NOT DEFINED CMAKE_AUTO${auto_set})
+            if(NOT DEFINED "CMAKE_AUTO${auto_set}")
                 set(CMAKE_AUTO${auto_set} TRUE)
             endif()
         endforeach()
