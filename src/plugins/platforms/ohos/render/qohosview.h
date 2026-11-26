@@ -218,7 +218,7 @@ private:
         SystemUpdateDataProperty<bool> windowTransparentForInput;
         WindowModeOnlySystemUpdateDataProperty<Qt::WindowModality> modality;
         WindowModeOnlySystemUpdateDataProperty<QString> title;
-        WindowModeOnlySystemUpdateDataProperty<WindowMinMaxCloseButtonsState> windowMinMaxCloseButtonsState;
+        SystemUpdateDataProperty<WindowMinMaxCloseButtonsState> windowMinMaxCloseButtonsState;
         WindowModeOnlySystemUpdateDataProperty<bool> windowStaysOnTop;
         WindowModeOnlySystemUpdateDataProperty<bool> frameless;
     };
