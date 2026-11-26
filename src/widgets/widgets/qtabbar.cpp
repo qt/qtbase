@@ -1629,7 +1629,7 @@ QSize QTabBar::tabSizeHint(int index) const
         auto it = d->textSizes.find(tab->text);
         if (it == d->textSizes.end()) {
             const QFontMetrics fm = fontMetrics();
-            it = d->textSizes.insert(tab->text, fm.size(Qt::TextShowMnemonic, tab->text));
+            it = d->textSizes.insert(tab->text, fm.size(Qt::TextShowMnemonic, tab->text)).first;
         }
         const int textWidth = it.value().width();
         const int textHeight = it.value().height();

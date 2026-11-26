@@ -17,6 +17,7 @@
 //
 
 #include <QtWidgets/private/qtwidgetsglobal_p.h>
+#include <QtCore/private/qflatmap_p.h>
 #include "qtabbar.h"
 #include "private/qwidget_p.h"
 
@@ -171,7 +172,7 @@ public:
 #endif // animation
     };
     QList<Tab*> tabList;
-    mutable QHash<QString, QSize> textSizes;
+    mutable QVarLengthFlatMap<QString, QSize, 8> textSizes;
 
     void calculateFirstLastVisible(int index, bool visible, bool remove);
     int selectNewCurrentIndexFrom(int currentIndex);
