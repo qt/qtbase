@@ -33,6 +33,31 @@ if(APPLE AND TARGET Qt::Gui)
     qt_internal_add_RunCMake_test(AppleFrameworkDeduplication)
 endif()
 
+# The CMP0156 policy, which the test checks, was introduced in CMake 3.29.
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.29")
+    set(link_deduplication_args "")
+    if(CMAKE_TOOLCHAIN_FILE)
+        list(APPEND link_deduplication_args "-DTEST_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}")
+    endif()
+    if(CMAKE_BUILD_TYPE)
+        list(APPEND link_deduplication_args "-DTEST_BUILD_TYPE=${CMAKE_BUILD_TYPE}")
+    endif()
+    if(NOT CMAKE_CROSSCOMPILING)
+        list(APPEND link_deduplication_args
+            "-DTEST_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+            "-DTEST_CAN_RUN=TRUE"
+        )
+    endif()
+    if(QT6_IS_SHARED_LIBS_BUILD)
+        list(APPEND link_deduplication_args "-DTEST_QT_IS_SHARED=TRUE")
+    endif()
+    list(LENGTH CMAKE_OSX_ARCHITECTURES osx_arch_count)
+    if(APPLE AND osx_arch_count GREATER 1)
+        list(APPEND link_deduplication_args "-DTEST_FORCE_SINGLE_QT_OSX_ARCHITECTURE=TRUE")
+    endif()
+    qt_internal_add_RunCMake_test(QtLinkDeduplication ${link_deduplication_args})
+endif()
+
 if(TARGET Qt::OpenGL AND QT_FEATURE_opengl_desktop AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
         AND NOT CMAKE_CROSSCOMPILING)
     qt_internal_add_RunCMake_test(FindWrapOpenGL)
