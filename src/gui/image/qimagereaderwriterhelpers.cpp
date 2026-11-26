@@ -91,6 +91,8 @@ QList<QByteArray> supportedImageFormats(Capability cap)
 
 #ifndef QT_NO_IMAGEFORMATPLUGIN
     appendImagePluginFormats(irhLoader(), pluginCapability(cap), &formats);
+#else
+    Q_UNUSED(cap);
 #endif // QT_NO_IMAGEFORMATPLUGIN
 
     std::sort(formats.begin(), formats.end());
@@ -109,6 +111,8 @@ QList<QByteArray> supportedMimeTypes(Capability cap)
 
 #ifndef QT_NO_IMAGEFORMATPLUGIN
     appendImagePluginMimeTypes(irhLoader(), pluginCapability(cap), &mimeTypes);
+#else
+    Q_UNUSED(cap);
 #endif // QT_NO_IMAGEFORMATPLUGIN
 
     std::sort(mimeTypes.begin(), mimeTypes.end());
@@ -138,6 +142,8 @@ QList<QByteArray> imageFormatsForMimeType(QByteArrayView mimeType, Capability ca
                 formats << key;
         }
     }
+#else
+    Q_UNUSED(cap);
 #endif // QT_NO_IMAGEFORMATPLUGIN
 
     return formats;
