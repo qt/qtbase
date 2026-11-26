@@ -108,6 +108,7 @@ endfunction()
 #
 # For Apple-platforms we set it to NEW, to avoid duplicate linker issues when using -ObjC flag.
 # For Emscripten / WebAssembly we also set it to NEW, to avoid duplicate linker issues.
+# For Linux we default to NEW when using CMake 3.31.1+, but honor an explicitly set value.
 #
 # For other platforms, we leave the policy value as-is, without showing any warnings.
 function(__qt_internal_set_cmp0156)
@@ -162,6 +163,18 @@ function(__qt_internal_set_cmp0156)
         # even if the library is not repeated.
         set(default_policy_value NEW)
         set(unsupported_policy_value OLD)
+    elseif(LINUX AND CMAKE_VERSION VERSION_GREATER_EQUAL "3.31.1")
+        # Setting OLD explicitly is deprecated in CMake 4.5+ which ends up showing deprecation
+        # warnings for each created target. To avoid that on Linux, we force the policy to NEW.
+        # NEW does not change the link line for GNU ld and gold.
+        # For lld, with CMake 3.31.1+, it only de-duplicates static libraries if CMP0179
+        # is also NEW. We don't set that for now.
+        if(policy_value)
+            set(default_policy_value "${policy_value}")
+        else()
+            set(default_policy_value NEW)
+        endif()
+        set(unsupported_policy_value "")
     else()
         # For other platforms we honor the user's setting if any, otherwise we
         # set the policy to OLD to suppress the CMake warning when building Qt.
