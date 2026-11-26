@@ -275,6 +275,27 @@ bool isJsWindowInFreeWindowMode(const QArkUi::JsWindowRef &jsWindowRef)
     }
 }
 
+QNapi::Promise callDestroyWindow(Napi::Env env, const QArkUi::JsWindowRef &jsWindowRef)
+{
+    QNapi::Value destroyWindowResult;
+    try {
+        destroyWindowResult = jsWindowRef.eval("destroyWindow()");
+    } catch (const Napi::Error &error) {
+        qOhosPrintfError("destroyWindow() threw (%s)", error.what());
+        return QtOhos::makeResolvedPromise(env);
+    }
+
+    // destroyWindow() returns undefined instead of the declared Promise in some cases
+    if (!destroyWindowResult.IsPromise()) {
+        qOhosPrintfDebug(
+            "destroyWindow() returned %s instead of a Promise, not waiting for the window to close",
+            QNapi::getValueTypeString(destroyWindowResult).c_str());
+        return QtOhos::makeResolvedPromise(env);
+    }
+
+    return QNapi::checkedCast<QNapi::Promise>(destroyWindowResult);
+}
+
 bool isWindowClosingFromSystem(
     QNapi::Object jsWindow, WindowProxyType windowType, std::shared_ptr<QtOhos::QAbilityPeer> abilityPeer)
 {
@@ -369,11 +390,12 @@ QOhosWindowProxy::JsThreadInitResult QOhosWindowProxy::initInJsThread(
     m_jsScopeData->m_eventListenersHandle = QtOhos::moveToSharedPtr(std::move(eventListenersHandles));
 
     m_jsScopeData.addAsyncCleanup(
-        [](QOhosJsState &, JsScopeData &jsScopeData, QOhosTaskPromise<> donePromise) {
+        [](QOhosJsState &jsState, JsScopeData &jsScopeData, QOhosTaskPromise<> donePromise) {
             jsScopeData.m_eventListenersHandle.reset();
 
-            jsScopeData.startJsTeardown();
-            donePromise();
+            jsScopeData.startJsTeardown(jsState)
+            .onCatch(QtOhos::makeErrorLoggingJsCallback("QOhosWindowProxy JS teardown"))
+            .onFinally(std::move(donePromise).makeChained(Q_FUNC_INFO));
         });
 
     auto &jsContext = QHarmonyJsContext::fromEnv(jsState.env());
@@ -1578,10 +1600,10 @@ QOhosWindowProxy::JsScopeData::JsScopeData(
 {
 }
 
-void QOhosWindowProxy::JsScopeData::startJsTeardown()
+QNapi::Promise QOhosWindowProxy::JsScopeData::startJsTeardown(QOhosJsState &jsState)
 {
     if (isWindowClosingFromSystem(jsWindowRef->jsObject(), windowProxyType, qAbilityPeer))
-        return;
+        return QtOhos::makeResolvedPromise(jsState.env());
 
     QtOhos::JsWindowsTracker::tagWindowAsClosing(jsWindowRef->jsObject(), "QOhosWindowProxy::JsScopeData teardown");
 
@@ -1589,12 +1611,10 @@ void QOhosWindowProxy::JsScopeData::startJsTeardown()
         qOhosPrintfWarning(
             "Attempting to terminate qAbility with instance id: %s",
             jsWindowRef->owningQAbilityInstanceId().c_str());
-        qAbilityPeer->qAbility().eval("context.terminateSelf()");
-    } else {
-        // FIXME - destroyWindow usually does and returns nothing
-        // once the actual implementation is provided wait for the proomise that this function should return
-        jsWindowRef->eval("destroyWindow()");
+        return qAbilityPeer->qAbility().evalToPromiseOrRejectOnThrow("context.terminateSelf()");
     }
+
+    return callDestroyWindow(jsState.env(), *jsWindowRef);
 }
 
 std::shared_ptr<void> QOhosWindowProxy::JsScopeData::registerEventListener(

@@ -273,7 +273,7 @@ private:
         JsScopeData(const JsScopeData &) = delete;
         JsScopeData &operator=(const JsScopeData &) = delete;
 
-        void startJsTeardown();
+        QNapi::Promise startJsTeardown(QOhosJsState &jsState);
         std::shared_ptr<void> registerEventListener(
             const std::string &eventName,
             void (JsScopeData::*handleFunctions)(const QtOhos::CallbackInfo &),
