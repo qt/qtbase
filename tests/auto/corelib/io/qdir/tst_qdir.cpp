@@ -293,6 +293,7 @@ void tst_QDir::initTestCase()
 #endif
 
     QVERIFY2(!m_dataPath.isEmpty(), "test data not found");
+    init();
 
 #ifdef Q_OS_WIN
     // "When used with directories, _access determines only whether the specified directory exists"
