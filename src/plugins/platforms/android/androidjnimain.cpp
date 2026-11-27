@@ -128,13 +128,6 @@ namespace QtAndroid
         return m_androidPlatformIntegration;
     }
 
-    QWindow *topLevelWindowAt(const QPoint &globalPos)
-    {
-        return m_androidPlatformIntegration
-               ? m_androidPlatformIntegration->screen()->topLevelAt(globalPos)
-               : 0;
-    }
-
     double pixelDensity()
     {
         return m_density;

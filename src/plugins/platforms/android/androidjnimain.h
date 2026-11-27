@@ -40,7 +40,6 @@ namespace QtAndroid
     void setQtThread(QThread *thread);
     void setViewVisibility(jobject view, bool visible);
 
-    QWindow *topLevelWindowAt(const QPoint &globalPos);
     int availableWidthPixels();
     int availableHeightPixels();
     double pixelDensity();
