@@ -215,8 +215,7 @@ namespace QtAndroidInput
         auto *pw = QAndroidPlatformWindow::windowFromId(winId);
         QWindow *window = pw ? pw->window() : nullptr;
         m_mouseGrabberId = pw ? winId : -1;
-        const QPoint globalPos = window && window->handle() ?
-                window->handle()->mapToGlobal(localPos) : localPos;
+        const QPoint globalPos = pw ? pw->mapToGlobal(localPos) : localPos;
         sendMouseButtonEvents(window, localPos, globalPos, mouseButtonState, metaState,
                               QEvent::MouseButtonPress);
     }
@@ -229,8 +228,7 @@ namespace QtAndroidInput
         auto *pw = grabberOrWindowFromId(winId);
         QWindow *window = pw ? pw->window() : nullptr;
 
-        const QPoint globalPos = window && window->handle() ?
-                                    window->handle()->mapToGlobal(localPos) : localPos;
+        const QPoint globalPos = pw ? pw->mapToGlobal(localPos) : localPos;
 
         sendMouseButtonEvents(window, localPos, globalPos, mouseButtonState, metaState,
                               QEvent::MouseButtonRelease);
@@ -248,8 +246,7 @@ namespace QtAndroidInput
         QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         auto *pw = grabberOrWindowFromId(winId);
         QWindow *window = pw ? pw->window() : nullptr;
-        const QPoint globalPos = window && window->handle() ?
-                                    window->handle()->mapToGlobal(localPos) : localPos;
+        const QPoint globalPos = pw ? pw->mapToGlobal(localPos) : localPos;
         const Qt::MouseButtons qtButtons = toMouseButtons(mouseButtonState);
         m_lastSeenButtons = qtButtons;
         QWindowSystemInterface::handleMouseEvent(window, localPos, globalPos,
@@ -267,8 +264,7 @@ namespace QtAndroidInput
         QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         auto *pw = grabberOrWindowFromId(winId);
         QWindow *window = pw ? pw->window() : nullptr;
-        const QPoint globalPos = window && window->handle() ?
-                                    window->handle()->mapToGlobal(localPos) : localPos;
+        const QPoint globalPos = pw ? pw->mapToGlobal(localPos) : localPos;
         const QPoint angleDelta(hdelta * 120, vdelta * 120);
 
         QWindowSystemInterface::handleWheelEvent(window,
@@ -288,8 +284,7 @@ namespace QtAndroidInput
         QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         auto *pw = QAndroidPlatformWindow::windowFromId(winId);
         QWindow *window = pw ? pw->window() : nullptr;
-        const QPoint globalPos = window && window->handle() ?
-                window->handle()->mapToGlobal(localPos) : localPos;
+        const QPoint globalPos = pw ? pw->mapToGlobal(localPos) : localPos;
 
         if (inputContext && qGuiApp)
             QMetaObject::invokeMethod(inputContext, "longPress", Q_ARG(int, globalPos.x()), Q_ARG(int, globalPos.y()));
@@ -340,17 +335,12 @@ namespace QtAndroidInput
 
         QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         auto *pw = QAndroidPlatformWindow::windowFromId(winId);
-        QWindow *window = pw ? pw->window() : nullptr;
-        if (!window) {
+        if (!pw) {
             qCWarning(lcQpaInputMethods, "Touch event received for non-existing window %d", winId);
             return;
         }
 
-        QPointF mappedTouchPoint;
-        if (window->handle())
-            mappedTouchPoint = window->handle()->mapToGlobalF(QPointF(x, y));
-        else
-            mappedTouchPoint = window->mapToGlobal(QPointF(x, y));
+        const QPointF mappedTouchPoint = pw->mapToGlobalF(QPointF(x, y));
 
         QWindowSystemInterface::TouchPoint touchPoint;
         // Start numbering touch points from 1
@@ -450,8 +440,7 @@ namespace QtAndroidInput
         QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         auto *pw = QAndroidPlatformWindow::windowFromId(winId);
         QWindow *window = pw ? pw->window() : nullptr;
-        const QPointF globalPosF = window && window->handle() ?
-                                    window->handle()->mapFromGlobalF(localPos) : localPos;
+        const QPointF globalPosF = pw ? pw->mapFromGlobalF(localPos) : localPos;
 
         // Galaxy Note with plain Android:
         // 0 1 0    stylus press
