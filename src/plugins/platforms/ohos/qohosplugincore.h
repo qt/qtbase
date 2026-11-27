@@ -64,9 +64,9 @@ public:
 
     virtual void startAppProcess(
         QNapi::Object baseQAbility, const std::string &processId, QNapi::Object want,
-        QNapi::Object optStartOptions, std::function<void(JsState &)> continueFunc) = 0;
+        QNapi::Object optStartOptions, std::function<void(QOhosJsState &)> continueFunc) = 0;
 
-    virtual void startNoUiChildProcess(JsState &jsState, const std::string &libraryName, const std::vector<std::string> &args) = 0;
+    virtual void startNoUiChildProcess(QOhosJsState &jsState, const std::string &libraryName, const std::vector<std::string> &args) = 0;
 };
 
 enum class QtRunMode
@@ -90,7 +90,7 @@ public:
     virtual QNapi::Object window() = 0;
 
     virtual void setOnContinueRequestsHandler(
-        std::function<void(JsState &, QNapi::Object, QOhosConsumer<JsState &, QOhosAbilityOnContinueResult>)> requestsHandler) = 0;
+        std::function<void(QOhosJsState &, QNapi::Object, QOhosConsumer<QOhosJsState &, QOhosAbilityOnContinueResult>)> requestsHandler) = 0;
 
 protected:
     QUiAbilityPeer();
@@ -106,7 +106,7 @@ class CallbackInfo : public ::QOhosCallbackInfo
 public:
     using ::QOhosCallbackInfo::QOhosCallbackInfo;
 
-    JsState &jsState() const;
+    QOhosJsState &jsState() const;
 };
 
 std::vector<std::string> predefinedJsModuleNames();

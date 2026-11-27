@@ -482,7 +482,7 @@ std::vector<std::string> getQtAppArgsFromWant(QNapi::Object want)
     return result;
 }
 
-void requestAppPermissionsInBackground(JsState &jsState, const std::vector<std::string> &permissionsNames)
+void requestAppPermissionsInBackground(QOhosJsState &jsState, const std::vector<std::string> &permissionsNames)
 {
     for (const auto &permissionName : permissionsNames) {
         qOhosPrintfInfo(
@@ -615,7 +615,7 @@ void setGlobalFlagsFromAppProcessLaunchOptions(const AppProcessLaunchOptions &la
     }
 }
 
-void terminateAllAbilityInstances(JsState &jsState, const char *logContext)
+void terminateAllAbilityInstances(QOhosJsState &jsState, const char *logContext)
 {
     QAbilityInstancesManager::instance(jsState).visitEachQAbilityPeer(
         [&](auto qAbilityPeer) {
@@ -747,7 +747,7 @@ QOhosConsumer<std::vector<std::string>> makeQtThreadWithMainFuncLauncher(
     };
 }
 
-void handleDefaultQAbilityInstanceStartup(JsState &jsState, std::shared_ptr<QAbilityPeer> qAbilityPeer)
+void handleDefaultQAbilityInstanceStartup(QOhosJsState &jsState, std::shared_ptr<QAbilityPeer> qAbilityPeer)
 {
     QNapi::Object launchWant = qAbilityPeer->launchWant();
 
@@ -855,14 +855,14 @@ class AppFunctionsImpl : public AppFunctions
 public:
     void startAppProcess(
         QNapi::Object baseQAbility, const std::string &processId, QNapi::Object requestWant,
-        QNapi::Object optStartOptions, std::function<void(JsState &)> continueFunc) override;
+        QNapi::Object optStartOptions, std::function<void(QOhosJsState &)> continueFunc) override;
 
-    void startNoUiChildProcess(JsState &jsState, const std::string &libraryName, const std::vector<std::string> &args) override;
+    void startNoUiChildProcess(QOhosJsState &jsState, const std::string &libraryName, const std::vector<std::string> &args) override;
 };
 
 void AppFunctionsImpl::startAppProcess(
     QNapi::Object baseQAbility, const std::string &processId, QNapi::Object requestWant,
-    QNapi::Object optStartOptions, std::function<void(JsState &)> continueFunc)
+    QNapi::Object optStartOptions, std::function<void(QOhosJsState &)> continueFunc)
 {
     auto __dbg = make_QCScopedDebugJS("AppFunctionsImpl::startAppProcess");
 
@@ -916,7 +916,7 @@ void AppFunctionsImpl::startAppProcess(
 }
 
 void AppFunctionsImpl::startNoUiChildProcess(
-    JsState &jsState, const std::string &libraryName, const std::vector<std::string> &args)
+    QOhosJsState &jsState, const std::string &libraryName, const std::vector<std::string> &args)
 {
     const auto *childProcessSrcEntry = "./ets/process/QChildProcess.ets";
 
@@ -1058,7 +1058,7 @@ std::string targetLibraryDirectory() {
     #endif
 }
 
-void tryDetectBrokenWant(JsState &jsState, QNapi::Object want)
+void tryDetectBrokenWant(QOhosJsState &jsState, QNapi::Object want)
 {
     Napi::HandleScope checkScope(want.Env());
 
@@ -1288,7 +1288,7 @@ void handleAbilityOnNewWant(const CallbackInfo &cbInfo)
     }
 }
 
-void loadWindowStageContentPage(JsState &jsState, QNapi::Object &qAbility, const QNapi::Object &windowStage)
+void loadWindowStageContentPage(QOhosJsState &jsState, QNapi::Object &qAbility, const QNapi::Object &windowStage)
 {
     auto *jsEnv = jsState.env();
 
@@ -1337,7 +1337,7 @@ void loadWindowStageContentPage(JsState &jsState, QNapi::Object &qAbility, const
     });
 }
 
-QNapi::Symbol getAbilityWindowStageCreatedOrRestoredPropSymbol(JsState &jsState)
+QNapi::Symbol getAbilityWindowStageCreatedOrRestoredPropSymbol(QOhosJsState &jsState)
 {
     struct Symbol
     {
@@ -1422,7 +1422,7 @@ QNapi::Value handleAbilityOnPrepareToTerminateAsync(const CallbackInfo &cbInfo)
 
     auto qAbility = cbInfo.getFirstArg<QNapi::Object>(Q_FUNC_INFO);
 
-    JsState &jsState = cbInfo.jsState();
+    QOhosJsState &jsState = cbInfo.jsState();
     auto &qAbilityInstancesManager = QAbilityInstancesManager::instance(jsState);
 
     auto optQUiAbilityPeer = QUiAbilityPeer::tryCastFromQAbilityPeerOrNull(
@@ -1443,7 +1443,7 @@ QNapi::Value handleAbilityOnPrepareToTerminateAsync(const CallbackInfo &cbInfo)
     }
 }
 
-void forceLoadAllJsModulesIfRequested(JsState &jsState)
+void forceLoadAllJsModulesIfRequested(QOhosJsState &jsState)
 {
     if (qEnvironmentVariableIntValue(forceLoadJsModulesEnvVariableName) == 0)
         return;
@@ -1524,7 +1524,7 @@ QNapi::Value handleAbilityOnDestroy(const CallbackInfo &cbInfo)
     return resultPromiseDeferred->Promise();
 }
 
-void initDeviceInfo(JsState &jsState)
+void initDeviceInfo(QOhosJsState &jsState)
 {
     using Type = QOhosDeviceInfo::Type;
 
@@ -1579,7 +1579,7 @@ void initDeviceInfo(JsState &jsState)
     QOhosDeviceInfo::init(std::move(deviceInfo));
 }
 
-void initAppData(JsState &jsState, QNapi::Object appContext)
+void initAppData(QOhosJsState &jsState, QNapi::Object appContext)
 {
     initDeviceInfo(jsState);
 
@@ -1597,7 +1597,7 @@ void initAppData(JsState &jsState, QNapi::Object appContext)
         appContext.eval("setColorMode(*)", {jsState.mapOhosEnumToJs(defaultColorMode)});
 }
 
-std::string buildFcLangEnvVariableValue(JsState &jsState)
+std::string buildFcLangEnvVariableValue(QOhosJsState &jsState)
 {
     std::string language = jsState.eval<QNapi::String>("@ohos.intl.Locale<new>().language");
     std::string region = jsState.eval<QNapi::String>("@ohos.intl.Locale<new>().region");
@@ -1605,7 +1605,7 @@ std::string buildFcLangEnvVariableValue(JsState &jsState)
     return language + "_" + region + ".UTF-8";
 }
 
-void setupQtApplicationImpl(JsState &jsState, QNapi::Object appStartupObj, QtRunMode qtRunMode)
+void setupQtApplicationImpl(QOhosJsState &jsState, QNapi::Object appStartupObj, QtRunMode qtRunMode)
 {
     auto appContext = appStartupObj.get<QNapi::Object>("appContext");
     auto appContextDirs = AppContextDirs::mapFromNapiObject(appContext);

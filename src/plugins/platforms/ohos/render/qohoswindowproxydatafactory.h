@@ -71,29 +71,29 @@ struct QOhosWindowProxyData
 };
 
 void makeWindowProxyDataForMainWindowInJsThread(
-    QtOhos::JsState &jsState,
+    QOhosJsState &jsState,
     const QOhosWindowProxyMainWindowCreateInfo &createInfo,
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer);
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer);
 
 void makeWindowProxyDataForExistingMainWindowInJsThread(
-    QtOhos::JsState &jsState,
+    QOhosJsState &jsState,
     const QOhosWindowProxyExistingMainWindowCreateInfo &createInfo,
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer);
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer);
 
 void makeWindowProxyDataForSubWindowInJsThread(
-    QtOhos::JsState &jsState,
+    QOhosJsState &jsState,
     const QOhosWindowProxySubWindowCreateInfo &createInfo,
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer);
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer);
 
 void makeWindowProxyDataForSubWindowInJsThread(
-    QtOhos::JsState &jsState,
+    QOhosJsState &jsState,
     QNapi::Object windowStageOrWindowObject,
     const QOhosWindowProxySubWindowCreateInfo &createInfo,
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer);
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer);
 
 void makeWindowProxyDataForFloatWindowInJsThread(
-    QtOhos::JsState &jsState, const QOhosWindowProxyFloatWindowCreateInfo &createInfo,
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer);
+    QOhosJsState &jsState, const QOhosWindowProxyFloatWindowCreateInfo &createInfo,
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer);
 
 QT_END_NAMESPACE
 

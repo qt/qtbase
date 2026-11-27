@@ -38,8 +38,8 @@ public:
         std::function<QNapi::Value(QOhosJsState &, CloseAbilityRequestResolution)> promiseValueFactory) = 0;
 
     virtual void handleOnContinueRequestFromSystem(
-        JsState &jsState, QNapi::Object wantParamsObj,
-        QOhosConsumer<JsState &, QOhosAbilityOnContinueResult> resultConsumer) = 0;
+        QOhosJsState &jsState, QNapi::Object wantParamsObj,
+        QOhosConsumer<QOhosJsState &, QOhosAbilityOnContinueResult> resultConsumer) = 0;
 
 protected:
     QUiAbilityPeerBackend();
@@ -90,14 +90,14 @@ public:
     virtual std::optional<std::string> pendingAutoStartedInstanceId() const = 0;
 
     virtual void registerPendingAutoStartedInstance(
-        std::function<void(JsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc) = 0;
+        std::function<void(QOhosJsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc) = 0;
 
     virtual void startNewInstance(
         QNapi::Object baseQAbility, QObjectThreadSafeRef qwindow,
         QNapi::Object optStartOptions,
-        std::function<void(JsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc) = 0;
+        std::function<void(QOhosJsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc) = 0;
 
-    virtual void handleStartedUiInstance(JsState &jsState, QNapi::Object qAbility, QNapi::Object windowStage) = 0;
+    virtual void handleStartedUiInstance(QOhosJsState &jsState, QNapi::Object qAbility, QNapi::Object windowStage) = 0;
 
     virtual std::shared_ptr<QUiAbilityPeerBackend> getAbilityPeerBackend(std::shared_ptr<QUiAbilityPeer> uiAbilityPeer) = 0;
 

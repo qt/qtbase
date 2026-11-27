@@ -46,7 +46,7 @@ struct SubWindowOnAppearContext
     QXComponentId xComponentId;
     QNapi::Reference<QNapi::Object> localStorageObj;
     QNapi::Reference<QNapi::Object> windowObject;
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer;
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer;
     std::shared_ptr<QtOhos::QAbilityPeer> qAbilityPeer;
     WindowProxyType windowProxyType;
     bool subWindowMaximizeSupported = false;
@@ -57,7 +57,7 @@ struct LocalStorageForWindowCreateInfo
 {
     QXComponentId xComponentId;
     QNapi::Object windowObject;
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer;
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer;
     std::shared_ptr<QtOhos::QAbilityPeer> qAbilityPeer;
     WindowProxyType windowProxyType;
     bool subWindowMaximizeSupported = false;
@@ -65,7 +65,7 @@ struct LocalStorageForWindowCreateInfo
 };
 
 std::shared_ptr<QtOhos::QAbilityPeer> getQAbilityPeerByInstanceIdOrFail(
-    QtOhos::JsState &jsState, const std::string &qAbilityInstanceId)
+    QOhosJsState &jsState, const std::string &qAbilityInstanceId)
 {
     auto qAbilityPeer = QtOhos::QAbilityInstancesManager::instance(jsState).tryGetQAbilityPeerByInstanceId(qAbilityInstanceId);
     if (!qAbilityPeer) {
@@ -87,7 +87,7 @@ QXComponentNode takeNodeXComponentFromRegistryOrFail(const QXComponentId &xCompo
     return nativeNodeXComponentOpt.value();
 }
 
-QNapi::Object makeLocalStorage(QtOhos::JsState &jsState)
+QNapi::Object makeLocalStorage(QOhosJsState &jsState)
 {
     return jsState.eval<QNapi::Object>("LocalStorage.makeNewLocalStorage()");
 }
@@ -151,7 +151,7 @@ QNapi::Promise createSubWindowViaWindowStage(
 
 // Query SystemCapability.Window.SessionManager (needed by createSubWindowWithOptions())
 // directly rather than inferring it from the device type.
-bool isWindowSessionManagerAvailable(QtOhos::JsState &jsState)
+bool isWindowSessionManagerAvailable(QOhosJsState &jsState)
 {
     try {
         return jsState.eval<QNapi::Boolean>(
@@ -198,7 +198,7 @@ QNapi::Promise loadWindowContents(QNapi::Object window, QNapi::Object localStora
 }
 
 QNapi::Object makeLocalStorageForWindow(
-    QtOhos::JsState &jsState, LocalStorageForWindowCreateInfo &&createInfo)
+    QOhosJsState &jsState, LocalStorageForWindowCreateInfo &&createInfo)
 {
     auto *env = jsState.env();
 
@@ -235,7 +235,7 @@ QNapi::Object makeLocalStorageForWindow(
 }
 
 QNapi::Promise onWindowCreatedLoadWindowContents(
-    QtOhos::JsState &, const QNapi::Object &windowObject,
+    QOhosJsState &, const QNapi::Object &windowObject,
     OnWindowCreatedLoadWindowContentsContext context)
 {
     struct LoadWindowContentsArgs
@@ -266,9 +266,9 @@ QNapi::Promise onWindowCreatedLoadWindowContents(
 }
 
 void makeWindowProxyDataForMainWindowInJsThread(
-    QtOhos::JsState &jsState,
+    QOhosJsState &jsState,
     const QOhosWindowProxyMainWindowCreateInfo &createInfo,
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer)
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer)
 {
     auto &qAbilityInstancesManager = QtOhos::QAbilityInstancesManager::instance(jsState);
     auto optDefaultQAbility = jsState.defaultQAbility();
@@ -301,7 +301,7 @@ void makeWindowProxyDataForMainWindowInJsThread(
         abilityStartupOptions,
         [qWindowRef = createInfo.qWindowRef,
             windowId = createInfo.windowId,
-            resultConsumer = std::move(resultConsumer)](QtOhos::JsState &jsState, std::shared_ptr<QtOhos::QAbilityPeer> qAbilityPeer) {
+            resultConsumer = std::move(resultConsumer)](QOhosJsState &jsState, std::shared_ptr<QtOhos::QAbilityPeer> qAbilityPeer) {
                 auto createInfo = QOhosWindowProxyExistingMainWindowCreateInfo {
                     .qWindowRef = qWindowRef,
                     .qAbilityInstanceId = qAbilityPeer->instanceId(),
@@ -314,9 +314,9 @@ void makeWindowProxyDataForMainWindowInJsThread(
 }
 
 void makeWindowProxyDataForExistingMainWindowInJsThread(
-    QtOhos::JsState &jsState,
+    QOhosJsState &jsState,
     const QOhosWindowProxyExistingMainWindowCreateInfo &createInfo,
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer)
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer)
 {
     auto optQUiAbilityPeer = QtOhos::QUiAbilityPeer::tryCastFromQAbilityPeerOrNull(
         getQAbilityPeerByInstanceIdOrFail(jsState, createInfo.qAbilityInstanceId));
@@ -344,9 +344,9 @@ void makeWindowProxyDataForExistingMainWindowInJsThread(
 }
 
 void makeWindowProxyDataForSubWindowInJsThread(
-    QtOhos::JsState &jsState,
+    QOhosJsState &jsState,
     const QOhosWindowProxySubWindowCreateInfo &createInfo,
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer)
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer)
 {
     auto qAbilityPeer = getQAbilityPeerByInstanceIdOrFail(jsState, createInfo.qAbilityInstanceId);
     auto optQUiAbilityPeer = QtOhos::QUiAbilityPeer::tryCastFromQAbilityPeerOrNull(qAbilityPeer);
@@ -360,10 +360,10 @@ void makeWindowProxyDataForSubWindowInJsThread(
 }
 
 void makeWindowProxyDataForSubWindowInJsThread(
-    QtOhos::JsState &jsState,
+    QOhosJsState &jsState,
     QNapi::Object windowStageOrWindowObject,
     const QOhosWindowProxySubWindowCreateInfo &createInfo,
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer)
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer)
 {
     auto xComponentId = QXComponentId::createForNativeNodeSubWindow(createInfo.windowId);
     struct Context
@@ -450,8 +450,8 @@ void makeWindowProxyDataForSubWindowInJsThread(
 }
 
 void makeWindowProxyDataForFloatWindowInJsThread(
-    QtOhos::JsState &jsState, const QOhosWindowProxyFloatWindowCreateInfo &createInfo,
-    QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> resultConsumer)
+    QOhosJsState &jsState, const QOhosWindowProxyFloatWindowCreateInfo &createInfo,
+    QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> resultConsumer)
 {
     auto xComponentId = QXComponentId::createForNativeNodeFloatWindow(createInfo.internalWindowId);
     auto qAbilityPeer = QtOhos::QAbilityInstancesManager::instance(jsState).defaultQAbilityPeer();
