@@ -3446,7 +3446,7 @@ void *QCoreApplication::resolveInterface(const char *name, int revision) const
     static AndroidApplication androidApplication;
     QT_NATIVE_INTERFACE_RETURN_IF(QAndroidApplication, &androidApplication);
 #endif
-#if defined(Q_OS_HARMONY)
+#if defined(Q_OS_HARMONY) && !defined(QT_BOOTSTRAPPED)
     using namespace QNativeInterface;
     struct HarmonyApplication : public QHarmonyApplication {};
     static HarmonyApplication harmonyApplication;
