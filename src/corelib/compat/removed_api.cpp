@@ -1252,6 +1252,8 @@ QUuid QUuid::createUuidV5(const QUuid &ns, const QByteArray &baseData) noexcept
 
 #include "qexceptionhandling.h"
 
+#include <exception>
+
 QT_BEGIN_NAMESPACE
 Q_NORETURN void qTerminate() noexcept
 {
