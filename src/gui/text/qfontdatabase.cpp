@@ -34,6 +34,24 @@ QT_BEGIN_NAMESPACE
 
 using namespace Qt::StringLiterals;
 
+// ### Merge with QHostInfo's
+template <typename InputIt, typename OutputIt1, typename OutputIt2, typename UnaryPredicate>
+static std::pair<OutputIt1, OutputIt2> separate_if(InputIt first, InputIt last, OutputIt1 dest1, OutputIt2 dest2, UnaryPredicate p)
+{
+    while (first != last) {
+        if (p(*first)) {
+            *dest1 = *first;
+            ++dest1;
+        } else {
+            *dest2 = *first;
+            ++dest2;
+        }
+        ++first;
+    }
+    return std::make_pair(dest1, dest2);
+}
+// ### End Merge with QHostInfo's
+
 Q_LOGGING_CATEGORY(lcFontDb, "qt.text.font.db")
 Q_LOGGING_CATEGORY(lcFontMatch, "qt.text.font.match")
 
@@ -2975,10 +2993,16 @@ Q_GUI_EXPORT QStringList qt_sort_families_by_writing_system(QFontDatabasePrivate
     }
 
     auto *db = QFontDatabasePrivate::instance();
-    QMap<uint, QString> supported;
-    for (int i = 0; i < families.size(); ++i) {
-        const QString &family = families.at(i);
-
+    QStringList supported, unsupported;
+    supported.reserve(families.size());
+    unsupported.reserve(families.size());
+    // Like std::stable_partition,
+    // but with a defined front-to-back application of the predicate
+    // (which has side-effects):
+    separate_if(families.begin(), families.end(),
+                std::back_inserter(supported),
+                std::back_inserter(unsupported),
+                [&] (const QString &family) {
         QtFontFamily *testFamily = nullptr;
         for (int x = 0; x < db->count; ++x) {
             if (Q_UNLIKELY(matchFamilyName(family, db->families[x]))) {
@@ -2988,17 +3012,18 @@ Q_GUI_EXPORT QStringList qt_sort_families_by_writing_system(QFontDatabasePrivate
             }
         }
 
-        uint order = i;
         if (testFamily == nullptr
               || (script == QFontDatabasePrivate::Script_Emoji && !testFamily->colorFont)
               || (script != QFontDatabasePrivate::Script_Emoji && !familySupportsWritingSystem(testFamily, writingSystem))) {
-            order |= 1u << 31;
+            return false;
         }
 
-        supported.insert(order, family);
-    }
+        return true;
+    });
 
-    return supported.values();
+    supported += std::move(unsupported);
+
+    return supported;
 }
 
 QT_END_NAMESPACE
