@@ -55,7 +55,7 @@ protected:
     QAbilityPeer();
 };
 
-class JsState;
+using JsState = QOhosJsState;
 
 class AppFunctions
 {
@@ -73,20 +73,6 @@ enum class QtRunMode
 {
     Normal,
     NoUiChildProcess,
-};
-
-class JsState : public QOhosJsState
-{
-public:
-    static JsState &castFrom(QOhosJsState &jsState);
-
-    JsState(const JsState &) = delete;
-    JsState &operator=(const JsState &) = delete;
-
-    ~JsState() override;
-
-protected:
-    JsState();
 };
 
 using QOhosAbilityOnContinueResult = QtOhosQpa::enums::ohos::app::ability::AbilityConstant::OnContinueResult;
