@@ -55,8 +55,6 @@ protected:
     QAbilityPeer();
 };
 
-using JsState = QOhosJsState;
-
 class AppFunctions
 {
 public:
