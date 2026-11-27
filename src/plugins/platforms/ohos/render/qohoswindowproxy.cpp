@@ -328,14 +328,14 @@ const QOhosWindowProxy::EventHandlerDescriptor QOhosWindowProxy::eventHandlerDes
 };
 
 QOhosWindowProxy::QOhosWindowProxy(
-    const std::function<void(QtOhos::JsState &, QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData>)> &makeWindowProxyDataInJsThread)
+    const std::function<void(QOhosJsState &, QOhosConsumer<QOhosJsState &, QOhosWindowProxyData>)> &makeWindowProxyDataInJsThread)
 {
     auto jsThreadInitResult = QOhosJsThreadGateway::evalWithPromise<JsThreadInitResult>(
         [&](QOhosJsState &jsState, QOhosTaskPromise<JsThreadInitResult> evalPromise) {
             auto sharedEvalPromise = QtOhos::moveToSharedPtr(std::move(evalPromise).makeChained(Q_FUNC_INFO));
             makeWindowProxyDataInJsThread(
                 jsState,
-                [sharedEvalPromise, this](QtOhos::JsState &jsState, QOhosWindowProxyData windowProxyData) {
+                [sharedEvalPromise, this](QOhosJsState &jsState, QOhosWindowProxyData windowProxyData) {
                     (*sharedEvalPromise)(initInJsThread(jsState, std::move(windowProxyData)));
                 });
         },
@@ -350,7 +350,7 @@ QOhosWindowProxy::QOhosWindowProxy(
 }
 
 QOhosWindowProxy::JsThreadInitResult QOhosWindowProxy::initInJsThread(
-    QtOhos::JsState &jsState, QOhosWindowProxyData windowProxyData)
+    QOhosJsState &jsState, QOhosWindowProxyData windowProxyData)
 {
     *m_jsScopeData = JsScopeData(
         windowProxyData.windowProxyType,
@@ -1449,7 +1449,7 @@ QOhosWindowProxy::createForExistingMainWindow(const ExistingMainWindowCreateInfo
 {
     return std::shared_ptr<QOhosWindowProxy>(
         new QOhosWindowProxy(
-            [&](QtOhos::JsState &jsState, QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> windowProxyDataConsumer) {
+            [&](QOhosJsState &jsState, QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> windowProxyDataConsumer) {
                 makeWindowProxyDataForExistingMainWindowInJsThread(jsState, createInfo, std::move(windowProxyDataConsumer));
             }));
 }
@@ -1459,7 +1459,7 @@ QOhosWindowProxy::createFloatWindow(const FloatWindowCreateInfo &createInfo)
 {
     return std::shared_ptr<QOhosWindowProxy>(
         new QOhosWindowProxy(
-            [&](QtOhos::JsState &jsState, QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> windowProxyDataConsumer) {
+            [&](QOhosJsState &jsState, QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> windowProxyDataConsumer) {
                 makeWindowProxyDataForFloatWindowInJsThread(jsState, createInfo, std::move(windowProxyDataConsumer));
             }));
 }
@@ -1469,7 +1469,7 @@ QOhosWindowProxy::createMainWindow(const MainWindowCreateInfo &createInfo)
 {
     return std::shared_ptr<QOhosWindowProxy>(
         new QOhosWindowProxy(
-            [&](QtOhos::JsState &jsState, QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> windowProxyDataConsumer) {
+            [&](QOhosJsState &jsState, QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> windowProxyDataConsumer) {
                 makeWindowProxyDataForMainWindowInJsThread(jsState, createInfo, std::move(windowProxyDataConsumer));
             }));
 }
@@ -1499,7 +1499,7 @@ QOhosWindowProxy::createSubWindow(const SubWindowCreateInfo &createInfo)
 {
     return std::shared_ptr<QOhosWindowProxy>(
         new QOhosWindowProxy(
-            [&](QtOhos::JsState &jsState, QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData> windowProxyDataConsumer) {
+            [&](QOhosJsState &jsState, QOhosConsumer<QOhosJsState &, QOhosWindowProxyData> windowProxyDataConsumer) {
                 // HACK - outside free window mode, the platform shows a maximize button that does
                 // not work, although maximizeSupported is documented to have no effect there
                 auto subWindowCreateInfo = createInfo;
@@ -1754,7 +1754,7 @@ void QOhosWindowProxy::JsScopeData::handleWindowDisplayIdChangeCallback(const Qt
         windowCallbackReceiver->onWindowDisplayIdChange(displayId);
 }
 
-void QOhosWindowProxy::JsScopeData::onWindowEvent(QtOhos::JsState &, const WindowEvent &windowEvent)
+void QOhosWindowProxy::JsScopeData::onWindowEvent(QOhosJsState &, const WindowEvent &windowEvent)
 {
     if (windowEvent.type == WindowEventType::WINDOW_DESTROYED) {
         QtOhos::JsWindowsTracker::tagWindowAsClosing(jsWindowRef->jsObject(), "WINDOW_DESTROYED");

@@ -24,7 +24,7 @@ QT_BEGIN_NAMESPACE
 
 namespace QOhosRawFile {
 
-void installEngineHandler(QtOhos::JsState &jsState, QNapi::Object qAbility);
+void installEngineHandler(QOhosJsState &jsState, QNapi::Object qAbility);
 
 }
 
