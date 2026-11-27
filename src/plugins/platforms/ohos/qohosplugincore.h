@@ -86,8 +86,6 @@ public:
 
     ~JsState() override;
 
-    virtual QtRunMode qtRunMode() = 0;
-
     template<typename T>
     QNapi::Symbol getJsSymbolForType();
 
@@ -137,7 +135,7 @@ std::vector<std::string> predefinedJsModuleNames();
 // this function should be called once from JS thread at some point during startup
 void initJsThreadState(
     napi_env env, std::map<std::string, QNapi::Reference<QNapi::Function>> &&jsModulesFactories,
-    std::shared_ptr<AppFunctions> appFunctions, QtRunMode qtRunMode);
+    std::shared_ptr<AppFunctions> appFunctions);
 
 // returns true iff the calling thread is the JS thread
 bool isJsThread();
