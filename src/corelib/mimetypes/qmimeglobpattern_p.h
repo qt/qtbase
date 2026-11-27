@@ -84,7 +84,6 @@ public:
     inline const QString &mimeType() const { return m_mimeType; }
     inline bool isCaseSensitive() const { return m_caseSensitivity == Qt::CaseSensitive; }
 
-private:
     enum PatternType {
         SuffixPattern,
         PrefixPattern,
@@ -93,7 +92,15 @@ private:
         AnimPattern,       // special handling for "*.anim[1-9j]" pattern
         OtherPattern
     };
-    PatternType detectPatternType(QStringView pattern) const;
+    static PatternType detectPatternType(QLatin1StringView pattern);
+    template <typename Pattern>
+    static bool matchWithoutRegularExpression(PatternType patternType, Pattern pattern,
+                                              QStringView fileName, Qt::CaseSensitivity cs);
+
+private:
+    static PatternType detectPatternType(QStringView pattern);
+    template <typename Pattern>
+    static PatternType patternTypeOf(Pattern pattern);
 
     QString m_pattern;
     QString m_mimeType;

@@ -64,6 +64,10 @@ static constexpr quint32 NameFieldPlaceholder = 0xFFFFFFFFu;
 // magic record's accuracy.
 static constexpr quint32 GlobFlagsAndWeight = 50;
 static constexpr quint32 MagicAccuracy = 50;
+static constexpr int GlobRecordSize = 12;
+
+// More globs than QMimeBinaryProvider keeps compiled regular expressions for.
+static constexpr int RegularExpressionGlobCount = 1000;
 
 // The shared "this list is empty" region that every non-poisoned list offset
 // points at: it starts right after the header, and begins with the quint32
@@ -91,6 +95,8 @@ private slots:
     void binaryCacheUnvalidatedOffsets_data();
     void binaryCacheUnvalidatedOffsets();
     void binaryCacheAliasMissingNulTerminator();
+    void binaryCacheManyRegularExpressionGlobs_data();
+    void binaryCacheManyRegularExpressionGlobs();
     void xmlMagicOffset_data();
     void xmlMagicOffset();
     void xmlParentCycle_data();
@@ -156,6 +162,7 @@ private:
     static QByteArray directListCache(int posListField, const QList<quint32> &fields);
     static QByteArray indirectListCache(int posListField, int posFirstRecord,
                                         const QList<quint32> &fields);
+    static QByteArray regularExpressionGlobListCache();
     static bool writeFile(const QString &path, const QByteArray &data, QString *err);
     static bool makeMimeDir(const QString &parentDir, QString *err);
     static void put16(QByteArray &buf, int offset, quint16 value);
@@ -248,6 +255,27 @@ QByteArray tst_QMimeDatabaseMalformed::indirectListCache(int posListField, int p
     put32(cache, posListField, CraftedListOffset);
     put32(cache, CraftedListOffset, 1); // numEntries
     put32(cache, CraftedListOffset + posFirstRecord, recordOffset);
+    return cache;
+}
+
+QByteArray tst_QMimeDatabaseMalformed::regularExpressionGlobListCache()
+{
+    QByteArray cache = emptyCache();
+    const int firstRecord = CraftedListOffset + ListCountSize;
+    const int mimeTypeOffset = firstRecord + RegularExpressionGlobCount * GlobRecordSize;
+    cache.resize(mimeTypeOffset, '\0');
+    cache.append(ProbedFileMimeTypeName, sizeof(ProbedFileMimeTypeName));
+    put32(cache, PosGlobList, CraftedListOffset);
+    put32(cache, CraftedListOffset, RegularExpressionGlobCount);
+    for (int i = 0; i < RegularExpressionGlobCount; ++i) {
+        const int record = firstRecord + i * GlobRecordSize;
+        put32(cache, record, quint32(cache.size()));
+        put32(cache, record + 4, quint32(mimeTypeOffset));
+        put32(cache, record + 8, GlobFlagsAndWeight);
+        // "[g]" makes it a glob that needs a regular expression.
+        const QByteArray pattern = "*.[g]lob" + QByteArray::number(i);
+        cache.append(pattern.constData(), pattern.size() + 1);
+    }
     return cache;
 }
 
@@ -499,6 +527,39 @@ void tst_QMimeDatabaseMalformed::binaryCacheAliasMissingNulTerminator()
     // would end up with an invalid, unnamed QMimeType instead.
     const QString expected = expectedResult(QueryCase::Name);
     const VictimResult r = runCase(QueryCase::Name, tmp.path());
+    QVERIFY2(r.succeeded(expected), qPrintable(r.diagnostic(expected)));
+}
+
+void tst_QMimeDatabaseMalformed::binaryCacheManyRegularExpressionGlobs_data()
+{
+    QTest::addColumn<QByteArray>("fileName");
+    QTest::addColumn<QByteArray>("expectedMimeType");
+
+    const QByteArray lastGlob = "probe.glob" + QByteArray::number(RegularExpressionGlobCount - 1);
+    const QByteArray noGlob = "probe.glob" + QByteArray::number(RegularExpressionGlobCount);
+    QTest::newRow("first-glob") << "probe.glob0"_ba << QByteArray(ProbedFileMimeTypeName);
+    QTest::newRow("last-glob") << lastGlob << QByteArray(ProbedFileMimeTypeName);
+    QTest::newRow("no-glob") << noGlob << "text/plain"_ba;
+}
+
+// The file is plain text, so that image/png can only come from a glob.
+void tst_QMimeDatabaseMalformed::binaryCacheManyRegularExpressionGlobs()
+{
+    QFETCH(const QByteArray, fileName);
+    QFETCH(const QByteArray, expectedMimeType);
+
+    QTemporaryDir tmp;
+    QVERIFY2(tmp.isValid(), qPrintable(tmp.errorString()));
+    QString err;
+    QVERIFY2(makeMimeDir(tmp.path(), &err), qPrintable(err));
+    QVERIFY2(writeFile(tmp.path() + "/mime/mime.cache"_L1, regularExpressionGlobListCache(), &err),
+             qPrintable(err));
+
+    const QString dataFile = tmp.path() + u'/' + QLatin1StringView(fileName);
+    QVERIFY2(writeFile(dataFile, "plain text\n"_ba, &err), qPrintable(err));
+
+    const QString expected = expectedResultLine(expectedMimeType);
+    const VictimResult r = runCase(QueryCase::FileName, tmp.path(), dataFile);
     QVERIFY2(r.succeeded(expected), qPrintable(r.diagnostic(expected)));
 }
 

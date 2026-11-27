@@ -99,6 +99,13 @@ enum {
 static constexpr qint64 MagicMatchBudget = 1 << 21;
 
 /*
+   A corrupt mime.cache can hold any number of globs that need a regular
+   expression, and each compiled expression takes memory for as long as the
+   file is loaded.
+ */
+static constexpr qsizetype MaxCachedGlobRegularExpressions = 64;
+
+/*
    A list of fixed-size records in the mime.cache file, whose bounds have been
    checked once: for any index below count, the whole record at
    recordOffset(index) is inside the file, so walking the list needs no further
@@ -196,6 +203,8 @@ struct QMimeBinaryProvider::CacheFile
     }
     bool load();
     bool reload();
+    bool matchRegularExpressionGlob(quint32 globOffset, QLatin1StringView pattern,
+                                    const QString &fileName);
 
     QFile m_file;
     uchar *m_data = nullptr;
@@ -213,6 +222,10 @@ struct QMimeBinaryProvider::CacheFile
     RecordList m_magicMatches;
     RecordList m_icons;
     RecordList m_genericIcons;
+
+#if QT_CONFIG(regularexpression)
+    QHash<quint32, QRegularExpression> m_regularExpressionsByGlobOffset;
+#endif
 };
 
 // Leaves the list empty if the records don't all fit.
@@ -346,7 +359,30 @@ bool QMimeBinaryProvider::CacheFile::reload()
     m_magicMatches = RecordList();
     m_icons = RecordList();
     m_genericIcons = RecordList();
+#if QT_CONFIG(regularexpression)
+    m_regularExpressionsByGlobOffset.clear();
+#endif
     return load();
+}
+
+bool QMimeBinaryProvider::CacheFile::matchRegularExpressionGlob(quint32 globOffset,
+                                                                QLatin1StringView pattern,
+                                                                const QString &fileName)
+{
+#if QT_CONFIG(regularexpression)
+    const auto cached = m_regularExpressionsByGlobOffset.constFind(globOffset);
+    if (cached != m_regularExpressionsByGlobOffset.cend())
+        return cached->match(fileName).hasMatch();
+    const QRegularExpression regExp = QRegularExpression::fromWildcard(QString(pattern));
+    if (m_regularExpressionsByGlobOffset.size() < MaxCachedGlobRegularExpressions)
+        m_regularExpressionsByGlobOffset.insert(globOffset, regExp);
+    return regExp.match(fileName).hasMatch();
+#else
+    Q_UNUSED(globOffset);
+    Q_UNUSED(pattern);
+    Q_UNUSED(fileName);
+    return false;
+#endif
 }
 
 QMimeBinaryProvider::~QMimeBinaryProvider() = default;
@@ -405,7 +441,8 @@ void QMimeBinaryProvider::addFileNameMatches(const QString &fileName, QMimeGlobM
         return;
     Q_ASSERT(m_cacheFile);
     // Check literals (e.g. "Makefile")
-    quint32 numMatches = matchGlobList(result, m_cacheFile.get(), m_cacheFile->m_literals, fileName);
+    quint32 numMatches = matchGlobList(result, m_cacheFile.get(), m_cacheFile->m_literals,
+                                       GlobListType::Literals, fileName);
     // Check the very common *.txt cases with the suffix tree
     if (numMatches == 0) {
         const QString lowerFileName = fileName.toLower();
@@ -420,11 +457,13 @@ void QMimeBinaryProvider::addFileNameMatches(const QString &fileName, QMimeGlobM
     }
     // Check complex globs (e.g. "callgrind.out[0-9]*" or "README*")
     if (numMatches == 0)
-        matchGlobList(result, m_cacheFile.get(), m_cacheFile->m_globs, fileName);
+        matchGlobList(result, m_cacheFile.get(), m_cacheFile->m_globs, GlobListType::Globs,
+                      fileName);
 }
 
 quint32 QMimeBinaryProvider::matchGlobList(QMimeGlobMatchResult &result, CacheFile *cacheFile,
-                                           const RecordList &globs, const QString &fileName)
+                                           const RecordList &globs, GlobListType listType,
+                                           const QString &fileName)
 {
     quint32 numMatches = 0;
     //qDebug() << "Loading" << globs.count() << "globs from" << cacheFile->m_file.fileName();
@@ -436,20 +475,29 @@ quint32 QMimeBinaryProvider::matchGlobList(QMimeGlobMatchResult &result, CacheFi
         const bool caseSensitive = flagsAndWeight & 0x100;
         const Qt::CaseSensitivity qtCaseSensitive = caseSensitive ? Qt::CaseSensitive : Qt::CaseInsensitive;
         const QLatin1StringView patternL1 = cacheFile->getLatin1String(globOffset);
-        const QLatin1StringView mimeType = cacheFile->getLatin1String(mimeTypeOffset);
-        if (patternL1.isNull() || mimeType.isNull()) // corrupt cache: skip this record
+        const QLatin1StringView mimeTypeL1 = cacheFile->getLatin1String(mimeTypeOffset);
+        if (patternL1.isNull() || mimeTypeL1.isNull()) // corrupt cache: skip this record
             continue;
 
-        //qDebug() << pattern << mimeType << weight << caseSensitive;
+        bool matches;
+        if (listType == GlobListType::Literals) {
+            matches = fileName.compare(patternL1, qtCaseSensitive) == 0;
+        } else {
+            const auto patternType = QMimeGlobPattern::detectPatternType(patternL1);
+            matches = patternType == QMimeGlobPattern::OtherPattern
+                    ? cacheFile->matchRegularExpressionGlob(globOffset, patternL1, fileName)
+                    : QMimeGlobPattern::matchWithoutRegularExpression(patternType, patternL1,
+                                                                      fileName, qtCaseSensitive);
+        }
+        if (!matches)
+            continue;
+
+        const QString mimeType = mimeTypeL1;
         if (isMimeTypeGlobsExcluded(mimeType))
             continue;
 
-        const QString pattern = patternL1;
-        QMimeGlobPattern glob(pattern, QString() /*unused*/, weight, qtCaseSensitive);
-        if (glob.matchFileName(fileName)) {
-            result.addMatch(mimeType, weight, pattern);
-            ++numMatches;
-        }
+        result.addMatch(mimeType, weight, patternL1);
+        ++numMatches;
     }
     return numMatches;
 }
