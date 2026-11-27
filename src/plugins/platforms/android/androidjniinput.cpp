@@ -17,7 +17,6 @@
 #include <qpa/qwindowsysteminterface.h>
 #include <QtGui/private/qpointingdevice_p.h>
 #include <QTouchEvent>
-#include <QPointer>
 
 #include <QGuiApplication>
 #include <QThread>
@@ -41,7 +40,9 @@ namespace QtAndroidInput
 
     static QList<QWindowSystemInterface::TouchPoint> m_touchPoints;
 
-    static QPointer<QWindow> m_mouseGrabber;
+    // A view id, not a QWindow: the Android UI thread must not touch a
+    // QObject the GUI thread may be destroying.
+    static int m_mouseGrabberId = -1;
     static bool m_backKeyPressAccepted = false;
     static bool m_menuKeyPressAccepted = false;
 
@@ -194,6 +195,15 @@ namespace QtAndroidInput
         }
     }
 
+    // The window a press grabbed, or the one the event arrived on if the
+    // grab is gone. QAndroidPlatformWindow::registryMutex() must be held.
+    static QAndroidPlatformWindow *grabberOrWindowFromId(jint winId)
+    {
+        if (auto *pw = QAndroidPlatformWindow::windowFromId(m_mouseGrabberId))
+            return pw;
+        return QAndroidPlatformWindow::windowFromId(winId);
+    }
+
     static void mouseDown(JNIEnv */*env*/, jobject /*thiz*/, jint winId, jint x, jint y,
                           jint mouseButtonState, jint metaState)
     {
@@ -204,7 +214,7 @@ namespace QtAndroidInput
         QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         auto *pw = QAndroidPlatformWindow::windowFromId(winId);
         QWindow *window = pw ? pw->window() : nullptr;
-        m_mouseGrabber = window;
+        m_mouseGrabberId = pw ? winId : -1;
         const QPoint globalPos = window && window->handle() ?
                 window->handle()->mapToGlobal(localPos) : localPos;
         sendMouseButtonEvents(window, localPos, globalPos, mouseButtonState, metaState,
@@ -216,11 +226,8 @@ namespace QtAndroidInput
     {
         const QPoint localPos(x,y);
         QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
-        QWindow *window = m_mouseGrabber.data();
-        if (!window) {
-            auto *pw = QAndroidPlatformWindow::windowFromId(winId);
-            window = pw ? pw->window() : nullptr;
-        }
+        auto *pw = grabberOrWindowFromId(winId);
+        QWindow *window = pw ? pw->window() : nullptr;
 
         const QPoint globalPos = window && window->handle() ?
                                     window->handle()->mapToGlobal(localPos) : localPos;
@@ -228,7 +235,7 @@ namespace QtAndroidInput
         sendMouseButtonEvents(window, localPos, globalPos, mouseButtonState, metaState,
                               QEvent::MouseButtonRelease);
         m_ignoreMouseEvents = false;
-        m_mouseGrabber.clear();
+        m_mouseGrabberId = -1;
     }
 
     static void mouseMove(JNIEnv */*env*/, jobject /*thiz*/, jint winId, jint x, jint y,
@@ -239,11 +246,8 @@ namespace QtAndroidInput
 
         const QPoint localPos(x,y);
         QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
-        QWindow *window = m_mouseGrabber.data();
-        if (!window) {
-            auto *pw = QAndroidPlatformWindow::windowFromId(winId);
-            window = pw ? pw->window() : nullptr;
-        }
+        auto *pw = grabberOrWindowFromId(winId);
+        QWindow *window = pw ? pw->window() : nullptr;
         const QPoint globalPos = window && window->handle() ?
                                     window->handle()->mapToGlobal(localPos) : localPos;
         const Qt::MouseButtons qtButtons = toMouseButtons(mouseButtonState);
@@ -261,11 +265,8 @@ namespace QtAndroidInput
 
         const QPoint localPos(x,y);
         QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
-        QWindow *window = m_mouseGrabber.data();
-        if (!window) {
-            auto *pw = QAndroidPlatformWindow::windowFromId(winId);
-            window = pw ? pw->window() : nullptr;
-        }
+        auto *pw = grabberOrWindowFromId(winId);
+        QWindow *window = pw ? pw->window() : nullptr;
         const QPoint globalPos = window && window->handle() ?
                                     window->handle()->mapToGlobal(localPos) : localPos;
         const QPoint angleDelta(hdelta * 120, vdelta * 120);
@@ -301,7 +302,7 @@ namespace QtAndroidInput
 
 
         // Click right button if no other button is already pressed.
-        if (!m_mouseGrabber) {
+        if (!QAndroidPlatformWindow::windowFromId(m_mouseGrabberId)) {
             const Qt::KeyboardModifiers modifiers = mapAndroidModifiers(metaState);
             QWindowSystemInterface::handleMouseEvent(window, localPos, globalPos,
                                                      Qt::MouseButtons(Qt::RightButton), Qt::RightButton,
