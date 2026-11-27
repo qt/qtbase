@@ -2975,7 +2975,7 @@ Q_GUI_EXPORT QStringList qt_sort_families_by_writing_system(QFontDatabasePrivate
     }
 
     auto *db = QFontDatabasePrivate::instance();
-    QMultiMap<uint, QString> supported;
+    QMap<uint, QString> supported;
     for (int i = 0; i < families.size(); ++i) {
         const QString &family = families.at(i);
 
