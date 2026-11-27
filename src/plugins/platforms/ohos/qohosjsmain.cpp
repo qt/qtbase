@@ -795,7 +795,6 @@ void handleDefaultQAbilityInstanceStartup(JsState &jsState, std::shared_ptr<QAbi
                 qOhosPrintfInfo("Qt: asynchronously terminating remaining QAbility instances, if any");
                 QOhosJsThreadGateway::invoke(
                     [](QOhosJsState &jsState) {
-                        auto &pluginJsState = JsState::castFrom(jsState);
                         auto &qAbilityInstancesManager = QAbilityInstancesManager::instance(jsState);
                         if (s_hotStartEnabled)
                             qAbilityInstancesManager.registerPendingAutoStartedInstance(&handleDefaultQAbilityInstanceStartup);
@@ -808,7 +807,7 @@ void handleDefaultQAbilityInstanceStartup(JsState &jsState, std::shared_ptr<QAbi
                                     Napi::Env(jsState.env()));
                             });
 
-                        terminateAllAbilityInstances(pluginJsState, "Qt main() exit");
+                        terminateAllAbilityInstances(jsState, "Qt main() exit");
                     });
 
                 (*qtAppThreadIdleSetFunc)(true);
@@ -1043,7 +1042,7 @@ QNapi::Value handleAbilityOnContinue(const CallbackInfo &cbInfo)
         },
         [&](QOhosJsState &jsState, auto resultConsumer) {
             QAbilityInstancesManager::instance(jsState).getAbilityPeerBackend(uiAbilityPeer)->handleOnContinueRequestFromSystem(
-                JsState::castFrom(jsState), wantParamsObj, std::move(resultConsumer));
+                jsState, wantParamsObj, std::move(resultConsumer));
         });
 }
 
