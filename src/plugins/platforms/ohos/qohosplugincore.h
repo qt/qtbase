@@ -18,7 +18,6 @@
 #include <qohosqpaenums.h>
 #include <string>
 #include <type_traits>
-#include <typeinfo>
 #include <vector>
 
 QT_BEGIN_NAMESPACE
@@ -86,14 +85,8 @@ public:
 
     ~JsState() override;
 
-    template<typename T>
-    QNapi::Symbol getJsSymbolForType();
-
 protected:
     JsState();
-
-private:
-    virtual QNapi::Symbol getJsSymbolForType(const std::type_info &typeInfo) = 0;
 };
 
 using QOhosAbilityOnContinueResult = QtOhosQpa::enums::ohos::app::ability::AbilityConstant::OnContinueResult;
@@ -207,12 +200,6 @@ private:
     const char *m_staticContextName;
     QMetaObject::Connection m_eventProcessingDetectionConnection;
 };
-
-template<typename T>
-QNapi::Symbol JsState::getJsSymbolForType()
-{
-    return getJsSymbolForType(typeid(T));
-}
 
 }
 

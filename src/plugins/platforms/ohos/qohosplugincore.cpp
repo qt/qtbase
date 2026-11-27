@@ -19,11 +19,13 @@
 #include <napi/native_api.h>
 #include <optional>
 #include <qohosjscallbatchtrace.h>
+#include <qohosjsutils.h>
 #include <qohosqabilityinstancesmanager.h>
 #include <qohosutils.h>
 #include <render/qohosjswindowregistry.h>
 #include <tuple>
 #include <typeindex>
+#include <typeinfo>
 #include <vector>
 
 QT_BEGIN_NAMESPACE
@@ -160,7 +162,7 @@ QNapi::Symbol getJsWindowsTrackerIsClosingPropSymbol(JsState &jsState)
     {
     };
 
-    return jsState.getJsSymbolForType<SymbolTag>();
+    return getJsSymbolForType<SymbolTag>(jsState);
 }
 
 std::optional<QNapi::Object> tryLoadJsModuleViaNapi(napi_env env, const std::string &moduleName)
@@ -287,7 +289,6 @@ private:
     QNapi::Number mapOhosEnumToJs(int enumValue, const std::type_info &enumTypeInfo, OhosEnumInfo (*ohosEnumInfoFactory)()) override;
     std::optional<int> tryMapOhosEnumFromJs(QNapi::Number enumJsValue, const std::type_info &enumTypeInfo, OhosEnumInfo (*ohosEnumInfoFactory)()) override;
     int mapOhosEnumFromJs(QNapi::Number enumJsValue, const std::type_info &enumTypeInfo, OhosEnumInfo (*ohosEnumInfoFactory)()) override;
-    QNapi::Symbol getJsSymbolForType(const std::type_info &typeInfo) override;
 
     const std::vector<std::pair<int, double>> &getOhosEnumEnumerators(
         const std::type_info &enumTypeInfo, OhosEnumInfo (*ohosEnumInfoFactory)());
@@ -304,7 +305,6 @@ private:
     std::map<std::uint64_t, QNapi::Reference<QNapi::Object>> m_uiAbilityDelegates;
     std::uint64_t m_nextUiAbilityDelegateId = 1;
     std::map<std::type_index, std::vector<std::pair<int, double>>> m_ohosEnumsEnumerators;
-    std::map<std::type_index, QNapi::Reference<QNapi::Symbol>> m_jsSymbolsRefs;
     std::map<std::type_index, std::shared_ptr<void>> m_attachedObjects;
 };
 
@@ -701,20 +701,6 @@ int JsStateImpl::mapOhosEnumFromJs(
             + std::to_string(enumJsValue.DoubleValue()));
     }
     return optEnumValue.value();
-}
-
-QNapi::Symbol JsStateImpl::getJsSymbolForType(const std::type_info &typeInfo)
-{
-    using namespace std::string_literals;
-
-    auto jsSymbolRefIter = m_jsSymbolsRefs.find(typeInfo);
-    if (jsSymbolRefIter == m_jsSymbolsRefs.end()) {
-        std::tie(jsSymbolRefIter, std::ignore) = m_jsSymbolsRefs.emplace(
-            typeInfo,
-            QNapi::Reference<>::makePersistentFrom(
-                QNapi::Symbol::New(env(), "_io_qt_"s + typeInfo.name())));
-    }
-    return jsSymbolRefIter->second.Value();
 }
 
 const std::vector<std::pair<int, double>> &JsStateImpl::getOhosEnumEnumerators(

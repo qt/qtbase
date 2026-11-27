@@ -17,6 +17,7 @@
 #include <qohosutils.h>
 #include <string>
 #include <type_traits>
+#include <typeinfo>
 #include <vector>
 
 #include "qohoscloseeventcontext_p.h"
@@ -112,6 +113,25 @@ QOhosSupplier<ConfigValue> makeOhosConfigValueDataSource(
         std::move(valueChangedHandler),
         QtOhos::invokeInQtThread,
         Q_FUNC_INFO);
+}
+
+template<typename T>
+QNapi::Symbol getJsSymbolForType(QOhosJsState &jsState)
+{
+    using namespace std::string_literals;
+
+    struct SymbolHolder
+    {
+        QNapi::Reference<QNapi::Symbol> symbolRef;
+    };
+
+    auto &symbolHolder = jsState.getAttachedObjectWithLazyCreate<SymbolHolder>();
+    if (symbolHolder.symbolRef.IsEmpty()) {
+        symbolHolder.symbolRef = QNapi::Reference<>::makePersistentFrom(
+            QNapi::Symbol::New(jsState.env(), "_io_qt_"s + typeid(T).name()));
+    }
+
+    return symbolHolder.symbolRef.Value();
 }
 
 }
