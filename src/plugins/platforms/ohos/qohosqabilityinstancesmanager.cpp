@@ -557,7 +557,7 @@ void QUiAbilityPeerImpl::handleOnContinueRequestFromSystem(
         qOhosPrintfDebug("%s: no handler set, rejecting", Q_FUNC_INFO);
         QOhosJsThreadGateway::invoke(
             [resultConsumer = std::move(resultConsumer)](QOhosJsState &jsState) {
-                resultConsumer(JsState::castFrom(jsState), QOhosAbilityOnContinueResult::REJECT);
+                resultConsumer(jsState, QOhosAbilityOnContinueResult::REJECT);
             });
     }
 }
@@ -1065,7 +1065,7 @@ QAbilityInstancesManager::~QAbilityInstancesManager() = default;
 
 QAbilityInstancesManager &QAbilityInstancesManager::instance(QOhosJsState &jsState)
 {
-    return JsState::castFrom(jsState).getAttachedObjectWithLazyCreate<QAbilityInstancesManagerImpl>();
+    return jsState.getAttachedObjectWithLazyCreate<QAbilityInstancesManagerImpl>();
 }
 
 bool QAbilityInstancesManager::isQtInternalWantFromThisProcess(QNapi::Object want)

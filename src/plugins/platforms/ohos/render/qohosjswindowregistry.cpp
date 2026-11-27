@@ -10,7 +10,7 @@ QT_BEGIN_NAMESPACE
 
 QOhosJsWindowRegistry &QOhosJsWindowRegistry::instance(QOhosJsState &jsState)
 {
-    return QtOhos::JsState::castFrom(jsState).getAttachedObjectWithLazyCreate<QOhosJsWindowRegistry>();
+    return jsState.getAttachedObjectWithLazyCreate<QOhosJsWindowRegistry>();
 }
 
 QOhosJsWindowRegistry::QOhosJsWindowRegistry() = default;

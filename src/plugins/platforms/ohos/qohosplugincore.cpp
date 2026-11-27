@@ -229,7 +229,7 @@ std::function<T(JsState &)> makeMemoizingJsValueSupplier(std::function<T(JsState
     };
 }
 
-class JsStateImpl : public JsState
+class JsStateImpl : public QOhosJsState
 {
 public:
     JsStateImpl() = default;
@@ -547,9 +547,7 @@ void JsStateImpl::setOnContinueRequestsHandler(
                             "%s: got invalid OnContinueResult value (%f) from requests handler, rejecting the request",
                             Q_FUNC_INFO, result.DoubleValue());
                     }
-                    resultConsumer(
-                        JsState::castFrom(resultJsState),
-                        optResultEnum.value_or(QOhosAbilityOnContinueResult::REJECT));
+                    resultConsumer(resultJsState, optResultEnum.value_or(QOhosAbilityOnContinueResult::REJECT));
                 });
         });
 }
@@ -1189,18 +1187,6 @@ std::shared_ptr<QUiAbilityPeer> QUiAbilityPeer::tryCastFromQAbilityPeerOrNull(
     return qUiAbilityPeer != nullptr
         ? qUiAbilityPeer->shared_from_this()
         : nullptr;
-}
-
-JsState::~JsState() = default;
-
-JsState::JsState() = default;
-
-JsState &JsState::castFrom(QOhosJsState &jsState)
-{
-    if (&jsState != &getJsStateImpl())
-        qOhosReportFatalErrorAndAbort("%s: jsState is not the plugin's JsState", Q_FUNC_INFO);
-
-    return static_cast<JsState &>(jsState);
 }
 
 JsState &CallbackInfo::jsState() const

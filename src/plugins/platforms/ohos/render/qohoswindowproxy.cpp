@@ -334,7 +334,7 @@ QOhosWindowProxy::QOhosWindowProxy(
         [&](QOhosJsState &jsState, QOhosTaskPromise<JsThreadInitResult> evalPromise) {
             auto sharedEvalPromise = QtOhos::moveToSharedPtr(std::move(evalPromise).makeChained(Q_FUNC_INFO));
             makeWindowProxyDataInJsThread(
-                QtOhos::JsState::castFrom(jsState),
+                jsState,
                 [sharedEvalPromise, this](QtOhos::JsState &jsState, QOhosWindowProxyData windowProxyData) {
                     (*sharedEvalPromise)(initInJsThread(jsState, std::move(windowProxyData)));
                 });
