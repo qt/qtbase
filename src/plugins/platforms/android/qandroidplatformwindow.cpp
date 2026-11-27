@@ -11,6 +11,8 @@
 #include "androidjnimain.h"
 
 #include <qguiapplication.h>
+#include <qhash.h>
+#include <qmutex.h>
 #include <qpa/qwindowsysteminterface.h>
 #include <qthread.h>
 #include <private/qhighdpiscaling_p.h>
@@ -25,6 +27,10 @@
 QT_BEGIN_NAMESPACE
 
 Q_LOGGING_CATEGORY(lcQpaWindow, "qt.qpa.window")
+
+using WindowsRegistry = QHash<jint, QAndroidPlatformWindow *>;
+Q_GLOBAL_STATIC(WindowsRegistry, g_windowsRegistry)
+Q_CONSTINIT static QBasicMutex g_windowsRegistryMutex;
 
 Q_DECLARE_JNI_CLASS(QtWindowInterface, "org/qtproject/qt/android/QtWindowInterface")
 Q_DECLARE_JNI_CLASS(QtInputInterface, "org/qtproject/qt/android/QtInputInterface")
@@ -63,6 +69,10 @@ void QAndroidPlatformWindow::initialize()
             QNativeInterface::QAndroidApplication::context(),
             isForeignWindow(), m_nativeParentQtWindow, listener);
     m_nativeViewId = m_nativeQtWindow.callMethod<jint>("getId");
+    {
+        QMutexLocker lock(&g_windowsRegistryMutex);
+        g_windowsRegistry->insert(m_nativeViewId, this);
+    }
 
     // the surfaceType is overwritten in QAndroidPlatformOpenGLWindow ctor so let's save
     // the fact that it's a raster window for now
@@ -113,6 +123,10 @@ void QAndroidPlatformWindow::initialize()
 
 QAndroidPlatformWindow::~QAndroidPlatformWindow()
 {
+    if (g_windowsRegistry.exists()) {
+        QMutexLocker lock(&g_windowsRegistryMutex);
+        g_windowsRegistry->remove(m_nativeViewId);
+    }
     releaseSurface();
     if (window()->isTopLevel())
         platformScreen()->removeWindow(this);
@@ -149,7 +163,11 @@ void QAndroidPlatformWindow::setSafeAreaMargins(const QMargins safeMargins)
 
 void QAndroidPlatformWindow::setGeometry(const QRect &rect)
 {
-    QWindowSystemInterface::handleGeometryChange(window(), rect);
+    {
+        // The write the Android UI thread maps input coordinates through.
+        QMutexLocker lock(&g_windowsRegistryMutex);
+        QWindowSystemInterface::handleGeometryChange(window(), rect);
+    }
     updateDerivedSafeAreaMargins();
     updateNativeWindow(window()->isVisible());
 }
@@ -547,17 +565,14 @@ bool QAndroidPlatformWindow::isEmbeddingContainer() const
     return !QtAndroid::isQtApplication() && window()->isTopLevel();
 }
 
-QAndroidPlatformWindow *QAndroidPlatformWindow::findWindowById(jint windowId)
+QBasicMutex *QAndroidPlatformWindow::registryMutex()
 {
-    const QList<QWindow*> windows = qGuiApp->allWindows();
-    for (QWindow *w : windows) {
-        if (!w->handle())
-            continue;
-        auto *pw = static_cast<QAndroidPlatformWindow *>(w->handle());
-        if (pw->nativeViewId() == windowId)
-            return pw;
-    }
-    return nullptr;
+    return &g_windowsRegistryMutex;
+}
+
+QAndroidPlatformWindow *QAndroidPlatformWindow::windowFromId(jint windowId)
+{
+    return g_windowsRegistry->value(windowId, nullptr);
 }
 
 void QAndroidPlatformWindow::surfaceCreated(JNIEnv *env, jobject object, jint windowId,
@@ -571,7 +586,7 @@ void QAndroidPlatformWindow::surfaceCreated(JNIEnv *env, jobject object, jint wi
     // Blocking here showed black bands flickering during transitions.
     QJniObject keepalive(surface);
     QMetaObject::invokeMethod(qApp, [windowId, keepalive]() {
-        if (auto *pw = findWindowById(windowId))
+        if (auto *pw = windowFromId(windowId))
             pw->onSurfaceCreated(QtJniTypes::Surface(keepalive));
     }, Qt::QueuedConnection);
 }
@@ -591,7 +606,7 @@ void QAndroidPlatformWindow::surfaceRedrawNeeded(JNIEnv *env, jobject object, ji
     // Android keeps the old frame until drawingFinished runs, which may happen
     // on any thread, so no wait here.
     QMetaObject::invokeMethod(qApp, [windowId, finished]() {
-        if (auto *pw = findWindowById(windowId))
+        if (auto *pw = windowFromId(windowId))
             pw->onRedrawNeeded();
         finished.callMethod<void>("run");
     }, Qt::QueuedConnection);
@@ -613,7 +628,7 @@ void QAndroidPlatformWindow::surfaceDestroyed(JNIEnv *env, jobject object, jint 
     }
     // Keep the producer alive until GUI-thread teardown, including after resume.
     QMetaObject::invokeMethod(qApp, [windowId, finish]() {
-        if (auto *pw = findWindowById(windowId))
+        if (auto *pw = windowFromId(windowId))
             pw->onSurfaceDestroyed();
         finish();
     }, Qt::QueuedConnection);
@@ -624,7 +639,9 @@ void QAndroidPlatformWindow::windowFocusChanged(JNIEnv *env, jobject object,
 {
     Q_UNUSED(env)
     Q_UNUSED(object)
-    QWindow* window = QtAndroid::windowFromId(windowId);
+    QMutexLocker lock(&g_windowsRegistryMutex);
+    QAndroidPlatformWindow *platformWindow = windowFromId(windowId);
+    QWindow *window = platformWindow ? platformWindow->window() : nullptr;
     if (!window) {
         qCWarning(lcQpaWindow,
             "windowFocusChanged event received for non-existing window %d", windowId);
@@ -658,7 +675,7 @@ void QAndroidPlatformWindow::safeAreaMarginsChanged(JNIEnv *env, jobject object,
 
     // Queued so margins stay ordered with the geometry events they belong to.
     QMetaObject::invokeMethod(qApp, [id, safeMargins]() {
-        QAndroidPlatformWindow *pw = findWindowById(id);
+        QAndroidPlatformWindow *pw = windowFromId(id);
         // A child of a Qt window derives its margins, the layout can be stale.
         if (!pw || pw->isChildOfQtWindow())
             return;

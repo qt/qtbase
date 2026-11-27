@@ -241,7 +241,9 @@ bool QAndroidPlatformDrag::deliverDragEvent(int viewId, int action, float x, flo
         return true;
     }
 
-    QWindow *window = QtAndroid::windowFromId(viewId);
+    // Runs on the GUI thread, the only writer of the id to window mapping.
+    auto *platformWindow = QAndroidPlatformWindow::windowFromId(viewId);
+    QWindow *window = platformWindow ? platformWindow->window() : nullptr;
     if (!window) {
         qCWarning(lcQpaDrag, "Cannot deliver drag event to null window with id %d.", viewId);
         return false;

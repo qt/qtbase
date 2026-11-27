@@ -12,6 +12,7 @@
 #include <QtCore/qjniobject.h>
 #include <QtCore/qjnitypes.h>
 #include <QtCore/qloggingcategory.h>
+#include <QtCore/qmutex.h>
 
 #include <jni.h>
 
@@ -75,6 +76,11 @@ public:
     inline bool isRaster() const { return m_isRaster; }
     bool isExposed() const override;
     QtJniTypes::QtWindow nativeWindow() const { return m_nativeQtWindow; }
+
+    // Guards the view id to window mapping. A caller off the GUI thread
+    // must hold it for as long as it uses the window it looked up.
+    static QBasicMutex *registryMutex();
+    static QAndroidPlatformWindow *windowFromId(jint windowId);
 
     virtual void applicationStateChanged(Qt::ApplicationState);
     void sendChildExposeEvents() const;
@@ -141,8 +147,6 @@ private:
     Q_DECLARE_JNI_NATIVE_METHOD_IN_CURRENT_SCOPE(safeAreaMarginsChanged)
     static void applySystemUiNative(JNIEnv *env, jobject obj);
     Q_DECLARE_JNI_NATIVE_METHOD_IN_CURRENT_SCOPE(applySystemUiNative)
-
-    static QAndroidPlatformWindow *findWindowById(jint windowId);
 };
 
 QT_END_NAMESPACE

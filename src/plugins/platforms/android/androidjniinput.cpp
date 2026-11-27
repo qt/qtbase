@@ -11,6 +11,7 @@
 #include "androidjnimain.h"
 #include "qandroideventdispatcher.h"
 #include "qandroidplatformintegration.h"
+#include "qandroidplatformwindow.h"
 
 #include <qpa/qplatformwindow.h>
 #include <qpa/qwindowsysteminterface.h>
@@ -20,6 +21,7 @@
 
 #include <QGuiApplication>
 #include <QThread>
+#include <QtCore/qmutex.h>
 #include <QtMath>
 
 QT_BEGIN_NAMESPACE
@@ -199,7 +201,9 @@ namespace QtAndroidInput
             return;
 
         const QPoint localPos(x,y);
-        QWindow *window = windowFromId(winId);
+        QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
+        auto *pw = QAndroidPlatformWindow::windowFromId(winId);
+        QWindow *window = pw ? pw->window() : nullptr;
         m_mouseGrabber = window;
         const QPoint globalPos = window && window->handle() ?
                 window->handle()->mapToGlobal(localPos) : localPos;
@@ -211,9 +215,12 @@ namespace QtAndroidInput
                         jint mouseButtonState, jint metaState)
     {
         const QPoint localPos(x,y);
+        QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         QWindow *window = m_mouseGrabber.data();
-        if (!window)
-            window = windowFromId(winId);
+        if (!window) {
+            auto *pw = QAndroidPlatformWindow::windowFromId(winId);
+            window = pw ? pw->window() : nullptr;
+        }
 
         const QPoint globalPos = window && window->handle() ?
                                     window->handle()->mapToGlobal(localPos) : localPos;
@@ -231,9 +238,12 @@ namespace QtAndroidInput
             return;
 
         const QPoint localPos(x,y);
+        QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         QWindow *window = m_mouseGrabber.data();
-        if (!window)
-            window = windowFromId(winId);
+        if (!window) {
+            auto *pw = QAndroidPlatformWindow::windowFromId(winId);
+            window = pw ? pw->window() : nullptr;
+        }
         const QPoint globalPos = window && window->handle() ?
                                     window->handle()->mapToGlobal(localPos) : localPos;
         const Qt::MouseButtons qtButtons = toMouseButtons(mouseButtonState);
@@ -250,9 +260,12 @@ namespace QtAndroidInput
             return;
 
         const QPoint localPos(x,y);
+        QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         QWindow *window = m_mouseGrabber.data();
-        if (!window)
-            window = windowFromId(winId);
+        if (!window) {
+            auto *pw = QAndroidPlatformWindow::windowFromId(winId);
+            window = pw ? pw->window() : nullptr;
+        }
         const QPoint globalPos = window && window->handle() ?
                                     window->handle()->mapToGlobal(localPos) : localPos;
         const QPoint angleDelta(hdelta * 120, vdelta * 120);
@@ -271,7 +284,9 @@ namespace QtAndroidInput
         QAndroidInputContext *inputContext = QAndroidInputContext::androidInputContext();
 
         const QPoint localPos(x,y);
-        QWindow *window = windowFromId(winId);
+        QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
+        auto *pw = QAndroidPlatformWindow::windowFromId(winId);
+        QWindow *window = pw ? pw->window() : nullptr;
         const QPoint globalPos = window && window->handle() ?
                 window->handle()->mapToGlobal(localPos) : localPos;
 
@@ -322,7 +337,9 @@ namespace QtAndroidInput
         }
 
 
-        QWindow *window = QtAndroid::windowFromId(winId);
+        QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
+        auto *pw = QAndroidPlatformWindow::windowFromId(winId);
+        QWindow *window = pw ? pw->window() : nullptr;
         if (!window) {
             qCWarning(lcQpaInputMethods, "Touch event received for non-existing window %d", winId);
             return;
@@ -384,12 +401,13 @@ namespace QtAndroidInput
         if (m_touchPoints.isEmpty())
             return;
 
-        QMutexLocker lock(QtAndroid::platformInterfaceMutex());
+        QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         const QPointingDevice *touchDevice = getTouchDevice();
         if (!touchDevice)
             return;
 
-        QWindow *window = QtAndroid::windowFromId(winId);
+        auto *pw = QAndroidPlatformWindow::windowFromId(winId);
+        QWindow *window = pw ? pw->window() : nullptr;
         if (!window)
             return;
         QWindowSystemInterface::handleTouchEvent(window, touchDevice,
@@ -401,12 +419,13 @@ namespace QtAndroidInput
         if (m_touchPoints.isEmpty())
             return;
 
-        QMutexLocker lock(QtAndroid::platformInterfaceMutex());
+        QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         const QPointingDevice *touchDevice = getTouchDevice();
         if (!touchDevice)
             return;
 
-        QWindow *window = QtAndroid::windowFromId(winId);
+        auto *pw = QAndroidPlatformWindow::windowFromId(winId);
+        QWindow *window = pw ? pw->window() : nullptr;
         if (!window)
             return;
         QWindowSystemInterface::handleTouchCancelEvent(window, touchDevice,
@@ -427,7 +446,9 @@ namespace QtAndroidInput
     {
 #if QT_CONFIG(tabletevent)
         const QPointF localPos(x, y);
-        QWindow *window = windowFromId(winId);
+        QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
+        auto *pw = QAndroidPlatformWindow::windowFromId(winId);
+        QWindow *window = pw ? pw->window() : nullptr;
         const QPointF globalPosF = window && window->handle() ?
                                     window->handle()->mapFromGlobalF(localPos) : localPos;
 
