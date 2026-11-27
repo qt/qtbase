@@ -75,13 +75,16 @@ static inline int qt_safe_accept(int s, struct sockaddr *addr, QT_SOCKLEN_T *add
 
     int fd;
 #if QT_CONFIG(accept4)
-    // use accept4
-    int sockflags = SOCK_CLOEXEC;
-    if (flags & O_NONBLOCK)
-        sockflags |= SOCK_NONBLOCK;
-    fd = ::accept4(s, addr, static_cast<QT_SOCKLEN_T *>(addrlen), sockflags);
-    return fd;
-#else
+    if (auto accept4 = QT_WEAK_SYMBOL(::accept4)) {
+        // use accept4
+        int sockflags = SOCK_CLOEXEC;
+        if (flags & O_NONBLOCK)
+            sockflags |= SOCK_NONBLOCK;
+        fd = accept4(s, addr, static_cast<QT_SOCKLEN_T *>(addrlen), sockflags);
+        return fd;
+    }
+#endif
+
     fd = ::accept(s, addr, static_cast<QT_SOCKLEN_T *>(addrlen));
     if (fd == -1)
         return -1;
@@ -93,7 +96,6 @@ static inline int qt_safe_accept(int s, struct sockaddr *addr, QT_SOCKLEN_T *add
         ::fcntl(fd, F_SETFL, ::fcntl(fd, F_GETFL) | O_NONBLOCK);
 
     return fd;
-#endif
 }
 
 static inline int qt_safe_listen(int s, int backlog)
