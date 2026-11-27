@@ -62,6 +62,22 @@ struct sockaddr;
         var = cmd;                              \
     } while (var == -1 && errno == EINTR)
 
+// Evaluates to the address of the function fn, or nullptr if fn is a weakly
+// linked symbol that is not present at runtime. This happens on Apple platforms,
+// when the SDK declares fn as introduced in a newer OS version than the
+// deployment target. On all other platforms, or if the deployment target is
+// new enough, the result is known to be non-null, and the compiler eliminates
+// the check. Call fn through the returned pointer, as naming fn directly
+// would trigger -Wunguarded-availability. The address is taken inside a
+// lambda, as GCC does not allow pragmas in the middle of an expression.
+#define QT_WEAK_SYMBOL(fn)                                      \
+    ([]() noexcept {                                            \
+        QT_WARNING_PUSH                                         \
+        QT_WARNING_DISABLE_CLANG("-Wunguarded-availability")    \
+        return &fn;                                             \
+        QT_WARNING_POP                                          \
+    }())
+
 QT_BEGIN_NAMESPACE
 
 Q_DECLARE_TYPEINFO(pollfd, Q_PRIMITIVE_TYPE);
@@ -205,13 +221,10 @@ static inline int qt_safe_pipe(int pipefd[2], int flags = 0)
     Q_ASSERT((flags & ~O_NONBLOCK) == 0);
 
 #ifdef QT_THREADSAFE_CLOEXEC
-# if defined(Q_OS_DARWIN)
-    if (__builtin_available(macOS 27, iOS 27, tvOS 27, watchOS 27, visionOS 27, *))
-# endif
-    {
+    if (auto pipe2 = QT_WEAK_SYMBOL(::pipe2)) {
         // use pipe2
         flags |= O_CLOEXEC;
-        return ::pipe2(pipefd, flags); // pipe2 is documented not to return EINTR
+        return pipe2(pipefd, flags); // pipe2 is documented not to return EINTR
     }
 #endif
 
@@ -260,11 +273,8 @@ static inline int qt_safe_dup2(int oldfd, int newfd, int flags = FD_CLOEXEC)
     int ret;
 #if QT_CONFIG(dup3)
     // use dup3
-# if defined(Q_OS_DARWIN)
-    if (__builtin_available(macOS 27, iOS 27, tvOS 27, watchOS 27, visionOS 27, *))
-# endif
-    {
-        QT_EINTR_LOOP(ret, ::dup3(oldfd, newfd, flags ? O_CLOEXEC : 0));
+    if (auto dup3 = QT_WEAK_SYMBOL(::dup3)) {
+        QT_EINTR_LOOP(ret, dup3(oldfd, newfd, flags ? O_CLOEXEC : 0));
         return ret;
     }
 #endif
