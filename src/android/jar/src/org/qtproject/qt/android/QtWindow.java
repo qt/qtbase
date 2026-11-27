@@ -339,7 +339,8 @@ class QtWindow extends QtLayout implements QtSurfaceInterface
             }
         }
 
-        windowFocusChanged(true, getId());
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN)
+            windowFocusChanged(true, getId());
         if (m_editText != null && m_inputConnectionListener != null)
             m_inputConnectionListener.onEditTextChanged(m_editText);
 
