@@ -52,7 +52,7 @@ std::string getUtf8QtInternalRequestIdForThisProcess()
 
 void sendWantToSelfQAbility(
     QNapi::Object baseQAbility, QNapi::Object optStartOptions, const std::string &instanceId,
-    std::function<void(JsState &)> continueFunc)
+    std::function<void(QOhosJsState &)> continueFunc)
 {
     auto qAbilityInfo = QAbilityInstancesManager::readAbilityInfo(baseQAbility);
 
@@ -170,7 +170,7 @@ class QAbilityPeerImpl : public virtual QAbilityPeer
 {
 public:
     QAbilityPeerImpl(
-        JsState &jsState, std::string instanceId, QObjectThreadSafeRef qwindow,
+        QOhosJsState &jsState, std::string instanceId, QObjectThreadSafeRef qwindow,
         QNapi::Object uiAbility);
 
     ~QAbilityPeerImpl() = default;
@@ -199,7 +199,7 @@ private:
 };
 
 QAbilityPeerImpl::QAbilityPeerImpl(
-    JsState &, std::string instanceId, QObjectThreadSafeRef qwindow,
+    QOhosJsState &, std::string instanceId, QObjectThreadSafeRef qwindow,
     QNapi::Object uiAbility)
     : m_instanceId(std::move(instanceId))
     , m_destroyAllowedFlag(std::make_shared<std::atomic_bool>(false))
@@ -328,7 +328,7 @@ class QUiAbilityPeerImpl final : public virtual QUiAbilityPeer, public QAbilityP
 {
 public:
     QUiAbilityPeerImpl(
-        JsState &jsState, std::string instanceId, QObjectThreadSafeRef qwindow,
+        QOhosJsState &jsState, std::string instanceId, QObjectThreadSafeRef qwindow,
         QNapi::Object uiAbility, QNapi::Object windowStage);
 
     QNapi::Object uiContext() override;
@@ -342,22 +342,22 @@ public:
         std::function<QNapi::Value(QOhosJsState &, CloseAbilityRequestResolution)> promiseValueFactory) override;
 
     void handleOnContinueRequestFromSystem(
-        JsState &jsState, QNapi::Object wantParamsObj,
-        QOhosConsumer<JsState &, QOhosAbilityOnContinueResult> resultConsumer) override;
+        QOhosJsState &jsState, QNapi::Object wantParamsObj,
+        QOhosConsumer<QOhosJsState &, QOhosAbilityOnContinueResult> resultConsumer) override;
 
     void setOnContinueRequestsHandler(
-        std::function<void(JsState &, QNapi::Object, QOhosConsumer<JsState &, QOhosAbilityOnContinueResult>)> requestsHandler) override;
+        std::function<void(QOhosJsState &, QNapi::Object, QOhosConsumer<QOhosJsState &, QOhosAbilityOnContinueResult>)> requestsHandler) override;
 
 private:
     QNapi::Reference<QNapi::Object> m_windowStage;
     QNapi::Reference<QNapi::Object> m_window;
     QNapi::Reference<QNapi::Object> m_launchParam;
     std::shared_ptr<void> m_windowWillCloseCallbackHandle;
-    std::function<void(JsState &, QNapi::Object, QOhosConsumer<JsState &, QOhosAbilityOnContinueResult>)> m_onContinueRequestsHandler;
+    std::function<void(QOhosJsState &, QNapi::Object, QOhosConsumer<QOhosJsState &, QOhosAbilityOnContinueResult>)> m_onContinueRequestsHandler;
 };
 
 QUiAbilityPeerImpl::QUiAbilityPeerImpl(
-    JsState &jsState, std::string instanceId, QObjectThreadSafeRef qwindow,
+    QOhosJsState &jsState, std::string instanceId, QObjectThreadSafeRef qwindow,
     QNapi::Object uiAbility, QNapi::Object windowStage)
     : QAbilityPeerImpl(jsState, instanceId, qwindow, uiAbility)
     , m_windowStage(Napi::Persistent(windowStage))
@@ -374,7 +374,7 @@ QUiAbilityPeerImpl::QUiAbilityPeerImpl(
     m_windowWillCloseCallbackHandle = registerQOhosOnOffMethodsBasedEventHandler(
         window(), "windowWillClose",
         [this](const CallbackInfo &cbInfo) {
-            JsState &jsState = cbInfo.jsState();
+            QOhosJsState &jsState = cbInfo.jsState();
             return handleCloseRequestFromSystem(
                 jsState, "Window.windowWillClose",
                 CloseAbilityRequestSource::WindowWillClose,
@@ -549,7 +549,7 @@ QNapi::Promise QUiAbilityPeerImpl::handleCloseRequestFromSystem(
 }
 
 void QUiAbilityPeerImpl::handleOnContinueRequestFromSystem(
-    JsState &jsState, QNapi::Object wantParamsObj, QOhosConsumer<JsState &, QOhosAbilityOnContinueResult> resultConsumer)
+    QOhosJsState &jsState, QNapi::Object wantParamsObj, QOhosConsumer<QOhosJsState &, QOhosAbilityOnContinueResult> resultConsumer)
 {
     if (m_onContinueRequestsHandler) {
         m_onContinueRequestsHandler(jsState, wantParamsObj, std::move(resultConsumer));
@@ -563,7 +563,7 @@ void QUiAbilityPeerImpl::handleOnContinueRequestFromSystem(
 }
 
 void QUiAbilityPeerImpl::setOnContinueRequestsHandler(
-    std::function<void(JsState &, QNapi::Object, QOhosConsumer<JsState &, QOhosAbilityOnContinueResult>)> requestsHandler)
+    std::function<void(QOhosJsState &, QNapi::Object, QOhosConsumer<QOhosJsState &, QOhosAbilityOnContinueResult>)> requestsHandler)
 {
     if (m_onContinueRequestsHandler) {
         qOhosReportFatalErrorAndAbort(
@@ -624,14 +624,14 @@ public:
     std::optional<std::string> pendingAutoStartedInstanceId() const override;
 
     void registerPendingAutoStartedInstance(
-        std::function<void(JsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc) override;
+        std::function<void(QOhosJsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc) override;
 
     void startNewInstance(
         QNapi::Object baseQAbility, QObjectThreadSafeRef qwindow,
         QNapi::Object optStartOptions,
-        std::function<void(JsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc) override;
+        std::function<void(QOhosJsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc) override;
 
-    void handleStartedUiInstance(JsState &jsState, QNapi::Object qAbility, QNapi::Object windowStage) override;
+    void handleStartedUiInstance(QOhosJsState &jsState, QNapi::Object qAbility, QNapi::Object windowStage) override;
 
     std::shared_ptr<QUiAbilityPeerBackend> getAbilityPeerBackend(std::shared_ptr<QUiAbilityPeer> uiAbilityPeer) override;
 
@@ -639,11 +639,11 @@ private:
     struct InstanceStartParams
     {
         QObjectThreadSafeRef qwindow;
-        std::function<void(JsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc;
+        std::function<void(QOhosJsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc;
     };
 
     void handleStartedInstance(
-        JsState &jsState, const std::string &abilityInstanceId,
+        QOhosJsState &jsState, const std::string &abilityInstanceId,
         const std::function<std::shared_ptr<QAbilityPeer>(const std::string &, const InstanceStartParams &)> &qAbilityPeerFactory);
 
     void addQAbilityPeer(std::shared_ptr<QAbilityPeer> qAbilityPeer);
@@ -863,7 +863,7 @@ std::optional<std::string> QAbilityInstancesManagerImpl::pendingAutoStartedInsta
 }
 
 void QAbilityInstancesManagerImpl::registerPendingAutoStartedInstance(
-    std::function<void(JsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc)
+    std::function<void(QOhosJsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc)
 {
     if (m_pendingAutoStartedInstanceId.has_value()) {
         qOhosReportFatalErrorAndAbort(
@@ -888,15 +888,15 @@ void QAbilityInstancesManagerImpl::registerPendingAutoStartedInstance(
 void QAbilityInstancesManagerImpl::startNewInstance(
     QNapi::Object baseQAbility, QObjectThreadSafeRef qwindow,
     QNapi::Object optStartOptions,
-    std::function<void(JsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc)
+    std::function<void(QOhosJsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc)
 {
     struct Context
     {
-        std::function<void(JsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc;
+        std::function<void(QOhosJsState &, std::shared_ptr<QAbilityPeer>)> startupNotifyFunc;
         bool sendWantFinished = false;
         std::shared_ptr<QAbilityPeer> optAbilityPeer;
 
-        void callNotifyIfReady(JsState &jsState)
+        void callNotifyIfReady(QOhosJsState &jsState)
         {
             qOhosPrintfDebug(
                 "%s: sendWantFinished=%s, startedAbilityPeer=%s",
@@ -913,7 +913,7 @@ void QAbilityInstancesManagerImpl::startNewInstance(
 
     InstanceStartParams startParams;
     startParams.qwindow = qwindow;
-    startParams.startupNotifyFunc = [context](JsState &jsState, std::shared_ptr<QAbilityPeer> abilityPeer) {
+    startParams.startupNotifyFunc = [context](QOhosJsState &jsState, std::shared_ptr<QAbilityPeer> abilityPeer) {
         context->optAbilityPeer = abilityPeer;
         context->callNotifyIfReady(jsState);
     };
@@ -921,14 +921,14 @@ void QAbilityInstancesManagerImpl::startNewInstance(
 
     sendWantToSelfQAbility(
         baseQAbility, optStartOptions, instanceId,
-        [context](JsState &jsState) {
+        [context](QOhosJsState &jsState) {
             context->sendWantFinished = true;
             context->callNotifyIfReady(jsState);
         });
 }
 
 void QAbilityInstancesManagerImpl::handleStartedUiInstance(
-    JsState &jsState, QNapi::Object qAbility, QNapi::Object windowStage)
+    QOhosJsState &jsState, QNapi::Object qAbility, QNapi::Object windowStage)
 {
     handleStartedInstance(
         jsState, getQAbilityInstanceIdOrPendingAutoStartedId(qAbility),
@@ -1035,7 +1035,7 @@ std::shared_ptr<QUiAbilityPeerBackend> QAbilityInstancesManagerImpl::getAbilityP
 }
 
 void QAbilityInstancesManagerImpl::handleStartedInstance(
-    JsState &jsState, const std::string &abilityInstanceId,
+    QOhosJsState &jsState, const std::string &abilityInstanceId,
     const std::function<std::shared_ptr<QAbilityPeer>(const std::string &, const InstanceStartParams &)> &qAbilityPeerFactory)
 {
     auto startParamsIter = m_pendingInstancesStartParams.find(abilityInstanceId);

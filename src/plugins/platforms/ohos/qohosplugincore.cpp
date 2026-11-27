@@ -112,14 +112,14 @@ void PreQueuingTasksExecutor<Task>::invokeTask(Task task)
         m_pendingTasks.push_back(std::move(task));
 }
 
-using PreQueuingJsTasksExecutor = PreQueuingTasksExecutor<std::function<void(JsState &)>>;
+using PreQueuingJsTasksExecutor = PreQueuingTasksExecutor<std::function<void(QOhosJsState &)>>;
 
-std::function<void(std::function<void(JsState &)>)> makeJsThreadTasksExecutor(JsState *jsState)
+std::function<void(std::function<void(QOhosJsState &)>)> makeJsThreadTasksExecutor(QOhosJsState *jsState)
 {
     struct Context {
         std::mutex pendingTasksMutex;
         bool pendingTasksRunnerActive = false;
-        std::vector<std::function<void(JsState &)>> pendingTasks;
+        std::vector<std::function<void(QOhosJsState &)>> pendingTasks;
         Napi::ThreadSafeFunction executorThreadSafeFunc;
     };
     auto ctx = std::make_shared<Context>();
@@ -130,7 +130,7 @@ std::function<void(std::function<void(JsState &)>)> makeJsThreadTasksExecutor(Js
             jsState->env(),
             [ctx = ctx.get()](const CallbackInfo &cbInfo) {
                 while (true) {
-                    std::vector<std::function<void(JsState &)>> pendingTasks;
+                    std::vector<std::function<void(QOhosJsState &)>> pendingTasks;
                     {
                         std::lock_guard<std::mutex> pendingTasksLock(ctx->pendingTasksMutex);
                         pendingTasks = std::exchange(ctx->pendingTasks, {});
@@ -146,7 +146,7 @@ std::function<void(std::function<void(JsState &)>)> makeJsThreadTasksExecutor(Js
             "QCoreOhosTasksExecutorFunc"),
         "QCoreOhosTasksExecutor", 0, 1);
 
-    return [ctx](std::function<void(JsState &)> task) {
+    return [ctx](std::function<void(QOhosJsState &)> task) {
         std::lock_guard<std::mutex> pendingTasksLock(ctx->pendingTasksMutex);
         ctx->pendingTasks.push_back(std::move(task));
         if (!ctx->pendingTasksRunnerActive) {
@@ -156,7 +156,7 @@ std::function<void(std::function<void(JsState &)>)> makeJsThreadTasksExecutor(Js
     };
 }
 
-QNapi::Symbol getJsWindowsTrackerIsClosingPropSymbol(JsState &jsState)
+QNapi::Symbol getJsWindowsTrackerIsClosingPropSymbol(QOhosJsState &jsState)
 {
     struct SymbolTag
     {
@@ -217,10 +217,10 @@ QNapi::Object loadJsModuleViaEtsFactoryOrFail(
 }
 
 template<typename T>
-std::function<T(JsState &)> makeMemoizingJsValueSupplier(std::function<T(JsState &)> baseJsSupplier)
+std::function<T(QOhosJsState &)> makeMemoizingJsValueSupplier(std::function<T(QOhosJsState &)> baseJsSupplier)
 {
     auto memoizedValue = moveToSharedPtr(QNapi::Reference<T>());
-    return [baseJsSupplier = std::move(baseJsSupplier), memoizedValue](JsState &jsState) mutable {
+    return [baseJsSupplier = std::move(baseJsSupplier), memoizedValue](QOhosJsState &jsState) mutable {
         if (memoizedValue->IsEmpty()) {
             *memoizedValue = QNapi::Reference<T>::makePersistentFrom(baseJsSupplier(jsState));
             baseJsSupplier = nullptr;
@@ -245,7 +245,7 @@ public:
     std::optional<QNapi::Value> tryCallFirstUiAbilityDelegate(
         const char *methodName, const std::vector<QNapi::Value> &args, QNapi::Value resultOnThrow);
 
-    void invokeTask(std::function<void(JsState &)> &&task);
+    void invokeTask(std::function<void(QOhosJsState &)> &&task);
 
     napi_env env() override;
     QNapi::Object getModule(const std::string &moduleName);
@@ -296,7 +296,7 @@ private:
 
     pthread_t m_jsThread = {};
     napi_env m_env = nullptr;
-    std::map<std::string, std::function<QNapi::Object(JsState &)>> m_jsModulesFactories;
+    std::map<std::string, std::function<QNapi::Object(QOhosJsState &)>> m_jsModulesFactories;
     std::map<std::string, QNapi::Reference<QNapi::Object>> m_onDemandJsModules;
     std::shared_ptr<AppFunctions> m_appFunctions;
     PreQueuingJsTasksExecutor m_tasksExecutor;
@@ -325,7 +325,7 @@ void JsStateImpl::initInJsThread(
         m_jsModulesFactories.emplace(
             moduleName,
             makeMemoizingJsValueSupplier<QNapi::Object>(
-                [moduleName](JsState &jsState) {
+                [moduleName](QOhosJsState &jsState) {
                     return loadJsModuleViaNapiOrFail(jsState.env(), moduleName);
                 }));
     }
@@ -335,13 +335,13 @@ void JsStateImpl::initInJsThread(
         m_jsModulesFactories.emplace(
             moduleName,
             makeMemoizingJsValueSupplier<QNapi::Object>(
-                [moduleName, etsModuleFactory](JsState &) {
+                [moduleName, etsModuleFactory](QOhosJsState &) {
                     return loadJsModuleViaEtsFactoryOrFail(etsModuleFactory->Value(), moduleName);
                 }));
     }
     m_jsModulesFactories.emplace(
         "Global",
-        [](JsState &jsState) -> QNapi::Object {
+        [](QOhosJsState &jsState) -> QNapi::Object {
             return Napi::Env(jsState.env()).Global();
         });
 
@@ -427,7 +427,7 @@ std::optional<QNapi::Value> JsStateImpl::tryCallFirstUiAbilityDelegate(
     return std::nullopt;
 }
 
-void JsStateImpl::invokeTask(std::function<void(JsState &)> &&task)
+void JsStateImpl::invokeTask(std::function<void(QOhosJsState &)> &&task)
 {
     m_tasksExecutor.invokeTask(std::move(task));
 }
@@ -536,8 +536,8 @@ void JsStateImpl::setOnContinueRequestsHandler(
 
     uiAbilityPeer->setOnContinueRequestsHandler(
         [requestsHandler = std::move(requestsHandler)](
-            JsState &jsState, QNapi::Object wantParams,
-            QOhosConsumer<JsState &, QOhosAbilityOnContinueResult> resultConsumer) {
+            QOhosJsState &jsState, QNapi::Object wantParams,
+            QOhosConsumer<QOhosJsState &, QOhosAbilityOnContinueResult> resultConsumer) {
             requestsHandler(
                 jsState, wantParams,
                 [resultConsumer = std::move(resultConsumer)](QOhosJsState &resultJsState, QNapi::Number result) {
@@ -750,11 +750,11 @@ JsStateImpl &getJsStateImpl()
     return jsStateImpl;
 }
 
-QOhosMtBlockingCallsGateway<JsState> &getQtJsBlockingCallsGateway()
+QOhosMtBlockingCallsGateway<QOhosJsState> &getQtJsBlockingCallsGateway()
 {
-    static auto qtJsBlockingCallsGateway = QOhosMtBlockingCallsGateway<JsState>::makeInstance(
+    static auto qtJsBlockingCallsGateway = QOhosMtBlockingCallsGateway<QOhosJsState>::makeInstance(
         invokeInQtThread,
-        [](std::function<void(JsState &)> task) {
+        [](std::function<void(QOhosJsState &)> task) {
             getJsStateImpl().invokeTask(std::move(task));
         });
     return *qtJsBlockingCallsGateway;
@@ -908,7 +908,7 @@ void JsThreadOpsImpl::invoke(std::function<void(QOhosJsState &)> &&task)
     }
 
     getJsStateImpl().invokeTask(
-        [sharedTask = takeFunctionToSharedPtr(task)](JsState &jsState) {
+        [sharedTask = takeFunctionToSharedPtr(task)](QOhosJsState &jsState) {
             const auto takenTask = std::exchange(*sharedTask, nullptr);
             takenTask(jsState);
         });
@@ -941,7 +941,7 @@ void JsThreadOpsImpl::invokeAndWaitForContinueUntraced(
     auto catchingTaskWrapper =
         [task = takeQueuedCallsFollowedBy(std::move(task), callerContextName), completionState,
             callerContextName, funcInfo](
-            JsState &jsState, QOhosTaskPromise<> outerTaskPromise) {
+            QOhosJsState &jsState, QOhosTaskPromise<> outerTaskPromise) {
             auto sharedOuterTaskPromise =
                 std::make_shared<QOhosTaskPromise<>>(std::move(outerTaskPromise));
 
@@ -998,7 +998,7 @@ void JsThreadOpsImpl::invokeAndWaitForContinueUntraced(
             callerContextName);
 
         getJsStateImpl().invokeTask(
-            [catchingTaskWrapper = std::move(catchingTaskWrapper), sharedTaskPromise](JsState &jsState) {
+            [catchingTaskWrapper = std::move(catchingTaskWrapper), sharedTaskPromise](QOhosJsState &jsState) {
                 catchingTaskWrapper(jsState, std::move(*sharedTaskPromise));
             });
         taskReadyFuture.wait();
@@ -1189,7 +1189,7 @@ std::shared_ptr<QUiAbilityPeer> QUiAbilityPeer::tryCastFromQAbilityPeerOrNull(
         : nullptr;
 }
 
-JsState &CallbackInfo::jsState() const
+QOhosJsState &CallbackInfo::jsState() const
 {
     return getJsStateImpl();
 }
@@ -1256,7 +1256,7 @@ bool tryInvokeInQtThreadAndTryWaitForContinue(
 {
     if (getJsStateImpl().isJsThread()) {
         auto result = getQtJsBlockingCallsGateway().tryInvokeInMasterThreadAndTryWaitForContinue(std::move(task), timeout);
-        return result == QOhosMtBlockingCallsGateway<JsState>::MasterThreadTaskResult::Finished;
+        return result == QOhosMtBlockingCallsGateway<QOhosJsState>::MasterThreadTaskResult::Finished;
     } else {
         auto taskReadyPromise = std::make_shared<std::promise<void>>();
         auto taskReadyFuture = taskReadyPromise->get_future();

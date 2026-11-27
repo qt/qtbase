@@ -488,7 +488,7 @@ std::unique_ptr<QAbstractFileEngine> QOhosRawFileEngineHandler::create(
 
 namespace QOhosRawFile {
 
-void installEngineHandler(QtOhos::JsState &jsState, QNapi::Object qAbility)
+void installEngineHandler(QOhosJsState &jsState, QNapi::Object qAbility)
 {
     UniqueNativeResourceManager resourceManager(::OH_ResourceManager_InitNativeResourceManager(
         jsState.env(),

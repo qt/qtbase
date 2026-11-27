@@ -290,7 +290,7 @@ private:
         void handleWindowRectChangeCallback(const QtOhos::CallbackInfo &cbInfo);
         void handleWindowRectChangeInGlobalDisplayCallback(const QtOhos::CallbackInfo &cbInfo);
         void handleWindowDisplayIdChangeCallback(const QtOhos::CallbackInfo &cbInfo);
-        void onWindowEvent(QtOhos::JsState &jsState, const WindowEvent &windowEvent);
+        void onWindowEvent(QOhosJsState &jsState, const WindowEvent &windowEvent);
         bool isWindowClosing() const;
 
         WindowProxyType windowProxyType = {};
@@ -324,8 +324,8 @@ private:
     };
 
     QOhosWindowProxy(
-        const std::function<void(QtOhos::JsState &, QOhosConsumer<QtOhos::JsState &, QOhosWindowProxyData>)> &makeWindowProxyDataInJsThread);
-    JsThreadInitResult initInJsThread(QtOhos::JsState &jsState, QOhosWindowProxyData windowProxyData);
+        const std::function<void(QOhosJsState &, QOhosConsumer<QOhosJsState &, QOhosWindowProxyData>)> &makeWindowProxyDataInJsThread);
+    JsThreadInitResult initInJsThread(QOhosJsState &jsState, QOhosWindowProxyData windowProxyData);
 
     std::shared_ptr<void> registerSubWindowCloseHandler(
         std::function<void()> handler,
