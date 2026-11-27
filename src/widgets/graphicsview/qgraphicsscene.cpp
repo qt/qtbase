@@ -191,6 +191,7 @@
 #include <QtCore/QMetaMethod>
 #include <QtWidgets/qapplication.h>
 #include <QtGui/qevent.h>
+#include <QtWidgets/qgesture.h>
 #include <QtWidgets/qgraphicslayout.h>
 #include <QtWidgets/qgraphicsproxywidget.h>
 #include <QtWidgets/qgraphicswidget.h>
@@ -208,6 +209,7 @@
 #include <QtGui/qinputmethod.h>
 #include <private/qapplication_p.h>
 #include <private/qevent_p.h>
+#include <private/qgesture_p.h>
 #include <QtGui/private/qeventpoint_p.h>
 #include <private/qobject_p.h>
 #if QT_CONFIG(graphicseffect)

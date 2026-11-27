@@ -7,6 +7,7 @@
 #if QT_CONFIG(scrollarea)
 
 #include "qscrollbar.h"
+#include "qgesture.h"
 #include "qguiapplication.h"
 #include "qstyle.h"
 #include "qstyleoption.h"

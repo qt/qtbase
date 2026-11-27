@@ -17,7 +17,6 @@
 //
 
 #include <QtWidgets/private/qtwidgetsglobal_p.h>
-#include "qrect.h"
 #include "qpoint.h"
 #include "qgesture.h"
 #include "qbasictimer.h"

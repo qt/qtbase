@@ -5,6 +5,7 @@
 #include "qplaintextedit_p.h"
 
 
+#include <qgesture.h>
 #include <qfont.h>
 #include <qpainter.h>
 #include <qevent.h>
