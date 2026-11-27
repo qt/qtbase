@@ -63,6 +63,7 @@ set(subprograms
     benchlibtickcounter
     benchlibwalltime
     blacklisted
+    blacklistedglobal
     cmptest
     commandlinedata
     counting

@@ -1,0 +1,15 @@
+TAP version 13
+# tst_BlacklistedGlobal
+ok 1 - initTestCase()
+ok 2 - pass() # TODO
+not ok 3 - fail() # TODO This failure is blacklisted
+  ---
+  at: tst_BlacklistedGlobal::fail() (qtbase/tests/auto/testlib/selftests/blacklistedglobal/tst_blacklistedglobal.cpp:0)
+  file: qtbase/tests/auto/testlib/selftests/blacklistedglobal/tst_blacklistedglobal.cpp
+  line: 0
+  ...
+ok 4 - cleanupTestCase()
+1..4
+# tests 4
+# pass 2
+# fail 0

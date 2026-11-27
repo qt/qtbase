@@ -1,0 +1,9 @@
+********* Start testing of tst_BlacklistedGlobal *********
+Config: Using QtTest library
+PASS   : tst_BlacklistedGlobal::initTestCase()
+BPASS  : tst_BlacklistedGlobal::pass()
+BFAIL  : tst_BlacklistedGlobal::fail() This failure is blacklisted
+   Loc: [qtbase/tests/auto/testlib/selftests/blacklistedglobal/tst_blacklistedglobal.cpp(0)]
+PASS   : tst_BlacklistedGlobal::cleanupTestCase()
+Totals: 2 passed, 0 failed, 0 skipped, 2 blacklisted, 0ms
+********* Finished testing of tst_BlacklistedGlobal *********

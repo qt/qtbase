@@ -1,0 +1,36 @@
+[negated]
+!never-set-keyword
+
+[negatedNotMatching]
+!*
+
+[notMatching]
+never-set-keyword
+
+[listedTwice]
+never-set-keyword
+
+[listedTwice]
+*
+
+[withData:row]
+*
+
+[withGlobal:global]
+*
+
+[withGlobalAndData:global:row]
+*
+
+[andNotMatching]
+* never-set-keyword
+
+[andMatching]
+* !never-set-keyword
+
+[orInSection]
+never-set-keyword
+*
+
+[withComment] # comment after a section header
+* # comment after a condition

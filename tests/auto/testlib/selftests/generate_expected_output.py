@@ -29,7 +29,8 @@ DEFAULT_FORMATS = ['xml', 'txt', 'junitxml', 'lightxml', 'teamcity', 'tap', 'csv
 
 TESTS = ['assert', 'badxml', 'benchlibcallgrind', 'benchlibcounting',
          'benchlibeventcounter', 'benchliboptions', 'benchlibtickcounter',
-         'benchlibwalltime', 'blacklisted', 'cmptest', 'commandlinedata',
+         'benchlibwalltime', 'blacklisted', 'blacklistedglobal',
+         'cmptest', 'commandlinedata',
          'counting', 'crashes', 'datatable', 'datetime', 'deleteLater',
          'deleteLater_noApp', 'differentexec', 'eventloop', 'exceptionthrow',
          'expectfail', "extendedcompare", 'failcleanup', 'failcleanuptestcase',
