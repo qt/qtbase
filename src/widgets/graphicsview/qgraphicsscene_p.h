@@ -41,6 +41,7 @@ QT_REQUIRE_CONFIG(graphicsview);
 
 QT_BEGIN_NAMESPACE
 
+class QGestureEvent;
 class QGraphicsSceneIndex;
 class QGraphicsView;
 class QGraphicsWidget;

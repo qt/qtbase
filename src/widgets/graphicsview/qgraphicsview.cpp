@@ -260,6 +260,7 @@ static const int QGRAPHICSVIEW_PREALLOC_STYLE_OPTIONS = 503; // largest prime < 
 #include <QtCore/qmath.h>
 #include <QtCore/qscopedvaluerollback.h>
 #include <QtWidgets/qapplication.h>
+#include <QtWidgets/qgesture.h>
 #include <QtGui/qevent.h>
 #include <QtWidgets/qlayout.h>
 #include <QtGui/qtransform.h>
