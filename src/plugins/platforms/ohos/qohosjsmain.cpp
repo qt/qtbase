@@ -1343,7 +1343,7 @@ QNapi::Symbol getAbilityWindowStageCreatedOrRestoredPropSymbol(JsState &jsState)
     struct Symbol
     {
     };
-    return jsState.getJsSymbolForType<Symbol>();
+    return getJsSymbolForType<Symbol>(jsState);
 }
 
 void handleAbilityOnWindowStageCreate(const CallbackInfo &cbInfo)
