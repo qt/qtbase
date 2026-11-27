@@ -650,7 +650,7 @@ void QAndroidPlatformWindow::windowFocusChanged(JNIEnv *env, jobject object,
 
     if (focus) {
         QWindowSystemInterface::handleFocusWindowChanged(window);
-    } else if (!focus && window == qGuiApp->focusWindow()) {
+    } else if (window == qGuiApp->focusWindow()) {
         // Clear focus if current window has lost focus
         QWindowSystemInterface::handleFocusWindowChanged(nullptr);
     }
