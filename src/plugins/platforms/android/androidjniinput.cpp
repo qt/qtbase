@@ -440,7 +440,7 @@ namespace QtAndroidInput
         QMutexLocker lock(QAndroidPlatformWindow::registryMutex());
         auto *pw = QAndroidPlatformWindow::windowFromId(winId);
         QWindow *window = pw ? pw->window() : nullptr;
-        const QPointF globalPosF = pw ? pw->mapFromGlobalF(localPos) : localPos;
+        const QPointF globalPosF = pw ? pw->mapToGlobalF(localPos) : localPos;
 
         // Galaxy Note with plain Android:
         // 0 1 0    stylus press
