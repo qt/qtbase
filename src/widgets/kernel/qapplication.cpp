@@ -2286,7 +2286,11 @@ QWidget *QApplicationPrivate::pickMouseReceiver(QWidget *candidate, const QPoint
 
     if (mouseGrabber && mouseGrabber != candidate) {
         receiver = mouseGrabber;
-        *pos = receiver->mapFromGlobal(candidate->mapToGlobal(windowPos));
+        // avoid high-dpi rounding errors when receiver is a child of candidate
+        if (candidate->isAncestorOf(receiver))
+            *pos = receiver->mapFrom(candidate, windowPos);
+        else
+            *pos = receiver->mapFromGlobal(candidate->mapToGlobal(windowPos));
     }
 
     return receiver;
