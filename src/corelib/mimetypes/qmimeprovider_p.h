@@ -116,8 +116,11 @@ private:
     struct CacheFile;
     class RecordList;
 
+    enum class GlobListType { Literals, Globs };
+
     quint32 matchGlobList(QMimeGlobMatchResult &result, CacheFile *cacheFile,
-                          const RecordList &globs, const QString &fileName);
+                          const RecordList &globs, GlobListType listType,
+                          const QString &fileName);
     bool matchSuffixTree(QMimeGlobMatchResult &result, CacheFile *cacheFile, quint32 numEntries,
                          quint64 firstOffset, const QString &fileName, qsizetype charPos,
                          bool caseSensitiveCheck);

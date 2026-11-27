@@ -56,7 +56,8 @@ void QMimeGlobMatchResult::addMatch(const QString &mimeType, int weight, const Q
     }
 }
 
-QMimeGlobPattern::PatternType QMimeGlobPattern::detectPatternType(QStringView pattern) const
+template <typename Pattern>
+QMimeGlobPattern::PatternType QMimeGlobPattern::patternTypeOf(Pattern pattern)
 {
     const qsizetype patternLength = pattern.size();
     if (!patternLength)
@@ -89,6 +90,16 @@ QMimeGlobPattern::PatternType QMimeGlobPattern::detectPatternType(QStringView pa
     return OtherPattern;
 }
 
+QMimeGlobPattern::PatternType QMimeGlobPattern::detectPatternType(QStringView pattern)
+{
+    return patternTypeOf(pattern);
+}
+
+QMimeGlobPattern::PatternType QMimeGlobPattern::detectPatternType(QLatin1StringView pattern)
+{
+    return patternTypeOf(pattern);
+}
+
 
 /*!
     \internal
@@ -99,55 +110,64 @@ QMimeGlobPattern::PatternType QMimeGlobPattern::detectPatternType(QStringView pa
     \sa QMimeType, QMimeDatabase, QMimeMagicRuleMatcher, QMimeMagicRule
 */
 
+template <typename Pattern>
+bool QMimeGlobPattern::matchWithoutRegularExpression(PatternType patternType, Pattern pattern,
+                                                     QStringView fileName, Qt::CaseSensitivity cs)
+{
+    const qsizetype patternLength = pattern.size();
+    if (!patternLength)
+        return false;
+    const qsizetype fileNameLength = fileName.size();
+
+    switch (patternType) {
+    case SuffixPattern: {
+        if (fileNameLength + 1 < patternLength)
+            return false;
+        // pattern is *.txt, skip the *
+        return fileName.endsWith(pattern.sliced(1), cs);
+    }
+    case PrefixPattern: {
+        if (fileNameLength + 1 < patternLength)
+            return false;
+        // pattern ends with *, stop just before
+        return fileName.startsWith(pattern.chopped(1), cs);
+    }
+    case LiteralPattern:
+        return pattern.compare(fileName, cs) == 0;
+    case VdrPattern: // "[0-9][0-9][0-9].vdr" case
+        return fileNameLength == 7
+                && fileName.at(0).isDigit() && fileName.at(1).isDigit() && fileName.at(2).isDigit()
+                && fileName.mid(3, 4).compare(".vdr"_L1, cs) == 0;
+    case AnimPattern: { // "*.anim[1-9j]" case
+        if (fileNameLength < 6)
+            return false;
+        QChar lastChar = fileName.at(fileNameLength - 1);
+        if (cs == Qt::CaseInsensitive)
+            lastChar = lastChar.toLower();
+        const bool lastCharOK = (lastChar.isDigit() && lastChar != u'0')
+                              || lastChar == u'j';
+        return lastCharOK && fileName.mid(fileNameLength - 6, 5).compare(".anim"_L1, cs) == 0;
+    }
+    case OtherPattern:
+        break;
+    }
+    return false;
+}
+template bool QMimeGlobPattern::matchWithoutRegularExpression<QLatin1StringView>(
+        PatternType, QLatin1StringView, QStringView, Qt::CaseSensitivity);
+
 bool QMimeGlobPattern::matchFileName(const QString &fileName) const
 {
     // "Applications MUST match globs case-insensitively, except when the case-sensitive
     // attribute is set to true."
 
-    const qsizetype patternLength = m_pattern.size();
-    if (!patternLength)
-        return false;
-    const qsizetype fileNameLength = fileName.size();
-
-    switch (m_patternType) {
-    case SuffixPattern: {
-        if (fileNameLength + 1 < patternLength)
-            return false;
-        // m_pattern is *.txt, skip the *
-        return fileName.endsWith(QStringView(m_pattern).mid(1), m_caseSensitivity);
-    }
-    case PrefixPattern: {
-        if (fileNameLength + 1 < patternLength)
-            return false;
-        // m_pattern ends with *, stop just before
-        return fileName.startsWith(QStringView(m_pattern).chopped(1), m_caseSensitivity);
-    }
-    case LiteralPattern:
-        return m_pattern.compare(fileName, m_caseSensitivity) == 0;
-    case VdrPattern: // "[0-9][0-9][0-9].vdr" case
-        return fileNameLength == 7
-                && fileName.at(0).isDigit() && fileName.at(1).isDigit() && fileName.at(2).isDigit()
-                && QStringView{fileName}.mid(3, 4).compare(".vdr"_L1, m_caseSensitivity) == 0;
-    case AnimPattern: { // "*.anim[1-9j]" case
-        if (fileNameLength < 6)
-            return false;
-        QChar lastChar = fileName.at(fileNameLength - 1);
-        if (m_caseSensitivity == Qt::CaseInsensitive)
-            lastChar = lastChar.toLower();
-        const bool lastCharOK = (lastChar.isDigit() && lastChar != u'0')
-                              || lastChar == u'j';
-        return lastCharOK && QStringView{fileName}.mid(fileNameLength - 6, 5).compare(".anim"_L1, m_caseSensitivity) == 0;
-    }
-    case OtherPattern:
-        // Other fallback patterns: slow but correct method
 #if QT_CONFIG(regularexpression)
-        Q_ASSERT(m_regExp);
+    // Other fallback patterns: slow but correct method
+    if (m_regExp)
         return m_regExp->match(fileName).hasMatch();
-#else
-        return false;
 #endif
-    }
-    return false;
+    return matchWithoutRegularExpression(m_patternType, QStringView(m_pattern), fileName,
+                                         m_caseSensitivity);
 }
 
 static bool isSimplePattern(QStringView pattern)
