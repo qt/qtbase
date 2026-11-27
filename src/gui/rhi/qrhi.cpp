@@ -732,25 +732,26 @@ Q_CONSTINIT QRhiDebugHooks qrhiDebugHooks;
     means of enumerating adapters/devices.
 
     \value EnablePipelineCacheDataSave Enables retrieving the pipeline cache
-    contents, where applicable. When not set, pipelineCacheData() will return
-    an empty blob always. With backends where retrieving and restoring the
-    pipeline cache contents is not supported, the flag has no effect and the
-    serialized cache data is always empty. The flag provides an opt-in
-    mechanism because the cost of maintaining the related data structures is
-    not insignificant with some backends. With Vulkan this feature maps
-    directly to VkPipelineCache, vkGetPipelineCacheData and
-    VkPipelineCacheCreateInfo::pInitialData. With Direct3D 11 there is no real
-    pipline cache, but the results of HLSL->DXBC compilations are stored and
-    can be serialized/deserialized via this mechanism. This allows skipping the
-    time consuming D3DCompile() in future runs of the applications for shaders
-    that come with HLSL source instead of offline pre-compiled bytecode. This
-    can provide a huge boost in startup and load times, if there is a lot of
-    HLSL source compilation happening. With OpenGL the "pipeline cache" is
-    simulated by retrieving and loading shader program binaries (if supported
-    by the driver). With OpenGL there are additional, disk-based caching
-    mechanisms for shader/program binaries provided by Qt. Writing to those may
-    get disabled whenever this flag is set since storing program binaries to
-    multiple caches is not sensible.
+    contents, where applicable. When not set, pipelineCacheData() will return an
+    empty blob always. With backends where retrieving and restoring the pipeline
+    cache contents is not supported, the flag has no effect and the serialized
+    cache data is always empty. The flag provides an opt-in mechanism because
+    the cost of maintaining the related data structures is not insignificant
+    with some backends. With Vulkan this feature maps directly to
+    VkPipelineCache, vkGetPipelineCacheData and
+    VkPipelineCacheCreateInfo::pInitialData. With Direct3D 12
+    ID3D12PipelineLibrary is used. With Direct3D 11 there is no real pipline
+    cache, but the results of HLSL->DXBC compilations are stored and can be
+    serialized/deserialized via this mechanism. This allows skipping the time
+    consuming D3DCompile() in future runs of the applications for shaders that
+    come with HLSL source instead of offline pre-compiled bytecode. This can
+    provide a huge boost in startup and load times, if there is a lot of HLSL
+    source compilation happening. With OpenGL the "pipeline cache" is simulated
+    by retrieving and loading shader program binaries (if supported by the
+    driver). With OpenGL there are additional, disk-based caching mechanisms for
+    shader/program binaries provided by Qt. Writing to those may get disabled
+    whenever this flag is set since storing program binaries to multiple caches
+    is not sensible.
 
     \value SuppressSmokeTestWarnings Indicates that, with backends where this
     is relevant, certain, non-fatal QRhi::create() failures should not
@@ -12988,12 +12989,19 @@ QByteArray QRhi::pipelineCacheData()
     created QRhiGraphicsPipeline and QRhiComputePipeline objects, thus
     accelerating, potentially, the pipeline creation.
 
+    With Direct 3D 12, this maps to ID3D12PipelineLibrary. Calling this
+    function creates a new pipeline library object, with its initial data
+    sourced from \a data. Subsequently created QRhiGraphicsPipeline and
+    QRhiComputePipeline objects first attempt to load their pipeline state
+    object from the library. Pipeline state objects that are not found in the
+    library are created normally and then added to it.
+
     With other APIs there is no real pipeline cache, but they may provide a
-    cache with bytecode from shader compilations (D3D) or program binaries
-    (OpenGL). In applications that perform a lot of shader compilation from
-    source at run time this can provide a significant boost in subsequent runs
-    if the "pipeline cache" is pre-seeded from an earlier run using this
-    function.
+    cache with bytecode from shader compilations (D3D11) or simulate it with
+    program binaries (OpenGL). In applications that perform a lot of shader
+    compilation from source at run time this can provide a significant boost in
+    subsequent runs if the "pipeline cache" is pre-seeded from an earlier run
+    using this function.
 
     \note QRhi cannot give any guarantees that \a data has an effect on the
     pipeline and shader creation performance. With APIs like Vulkan, it is up
@@ -13003,11 +13011,17 @@ QByteArray QRhi::pipelineCacheData()
     See EnablePipelineCacheDataSave for further details about this feature.
 
     \note This mechanism offered by QRhi is independent of the drivers' own
-    internal caching mechanism, if any. This means that, depending on the
-    graphics API and its implementation, the exact effects of retrieving and
-    then reloading \a data are not predictable. Improved performance may not be
-    visible at all in case other caching mechanisms outside of Qt's control are
-    already active.
+    internal persistent caching mechanism, which is not uncommon on platforms
+    such as Windows or macOS. This means that, depending on the graphics API and
+    its implementation, the exact effects of retrieving and then reloading
+    \a data are not predictable. Improved performance may not be visible at all
+    in case other caching mechanisms outside of Qt's control are already active.
+
+    \note Some backends, Metal in particular, may choose to rely on the platform's
+    own persistent shader caching instead of exposing control via this function
+    and pipelineCacheData(). In case of Metal, this is indicated by reporting
+    \c false for the PipelineCacheDataLoadSave feature, but it does not mean
+    shaders created at run time are not cached persistently by the system.
 
     \note Minimize the number of calls to this function. Loading the blob is
     not always a cheap operation, and therefore this function should only be
