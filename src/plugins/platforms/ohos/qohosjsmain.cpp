@@ -1627,7 +1627,7 @@ void setupQtApplicationImpl(JsState &jsState, QNapi::Object appStartupObj, QtRun
     currentQtRunMode = qtRunMode;
     QtOhos::initJsThreadState(
         jsModulesFactories.Env(), makeJsModulesFactoriesMap(jsModulesFactories),
-        std::make_shared<AppFunctionsImpl>(), qtRunMode);
+        std::make_shared<AppFunctionsImpl>());
 
     QOhosAppContext::init(appContextDirs.mapToQOhosAppContextProperties());
     initAppData(jsState, appContext);

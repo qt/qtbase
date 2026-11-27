@@ -234,7 +234,7 @@ public:
 
     void initInJsThread(
         napi_env env, std::map<std::string, QNapi::Reference<QNapi::Function>> &&etsModulesFactories,
-        std::shared_ptr<AppFunctions> appFunctions, QtRunMode qtRunMode);
+        std::shared_ptr<AppFunctions> appFunctions);
 
     bool isJsThread();
 
@@ -277,8 +277,6 @@ public:
 
     void startNoUiChildProcess(const std::string &libraryName, const std::vector<std::string> &args) override;
 
-    QtRunMode qtRunMode() override;
-
 private:
     QAbilityInstancesManager &qAbilityInstancesManager();
 
@@ -307,7 +305,6 @@ private:
     std::uint64_t m_nextUiAbilityDelegateId = 1;
     std::map<std::type_index, std::vector<std::pair<int, double>>> m_ohosEnumsEnumerators;
     std::map<std::type_index, QNapi::Reference<QNapi::Symbol>> m_jsSymbolsRefs;
-    QtRunMode m_qtRunMode;
     std::map<std::type_index, std::shared_ptr<void>> m_attachedObjects;
 };
 
@@ -318,12 +315,11 @@ bool JsStateImpl::isJsThread()
 
 void JsStateImpl::initInJsThread(
     napi_env env, std::map<std::string, QNapi::Reference<QNapi::Function>> &&etsModulesFactories,
-    std::shared_ptr<AppFunctions> appFunctions, QtRunMode qtRunMode)
+    std::shared_ptr<AppFunctions> appFunctions)
 {
     m_jsThread = pthread_self();
     m_env = env;
     m_appFunctions = appFunctions;
-    m_qtRunMode = qtRunMode;
 
     for (const char *moduleName : napiLoadableModules) {
         m_jsModulesFactories.emplace(
@@ -607,11 +603,6 @@ std::shared_ptr<void> JsStateImpl::registerUiAbilityDelegate(QNapi::Object deleg
 void JsStateImpl::startNoUiChildProcess(const std::string &libraryName, const std::vector<std::string> &args)
 {
     m_appFunctions->startNoUiChildProcess(*this, libraryName, args);
-}
-
-QtRunMode JsStateImpl::qtRunMode()
-{
-    return m_qtRunMode;
 }
 
 QAbilityInstancesManager &JsStateImpl::qAbilityInstancesManager()
@@ -1257,11 +1248,11 @@ std::vector<std::string> predefinedJsModuleNames()
 
 void initJsThreadState(
     napi_env env, std::map<std::string, QNapi::Reference<QNapi::Function>> &&jsModulesFactories,
-    std::shared_ptr<AppFunctions> appFunctions, QtRunMode qtRunMode)
+    std::shared_ptr<AppFunctions> appFunctions)
 {
     QOhosJsThreadOps::registerInstance(&getJsThreadOpsImpl());
 
-    getJsStateImpl().initInJsThread(env, std::move(jsModulesFactories), appFunctions, qtRunMode);
+    getJsStateImpl().initInJsThread(env, std::move(jsModulesFactories), appFunctions);
 
     qOhosEnableMemoizingJsThreadFetchers(getJsStateImpl());
 }
