@@ -973,3 +973,141 @@ void tst_QRangeModelAdapter::insertAutoConnectObjects()
     newGrandChild->setString("0.2.0");
     QCOMPARE(dataChangedSpy.count(), 2);
 }
+
+namespace {
+
+// a tree of rows that can be copied; a copy has the parent of the original,
+// and its children have the original as their parent
+struct CopyableTreeRow;
+using CopyableTree = std::vector<CopyableTreeRow>;
+
+struct CopyableTreeRow
+{
+    CopyableTreeRow(const QString &value = {}) : m_value(value) {}
+
+    CopyableTreeRow &addChild(const QString &value)
+    {
+        if (!m_children)
+            m_children.emplace();
+        CopyableTreeRow &child = m_children->emplace_back(value);
+        child.m_parent = this;
+        return child;
+    }
+
+    CopyableTreeRow *parentRow() const { return m_parent; }
+    void setParentRow(CopyableTreeRow *parent) { m_parent = parent; }
+    const std::optional<CopyableTree> &childRows() const { return m_children; }
+    std::optional<CopyableTree> &childRows() { return m_children; }
+
+    template <size_t I, typename Row,
+        std::enable_if_t<std::is_same_v<q20::remove_cvref_t<Row>, CopyableTreeRow>, bool> = true>
+    friend decltype(auto) get(Row &&row) { return q23::forward_like<Row>(row.m_value); }
+
+private:
+    QString m_value;
+    CopyableTreeRow *m_parent = nullptr;
+    std::optional<CopyableTree> m_children;
+};
+
+// Rows must not move after children have been added, so reserve first.
+CopyableTree createCopyableTree()
+{
+    CopyableTree tree;
+    tree.reserve(2);
+    tree.emplace_back(u"1"_s);
+    CopyableTreeRow &branch = tree.emplace_back(u"2"_s);
+    branch.childRows().emplace().reserve(2);
+    branch.addChild(u"2.1"_s);
+    CopyableTreeRow &child = branch.addChild(u"2.2"_s);
+    child.addChild(u"2.2.1"_s);
+    return tree;
+}
+
+bool verifyParentRows(const CopyableTree &rows, const CopyableTreeRow *parent)
+{
+    for (const CopyableTreeRow &row : rows) {
+        if (row.parentRow() != parent)
+            return false;
+        if (row.childRows() && !verifyParentRows(*row.childRows(), &row))
+            return false;
+    }
+    return true;
+}
+
+} // namespace
+
+namespace std {
+    template <> struct tuple_size<CopyableTreeRow> : std::integral_constant<size_t, 1> {};
+    template <> struct tuple_element<0, CopyableTreeRow> { using type = QString; };
+}
+
+void tst_QRangeModelAdapter::treeAssign()
+{
+    const CopyableTree source = createCopyableTree();
+    QVERIFY(verifyParentRows(source, nullptr));
+
+    CopyableTree tree;
+    QRangeModelAdapter adapter(std::ref(tree));
+    QSignalSpy resetSpy(adapter.model(), &QAbstractItemModel::modelReset);
+
+    // After assigning to the entire model, all rows must have their new
+    // parent row, and the model must report the correct parent indexes.
+    const auto verifyTree = [&](int expectedResets) {
+        QCOMPARE(resetSpy.size(), expectedResets);
+        QCOMPARE(adapter.size(), 2);
+        QVERIFY(verifyParentRows(tree, nullptr));
+
+        const QAbstractItemModel *model = adapter.model();
+        const QModelIndex branch = model->index(1, 0);
+        QCOMPARE(model->rowCount(branch), 2);
+        const QModelIndex child = model->index(1, 0, branch);
+        QCOMPARE(child.data(), u"2.2"_s);
+        const QModelIndex grandChild = model->index(0, 0, child);
+        QCOMPARE(grandChild.data(), u"2.2.1"_s);
+        QCOMPARE(grandChild.parent(), child);
+        QCOMPARE(grandChild.parent().parent(), branch);
+        QVERIFY(!branch.parent().isValid());
+    };
+
+    // a copy of a range
+    adapter.assign(source);
+    verifyTree(1);
+    if (QTest::currentTestFailed())
+        return;
+
+    // copies of the rows
+    adapter.assign(source.begin(), source.end());
+    verifyTree(2);
+    if (QTest::currentTestFailed())
+        return;
+    adapter.assign({source.at(0), source.at(1)});
+    verifyTree(3);
+    if (QTest::currentTestFailed())
+        return;
+    adapter = source;
+    verifyTree(4);
+    if (QTest::currentTestFailed())
+        return;
+
+    // rows that get moved into the range
+    CopyableTree moved = source;
+    adapter.assign(std::make_move_iterator(moved.begin()), std::make_move_iterator(moved.end()));
+    verifyTree(5);
+    if (QTest::currentTestFailed())
+        return;
+    adapter.assign(CopyableTree(source));
+    verifyTree(6);
+    if (QTest::currentTestFailed())
+        return;
+
+    // rows that have a parent become top-level rows
+    const CopyableTree &children = *source.at(1).childRows();
+    QCOMPARE(children.at(0).parentRow(), &source.at(1));
+    adapter.assign(children);
+    QCOMPARE(resetSpy.size(), 7);
+    QCOMPARE(adapter.size(), 2);
+    QVERIFY(verifyParentRows(tree, nullptr));
+    const QModelIndex grandChild = adapter.model()->index(0, 0, adapter.index(1, 0));
+    QCOMPARE(grandChild.data(), u"2.2.1"_s);
+    QCOMPARE(grandChild.parent(), adapter.index(1, 0));
+}

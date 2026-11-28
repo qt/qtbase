@@ -103,6 +103,7 @@ private slots:
 
     void buildValueTree();
     void buildPointerTree();
+    void treeAssign();
 
     void insertAutoConnectObjects();
 

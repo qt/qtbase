@@ -1973,6 +1973,11 @@ private:
     {
         const QModelIndex root = storage.root();
         if (!root.isValid()) {
+            if constexpr (is_tree<Impl> && protocol_traits::has_setParentRow) {
+                // Rows that were copied or moved into the range still refer
+                // to their old parent, and their children to the old rows.
+                impl->setParentRow(QRangeModelDetails::refTo(impl->childRange(root)), nullptr);
+            }
             impl->endResetModel();
         } else if constexpr (is_tree<Impl>) {
             if (newLastRow >= 0) {
