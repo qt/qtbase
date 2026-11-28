@@ -1038,7 +1038,7 @@ int QRegularExpressionPrivate::captureIndexForName(QAnyStringView name) const
         return -1;
 
     // See the other usages of pcre2_pattern_info_16 for more details about this
-    PCRE2_SPTR16 *namedCapturingTable;
+    PCRE2_SPTR16 namedCapturingTable;
     unsigned int namedCapturingTableEntryCount;
     unsigned int namedCapturingTableEntrySize;
 
@@ -1513,7 +1513,7 @@ QStringList QRegularExpression::namedCaptureGroups() const
     // contains one ushort followed by the name, NUL terminated.
     // The ushort is the numerical index of the name in the pattern.
     // The length of each entry is namedCapturingTableEntrySize.
-    PCRE2_SPTR16 *namedCapturingTable;
+    PCRE2_SPTR16 namedCapturingTable;
     unsigned int namedCapturingTableEntryCount;
     unsigned int namedCapturingTableEntrySize;
 
