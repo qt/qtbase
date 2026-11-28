@@ -1194,7 +1194,8 @@ public:
         return *this;
     }
 
-    template <typename InputIterator, typename Sentinel, typename I = Impl, if_writable<I> = true>
+    template <typename InputIterator, typename Sentinel, typename I = Impl, if_writable<I> = true,
+              if_compatible_row_iterator<InputIterator> = true>
     void assign(InputIterator first, Sentinel last)
     {
         assignImpl(size_t(std::distance(first, last)), [first, last](auto &oldRange) {

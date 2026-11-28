@@ -44,6 +44,10 @@ struct API##Test<Range, Protocol, \
 HAS_API(API)
 
 API_TEST(assign, assign({}))
+API_TEST(assignIterators,
+         assign(std::declval<const typename AdapterType<Range, Protocol>::value_type *>(),
+                std::declval<const typename AdapterType<Range, Protocol>::value_type *>()))
+API_TEST(assignNoIterators, assign(qsizetype(2), 0))
 
 API_TEST(indexOfRow, index(0))
 API_TEST(indexOfCell, index(0, 0))
@@ -181,6 +185,13 @@ void tst_QRangeModelAdapter::assign_API()
     static_assert(has_assign(std::move(tree)));
     static_assert(!has_assign(std::as_const(d.vectorOfGadgets)));
     static_assert(!has_assign(std::as_const(tree)));
+
+    static_assert(has_assignIterators(d.vectorOfGadgets));
+    static_assert(has_assignIterators(d.tableOfNumbers));
+    static_assert(!has_assignIterators(std::as_const(d.vectorOfGadgets)));
+    // arguments that are not iterators don't select the iterator overload
+    static_assert(!has_assignNoIterators(d.vectorOfGadgets));
+    static_assert(!has_assignNoIterators(d.fixedArrayOfNumbers));
 }
 
 void tst_QRangeModelAdapter::indexOfRow_API()

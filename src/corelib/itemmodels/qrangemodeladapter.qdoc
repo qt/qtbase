@@ -499,9 +499,12 @@
 */
 
 /*!
-    \fn template <typename Range, typename Protocol, typename Model> template <typename InputIterator, typename Sentinel, typename I = Impl, QRangeModelAdapter<Range, Protocol, Model>::if_writable<I>> void QRangeModelAdapter<Range, Protocol, Model>::assign(InputIterator first, Sentinel last)
+    \fn template <typename Range, typename Protocol, typename Model> template <typename InputIterator, typename Sentinel, typename I = Impl, QRangeModelAdapter<Range, Protocol, Model>::if_writable<I>, QRangeModelAdapter<Range, Protocol, Model>::if_compatible_row_iterator<InputIterator>> void QRangeModelAdapter<Range, Protocol, Model>::assign(InputIterator first, Sentinel last)
 
     Replaces the contents of the models with the rows in the range [\a first, \a last).
+
+    \constraints \c Range is mutable, and \c InputIterator is at least a
+    forward iterator that dereferences to a type that is convertible to a row.
 
     \sa range(), at, model()
 */
