@@ -112,8 +112,9 @@ void tst_QOpenGLWindow::basic()
     w.context()->functions()->glGetIntegerv(GL_VIEWPORT, v);
     QCOMPARE(v[0], 0);
     QCOMPARE(v[1], 0);
-    QCOMPARE(v[2], GLint(w.width() * w.devicePixelRatio()));
-    QCOMPARE(v[3], GLint(w.height() * w.devicePixelRatio()));
+    const QSize deviceSize = w.size() * w.devicePixelRatio();
+    QCOMPARE(v[2], deviceSize.width());
+    QCOMPARE(v[3], deviceSize.height());
     w.doneCurrent();
 }
 
