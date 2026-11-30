@@ -97,7 +97,7 @@
     every possible code path in a setter needs to write to the underlying
     property object, even if the value did not change.
 
-    Any other code in a setter has a high propability of being incorrect.
+    Any other code in a setter has a high probability of being incorrect.
     Any code doing updates based on the new value is most likely a bug,
     as this code won't be executed when the property is changed
     through a binding.
@@ -230,7 +230,7 @@
 
     \section1 Bindable Properties and Multithreading
 
-    Bindable properties are not threadsafe, unless stated otherwise.
+    Bindable properties are not thread-safe, unless stated otherwise.
     A bindable property must not be read or modified by any thread other than
     the one is was created in.
 

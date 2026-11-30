@@ -376,7 +376,7 @@
     using the QPainter::translate() function, to the position
     determined by the variables of the \c for loops. If we omit this
     translation of the coordinate system all the copies of the shape
-    will be rendered on top of each other in the top left cormer of
+    will be rendered on top of each other in the top left corner of
     the \c RenderArea widget.
 
     \snippet painting/basicdrawing/renderarea.cpp 11

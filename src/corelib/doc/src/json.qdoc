@@ -12,7 +12,7 @@
     \keyword JSON
 
     Qt provides support for dealing with JSON data. JSON is a
-    format to encode object data derived from Javascript, but
+    format to encode object data derived from JavaScript, but
     now widely used as a data exchange format on the internet.
 
     The JSON support in Qt provides an easy to use C++ API to parse,

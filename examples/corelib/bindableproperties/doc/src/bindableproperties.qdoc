@@ -108,7 +108,7 @@
 
     Can we do better?
 
-    \section1 Modeling Subscription System with Bindbable Properties
+    \section1 Modeling Subscription System with Bindable Properties
 
     Now let's see how the \l {Qt Bindable Properties} can help to solve the
     same problem. First, let's have a look at the \c BindableSubscription class,

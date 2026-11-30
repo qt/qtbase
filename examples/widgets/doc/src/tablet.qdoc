@@ -202,7 +202,7 @@
 
     We get three kind of events to this function: \c TabletPress, \c TabletRelease,
     and \c TabletMove, which are generated when a drawing tool is pressed down on,
-    lifed up from, or moved across the tablet. We set \c m_deviceDown to \c true
+    lifted up from, or moved across the tablet. We set \c m_deviceDown to \c true
     when a device is pressed down on the tablet; we then know that we should
     draw when we receive move events. We have implemented \c updateBrush()
     to update \c m_brush and \c m_pen depending on which of the tablet event

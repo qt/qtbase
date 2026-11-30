@@ -368,7 +368,7 @@
     Then we scale the QPainter's coordinate system to ensure that the
     painter path is rendered in the right size, i.e that it grows with
     the \c RenderArea widget when the application is resized. When we
-    constructed the various painter paths, they were all rnedered
+    constructed the various painter paths, they were all rendered
     within a square with a 100 pixel width which is equivalent to \c
     RenderArea::sizeHint(). The QPainter::scale() function scales the
     coordinate system by the \c RenderArea widget's \e current width

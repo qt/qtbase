@@ -239,7 +239,7 @@
     \snippet ../widgets/widgets/analogclock/analogclock.cpp 18
 
     We draw the clock's hour hand by rotating the coordinate system
-    and calling QPainter::drawConvexPolygon(). Thank's to the
+    and calling QPainter::drawConvexPolygon(). Because of the
     rotation, it's drawn pointed in the right direction.
 
     The polygon is specified as an array of alternating \e x, \e y

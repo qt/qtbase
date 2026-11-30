@@ -2080,7 +2080,7 @@
     This sequence can be used for any structural update in lieu of the more
     high-level and convenient protected methods. For example, if a model of
     two million rows needs to have all odd numbered rows removed, that
-    is 1 million discountiguous ranges of 1 element each. It would be
+    is 1 million discontiguous ranges of 1 element each. It would be
     possible to use beginRemoveRows and endRemoveRows 1 million times, but
     that would obviously be inefficient. Instead, this can be signalled as a
     single layout change which updates all necessary persistent indexes at

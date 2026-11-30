@@ -94,7 +94,7 @@
     \image itemviews-examples.png
            {Application showing a tree model editor}
 
-    Qt provides a lot of capabalities to display pre- and user-defined item models
+    Qt provides a lot of capabilities to display pre- and user-defined item models
     in different ways.
     The separation of functionality introduced by the model/view architecture gives
     developers greater flexibility to customize the presentation of items.

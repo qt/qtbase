@@ -104,7 +104,7 @@
     \snippet rasterwindow/rasterwindow.cpp 4
 
     The render function contains the drawing code for the window. In
-    this minial example, we only draw the string "QWindow" in the
+    this minimal example, we only draw the string "QWindow" in the
     center.
 
 

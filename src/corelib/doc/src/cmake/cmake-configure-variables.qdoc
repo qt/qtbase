@@ -182,7 +182,7 @@ The \c apk and \c aab targets then run Gradle directly, and androiddeployqt
 isn't involved at all. The application is packaged from
 \c {android-build-<target>/app}, and the deployed files are build dependencies
 of the package. This option is generally faster and simpler since it relies on
-the CMake build graph and doesn't rely on additional deplyoment tools.
+the CMake build graph and doesn't rely on additional deployment tools.
 
 The variable is available since Qt 6.11 as \c QT_USE_ANDROID_MODERN_BUNDLE.
 That name is deprecated since Qt 6.12, but is still honored if set.

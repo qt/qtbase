@@ -457,7 +457,7 @@
     preprocessor directives, or enabled only in debug builds. If a test fails
     during continuous integration, having all of the relevant diagnostic output
     in the CI logs could save you a lot of time compared to enabling the
-    diagnostic code and testing again. Epecially, if the failure was on a
+    diagnostic code and testing again. Especially, if the failure was on a
     platform that you don't have on your desktop.
 
     Diagnostic messages in tests should use Qt's output mechanisms, such as

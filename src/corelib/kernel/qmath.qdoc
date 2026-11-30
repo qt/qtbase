@@ -247,7 +247,7 @@
     \since 6.0
 
     This function converts the \a degrees in double to radians;
-    the angle is casted to a double before the conversion.
+    the angle is cast to a double before the conversion.
 
     \constraints \c T is an integral type.
 

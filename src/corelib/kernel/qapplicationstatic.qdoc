@@ -70,7 +70,7 @@
     In case the object created by this operation is a QObject, its associated
     thread will be the one that succeeded in creating it. It will be destroyed
     by the main thread, so a \l{QObject::}{moveToThread()} to the main thread
-    or to no thread before destruction is adviseable. Doing so from the
+    or to no thread before destruction is advisable. Doing so from the
     constructor of the class in question is a sensible solution if one can't
     guarantee that the main thread will be the one to initialize the object.
 

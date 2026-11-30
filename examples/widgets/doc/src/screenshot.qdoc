@@ -82,7 +82,7 @@
     {Hide This Window} option, add all the options' widgets to a
     QGridLayout installed on the group box.
 
-    We create the applications's buttons and the group box containing
+    We create the application's buttons and the group box containing
     the application's options, and put it all into a main
     layout. Finally we take the initial screenshot, and set the initial
     delay and the window title, before we resize the widget to a

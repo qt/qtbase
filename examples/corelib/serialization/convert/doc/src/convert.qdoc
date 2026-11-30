@@ -27,7 +27,7 @@
 
     The Converter class is the abstract superclass for all the converters to and
     from all the formats. They all convert from or to the QVariant class, which
-    is used to represent all the datastructures internally.
+    is used to represent all the data structures internally.
 
     \snippet serialization/convert/converter.h 0
 

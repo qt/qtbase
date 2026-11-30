@@ -4682,7 +4682,7 @@
 
     \snippet code/doc_src_qmake-manual.pro 97
 
-    There are no restricitions on what you do to your own variables, as
+    There are no restrictions on what you do to your own variables, as
     qmake will ignore them unless it needs to evaluate them when processing
     a scope.
 

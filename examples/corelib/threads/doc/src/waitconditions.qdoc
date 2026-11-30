@@ -72,7 +72,7 @@
     If the buffer is full, the thread waits on the \c bufferNotFull
     condition.
 
-    At the end, the producer increments \c numUsedBytes and signalls
+    At the end, the producer increments \c numUsedBytes and signals
     that the condition \c bufferNotEmpty is true, since \c
     numUsedBytes is necessarily greater than 0.
 

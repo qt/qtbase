@@ -34,7 +34,7 @@
     (number of bit planes). The height() function returns its height
     in default coordinate system units (e.g. pixels for QPixmap and
     QWidget) while heightMM() returns the height of the device in
-    millimeters. Similiarily, the width() and widthMM() functions
+    millimeters. Similarly, the width() and widthMM() functions
     return the width of the device in default coordinate system units
     and in millimeters, respectively. Alternatively, the protected
     metric() function can be used to retrieve the metric information

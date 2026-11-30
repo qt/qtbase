@@ -147,7 +147,7 @@
 
     An alias for \c{T}. Includes the \c{const}, if any.
 
-    This alias is provided for compatbility with the STL.
+    This alias is provided for compatibility with the STL.
 
     \sa value_type, pointer, {Const and Mutable Spans}
 */
@@ -157,7 +157,7 @@
 
     An alias for \c{T}. Excludes the \c{const}, if any.
 
-    This alias is provided for compatbility with the STL.
+    This alias is provided for compatibility with the STL.
 
     \sa element_type, {Const and Mutable Spans}
 */
@@ -167,7 +167,7 @@
 
     An alias for qsizetype. This \l{span-STL}{differs from \c{std::span}}.
 
-    This alias is provided for compatbility with the STL.
+    This alias is provided for compatibility with the STL.
 */
 
 /*!
@@ -175,7 +175,7 @@
 
     An alias for qptrdiff. This \l{span-STL}{differs from \c{std::span}}.
 
-    This alias is provided for compatbility with the STL.
+    This alias is provided for compatibility with the STL.
 */
 
 /*!
@@ -183,7 +183,7 @@
 
     An alias for \c{T*} and \c{element_type*}, respectively. Includes the \c{const}, if any.
 
-    This alias is provided for compatbility with the STL.
+    This alias is provided for compatibility with the STL.
 
     \sa element_type, const_pointer, reference, iterator, {Const and Mutable Spans}
 */
@@ -193,7 +193,7 @@
 
     An alias for \c{const T*} and \c{const element_type*}, respectively.
 
-    This alias is provided for compatbility with the STL.
+    This alias is provided for compatibility with the STL.
 
     \sa element_type, pointer, const_reference, const_iterator, {Const and Mutable Spans}
 */
@@ -203,7 +203,7 @@
 
     An alias for \c{T&} and \c{element_type&}, respectively. Includes the \c{const}, if any.
 
-    This alias is provided for compatbility with the STL.
+    This alias is provided for compatibility with the STL.
 
     \sa element_type, const_reference, pointer, {Const and Mutable Spans}
 */
@@ -213,7 +213,7 @@
 
     An alias for \c{const T&} and \c{const element_type&}, respectively.
 
-    This alias is provided for compatbility with the STL.
+    This alias is provided for compatibility with the STL.
 
     \sa element_type, reference, const_pointer, {Const and Mutable Spans}
 */
@@ -451,7 +451,7 @@
 /*!
     \fn template <typename T, size_t E> auto QSpan<T, E>::begin() const
 
-    Returns an interator pointing at the beginning of the span.
+    Returns an iterator pointing at the beginning of the span.
 
     Because QSpan iterators are just pointers, this is the same as calling
     data().

@@ -137,7 +137,7 @@
 
     We also set the mapper's submit policy to
     QDataWidgetMapper::ManualSubmit. This means that no data is
-    submitted to the database until the user expliclity requests a
+    submitted to the database until the user explicitly requests a
     submit (the alternative is QDataWidgetMapper::AutoSubmit,
     automatically submitting changes when the corresponding widget
     loses focus). Finally, we specify the item delegate the mapper
@@ -181,7 +181,7 @@
 
     Since we set the QDataWidgetMapper::ManualSubmit submit policy,
     none of the user's changes are written back to the model unless
-    the user expliclity choose to submit all of them. Nevertheless, we
+    the user explicitly choose to submit all of them. Nevertheless, we
     can use the QDataWidgetMapper's \l {QDataWidgetMapper::}{revert()}
     slot to reset the editor widgets, repopulating all widgets with
     the current data of the model.
