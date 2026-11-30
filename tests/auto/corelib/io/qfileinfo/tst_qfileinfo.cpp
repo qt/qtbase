@@ -491,7 +491,7 @@ void tst_QFileInfo::isOther_data()
     QTest::newRow("rawfile-broken-file") << "rawfile:/tst_qfileinfo/resources/ghost-file" << false;
 #endif
 
-#ifdef Q_OS_UNIX
+#if defined(Q_OS_UNIX) && !defined(Q_OS_VXWORKS)
     auto addSpecialRow = [&prefix](const QString &s, uint type) {
         const QString name = prefix + s;
         if (::mknod(name.toLatin1().constData(), 0777 | type, dev_t{}) == 0)
