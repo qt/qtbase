@@ -75,6 +75,8 @@ private slots:
     void isColumnSelected();
     void isRowAndColumnSelectedGaps_data();
     void isRowAndColumnSelectedGaps();
+    void isRowAndColumnSelectedMixedParents_data();
+    void isRowAndColumnSelectedMixedParents();
     void childrenDeselectionSignal();
 #if QT_CONFIG(proxymodel)
     void layoutChangedWithAllSelected1();
@@ -2546,6 +2548,172 @@ void tst_QItemSelectionModel::isRowAndColumnSelectedGaps()
         referenceColumns.append(reference(numRows, [&](int r) { return model.index(r, column); }));
     }
     QCOMPARE(referenceColumns, expectedColumns); // validates the test data
+    QCOMPARE(actualColumns, expectedColumns);
+}
+
+namespace {
+// isRowAndColumnSelectedMixedParents(): the top level and the children of
+// the first two top-level items
+enum class ParentItem { Root, A, B };
+struct ParentRect
+{
+    ParentItem parent;
+    QRect rect; // (column, row, columnSpan, rowSpan)
+};
+} // unnamed namespace
+
+void tst_QItemSelectionModel::isRowAndColumnSelectedMixedParents_data()
+{
+    /* Create a tree with three 3x3 tables:
+       - top level
+       - children of top-level items A (0, 0) and B (1, 0).
+       Same row and column numbers exist under each parent,
+       so a range may only count for the parent under which it has been selected. */
+
+    QTest::addColumn<QList<ParentRect>>("committed");
+    QTest::addColumn<QList<ParentRect>>("current");
+    QTest::addColumn<QItemSelectionModel::SelectionFlags>("currentCommand");
+    QTest::addColumn<QList<QList<bool>>>("expectedRows");
+    QTest::addColumn<QList<QList<bool>>>("expectedColumns");
+
+    const QList<ParentRect> none;
+    const QList<bool> no = {false, false, false};
+    const QList<QList<bool>> nothing = {no, no, no};
+    const QItemSelectionModel::SelectionFlags select = QItemSelectionModel::Select;
+
+    QTest::newRow("column-under-A")
+        << QList<ParentRect>{ParentRect{ParentItem::A, {1, 0, 1, 3}}}
+        << none
+        << select
+        << nothing
+        << QList<QList<bool>>{no, {false, true, false}, no};
+
+    QTest::newRow("row-under-B")
+        << none
+        << QList<ParentRect>{ParentRect{ParentItem::B, {0, 2, 3, 1}}}
+        << select
+        << QList<QList<bool>>{no, no, {false, false, true}}
+        << nothing;
+
+    QTest::newRow("same-column-under-A-and-B")
+        << QList<ParentRect>{{ParentItem::A, {2, 0, 1, 3}}, {ParentItem::B, {2, 0, 1, 3}}}
+        << none
+        << select
+        << nothing
+        << QList<QList<bool>>{no, {false, false, true}, {false, false, true}};
+
+    // a column that is only complete when the ranges of different parents
+    // are combined:
+    QTest::newRow("mixed-parent-column")
+        << QList<ParentRect>{ParentRect{ParentItem::A, {0, 0, 1, 2}}}
+        << QList<ParentRect>{ParentRect{ParentItem::B, {0, 2, 1, 1}}}
+        << select
+        << nothing
+        << nothing;
+
+    QTest::newRow("mixed-parent-row")
+        << QList<ParentRect>{{ParentItem::A, {0, 1, 2, 1}}, {ParentItem::Root, {2, 1, 1, 1}}}
+        << none
+        << select
+        << nothing
+        << nothing;
+
+    // complete under A only; the other parents have the remaining cells
+    // selected under a different parent:
+    QTest::newRow("mixed-parent-column-complete-under-A")
+        << QList<ParentRect>{{ParentItem::A, {0, 0, 1, 3}}, {ParentItem::B, {0, 0, 1, 2}}}
+        << QList<ParentRect>{ParentRect{ParentItem::Root, {0, 2, 1, 1}}}
+        << select
+        << nothing
+        << QList<QList<bool>>{no, {true, false, false}, no};
+
+    QTest::newRow("mixed-parent-row-complete-under-B")
+        << QList<ParentRect>{{ParentItem::B, {0, 0, 3, 1}}, {ParentItem::Root, {1, 0, 2, 1}}}
+        << QList<ParentRect>{ParentRect{ParentItem::A, {0, 0, 1, 1}}}
+        << select
+        << QList<QList<bool>>{no, no, {true, false, false}}
+        << nothing;
+
+    // deselecting under B must not deselect anything under A:
+    QTest::newRow("deselect-under-B")
+        << QList<ParentRect>{{ParentItem::A, {1, 0, 1, 3}}, {ParentItem::B, {1, 0, 1, 3}}}
+        << QList<ParentRect>{ParentRect{ParentItem::B, {1, 0, 1, 3}}}
+        << QItemSelectionModel::SelectionFlags(QItemSelectionModel::Deselect)
+        << nothing
+        << QList<QList<bool>>{no, {false, true, false}, no};
+}
+
+void tst_QItemSelectionModel::isRowAndColumnSelectedMixedParents()
+{
+    QFETCH(const QList<ParentRect>, committed);
+    QFETCH(const QList<ParentRect>, current);
+    QFETCH(const QItemSelectionModel::SelectionFlags, currentCommand);
+    QFETCH(const QList<QList<bool>>, expectedRows);
+    QFETCH(const QList<QList<bool>>, expectedColumns);
+
+    constexpr int size = 3;
+    QStandardItemModel model(size, size);
+    for (int row = 0; row < size; ++row) {
+        for (int column = 0; column < size; ++column)
+            model.setItem(row, column, new QStandardItem);
+    }
+    for (QStandardItem *parentItem : {model.item(0, 0), model.item(1, 0)}) {
+        for (int row = 0; row < size; ++row) {
+            QList<QStandardItem *> items;
+            for (int column = 0; column < size; ++column)
+                items.append(new QStandardItem);
+            parentItem->appendRow(items);
+        }
+    }
+    const QModelIndex parents[] = {QModelIndex(), model.index(0, 0), model.index(1, 0)};
+
+    const auto toSelection = [&](const QList<ParentRect> &rects) {
+        QItemSelection sel;
+        for (const ParentRect &r : rects) {
+            const QModelIndex &parent = parents[qToUnderlying(r.parent)];
+            sel.select(model.index(r.rect.top(), r.rect.left(), parent),
+                       model.index(r.rect.bottom(), r.rect.right(), parent));
+        }
+        return sel;
+    };
+
+    QItemSelectionModel sm(&model);
+    // select() without Current commits the previous selection, so the 1st
+    // call yields the committed selection, the 2nd the current selection:
+    sm.select(toSelection(committed), QItemSelectionModel::Select);
+    sm.select(toSelection(current), currentCommand);
+
+    // reference implementation: all items selected (all are selectable here)
+    const auto reference = [&](auto indexFor) {
+        for (int i = 0; i < size; ++i) {
+            if (!sm.isSelected(indexFor(i)))
+                return false;
+        }
+        return true;
+    };
+
+    QList<QList<bool>> actualRows, referenceRows, actualColumns, referenceColumns;
+    for (const QModelIndex &parent : parents) {
+        QList<bool> rows, refRows, columns, refColumns;
+        for (int i = 0; i < size; ++i) {
+            rows.append(sm.isRowSelected(i, parent));
+            refRows.append(reference([&](int c) { return model.index(i, c, parent); }));
+            columns.append(sm.isColumnSelected(i, parent));
+            refColumns.append(reference([&](int r) { return model.index(r, i, parent); }));
+        }
+        actualRows.append(rows);
+        referenceRows.append(refRows);
+        actualColumns.append(columns);
+        referenceColumns.append(refColumns);
+    }
+
+    // Validate test data first: the reference rows and columns must match it.
+    // If the assertion triggers, the test data is wrong.
+    QTEST_ASSERT(referenceRows == expectedRows);
+    QTEST_ASSERT(referenceColumns == expectedColumns);
+
+    // validate test result
+    QCOMPARE(actualRows, expectedRows);
     QCOMPARE(actualColumns, expectedColumns);
 }
 
