@@ -420,7 +420,7 @@ void TestVulkanRenderer::startNextFrame()
 {
     ++testVulkan.startNextFrameCount;
 
-    VkClearColorValue clearColor = { { 0, 1, 0, 1 } };
+    VkClearColorValue clearColor = {{ 1, 1, 0, 1 }};
     VkClearDepthStencilValue clearDS = { 1, 0 };
     VkClearValue clearValues[2];
     memset(clearValues, 0, sizeof(clearValues));
@@ -496,6 +496,7 @@ void tst_QVulkan::vulkanWindowGrab()
 
     TestVulkanWindow w;
     w.setVulkanInstance(&inst);
+    w.setPreferredColorFormats({ VK_FORMAT_B8G8R8A8_SRGB });
     w.resize(1024, 768);
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
@@ -508,6 +509,7 @@ void tst_QVulkan::vulkanWindowGrab()
 
     QVERIFY(!w.swapChainImageSize().isEmpty());
 
+    QSignalSpy grabbed(&w, &QVulkanWindow::frameGrabbed);
     QImage img1 = w.grab();
     QImage img2 = w.grab();
     QImage img3 = w.grab();
@@ -519,6 +521,8 @@ void tst_QVulkan::vulkanWindowGrab()
     QCOMPARE(img1.size(), w.swapChainImageSize());
     QCOMPARE(img2.size(), w.swapChainImageSize());
     QCOMPARE(img3.size(), w.swapChainImageSize());
+    QCOMPARE(grabbed.size(), 3);
+    QCOMPARE(qvariant_cast<QImage>(grabbed.at(0).at(0)), img1);
 
     QRgb a = img1.pixel(10, 20);
     QRgb b = img2.pixel(5, 5);
@@ -526,7 +530,7 @@ void tst_QVulkan::vulkanWindowGrab()
 
     QCOMPARE(a, b);
     QCOMPARE(b, c);
-    QRgb refPixel = qRgb(0, 255, 0);
+    QRgb refPixel = qRgb(255, 255, 0);
 
     int redFuzz = qAbs(qRed(a) - qRed(refPixel));
     int greenFuzz = qAbs(qGreen(a) - qGreen(refPixel));

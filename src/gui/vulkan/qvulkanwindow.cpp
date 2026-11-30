@@ -2223,6 +2223,11 @@ bool QVulkanWindowPrivate::checkDeviceLost(VkResult err)
     return false;
 }
 
+static bool isBgra8(VkFormat format)
+{
+    return format == VK_FORMAT_B8G8R8A8_UNORM || format == VK_FORMAT_B8G8R8A8_SRGB;
+}
+
 bool QVulkanWindowPrivate::addReadback()
 {
     VkImageCreateInfo imageInfo;
@@ -2239,6 +2244,19 @@ bool QVulkanWindowPrivate::addReadback()
     imageInfo.tiling = VK_IMAGE_TILING_LINEAR;
     imageInfo.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     imageInfo.initialLayout = VK_IMAGE_LAYOUT_PREINITIALIZED;
+
+    if (isBgra8(colorFormat)) {
+        // Copy within the BGRA format family for Vulkan drivers layered on D3D12.
+        // The copy preserves the texel bytes, including those from sRGB images.
+        VkImageFormatProperties props;
+        const VkResult result = inst->functions()->vkGetPhysicalDeviceImageFormatProperties(
+                physDevs[physDevIndex], VK_FORMAT_B8G8R8A8_UNORM, imageInfo.imageType,
+                imageInfo.tiling, imageInfo.usage, imageInfo.flags, &props);
+        if (result == VK_SUCCESS && props.maxExtent.width >= imageInfo.extent.width
+            && props.maxExtent.height >= imageInfo.extent.height) {
+            imageInfo.format = VK_FORMAT_B8G8R8A8_UNORM;
+        }
+    }
 
     VkResult err = devFuncs->vkCreateImage(dev, &imageInfo, nullptr, &frameGrabImage);
     if (err != VK_SUCCESS) {
@@ -2368,6 +2386,9 @@ void QVulkanWindowPrivate::finishBlockingReadback()
     }
 
     devFuncs->vkUnmapMemory(dev, frameGrabImageMem);
+
+    if (isBgra8(colorFormat))
+        frameGrabTargetImage.rgbSwap();
 
     releaseReadbackResources();
 }
@@ -2837,10 +2858,9 @@ bool QVulkanWindow::supportsGrab() const
     content will be delivered via the frameGrabbed() signal in the latter case.
 
     The returned QImage always has a format of QImage::Format_RGBA8888. If the
-    colorFormat() is \c VK_FORMAT_B8G8R8A8_UNORM, the red and blue channels are
-    swapped automatically since this format is commonly used as the default
-    choice for swapchain color buffers. With any other color buffer format,
-    there is no conversion performed by this function.
+    colorFormat() is \c VK_FORMAT_B8G8R8A8_UNORM or \c VK_FORMAT_B8G8R8A8_SRGB,
+    the red and blue channels are swapped automatically. The texel values
+    otherwise retain their original encoding.
 
     \note This function should not be called when a frame is in progress
     (that is, frameReady() has not yet been called back by the application).
@@ -2874,9 +2894,6 @@ QImage QVulkanWindow::grab()
 
     if (!d->framePending)
         d->frameGrabbing = false;
-
-    if (d->colorFormat == VK_FORMAT_B8G8R8A8_UNORM)
-        d->frameGrabTargetImage = std::move(d->frameGrabTargetImage).rgbSwapped();
 
     return d->frameGrabTargetImage;
 }
