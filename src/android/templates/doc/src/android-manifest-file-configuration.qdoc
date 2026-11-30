@@ -148,7 +148,8 @@ The following is a list of such meta-data defined by Qt:
     \li android.app.background_running \target android.app.background_running
     \li Sets whether the app keeps running tasks in the background.
         Setting this to \c true is the equivalent of setting the environment
-        variable \c QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED to \c 0.
+        variable \c QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED to \c 0. The variable
+        blocks for a non-zero integer or \c true, and doesn't block otherwise.
         The default value is \c false.
 
         \warning Setting this to \c true may cause unexpected crash if the
