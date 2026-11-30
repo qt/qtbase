@@ -157,7 +157,7 @@
 
     How is the user-provided data sent? Take the rotation for example. main()
     connects to the QSlider's \l{QSlider::valueChanged}{valueChanged} signal.
-    When emitted, the connected lamda calls setCubeRotation() on the
+    When emitted, the connected lambda calls setCubeRotation() on the
     ExampleRhiWidget. Here, if the value is different from before, it is
     stored, and a dirty flag is set. Then, most importantly,
     \l{QWidget::update()}{update()} is called on the ExampleRhiWidget. This is

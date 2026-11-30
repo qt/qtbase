@@ -46,7 +46,7 @@
     \snippet code/src_corelib_text_qlocale.cpp 2
 
     This constructor reads the language, script and/or territory from the given
-    name, accepting either uderscore or dash as separator (and ignoring any
+    name, accepting either underscore or dash as separator (and ignoring any
     trailing \c{.codeset} or \c{@variant} suffix).
 
     \note For the current keyboard input locale take a look at
@@ -502,7 +502,7 @@
     most common case) or a larger geographic entity, to which some localization
     details are specific.
 
-    \value AnyCountry Osbolete alias for \c AnyTerritory
+    \value AnyCountry Obsolete alias for \c AnyTerritory
     \value [since 6.2] AnyTerritory
 
     \value Afghanistan
@@ -678,7 +678,7 @@
     \value Mozambique
     \value Myanmar
     \value Namibia
-    \value NauruCountry Osbolete alias for \c NauruTerritory
+    \value NauruCountry Obsolete alias for \c NauruTerritory
     \value [since 6.2] NauruTerritory
     \value Nepal
     \value Netherlands
@@ -758,7 +758,7 @@
     \value Thailand
     \value TimorLeste
     \value Togo
-    \value TokelauCountry Osbolete alias for \c TokelauTerritory
+    \value TokelauCountry Obsolete alias for \c TokelauTerritory
     \value [since 6.2] TokelauTerritory
     \value Tonga
     \value TrinidadAndTobago
@@ -768,7 +768,7 @@
     \value [since 6.13] Turkiye
     \value Turkmenistan
     \value TurksAndCaicosIslands
-    \value TuvaluCountry Osbolete alias for \c TuvaluTerritory
+    \value TuvaluCountry Obsolete alias for \c TuvaluTerritory
     \value [since 6.2] TuvaluTerritory
     \value Uganda
     \value Ukraine

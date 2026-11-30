@@ -135,7 +135,7 @@
     \section1 API-specific Initialization
 
     For some of the 3D APIs the main() function has to perform the appropriate
-    API-specific initialiation, e.g. to create a QVulkanInstance when using
+    API-specific initialization, e.g. to create a QVulkanInstance when using
     Vulkan. For OpenGL we have to ensure a depth buffer is available, this is
     done via QSurfaceFormat. These steps are not in the scope of QRhi since
     QRhi backends for OpenGL or Vulkan build on the existing Qt facilities such

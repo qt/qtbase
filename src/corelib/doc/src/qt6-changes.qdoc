@@ -59,7 +59,7 @@
     \section3 Removal of QHash::insertMulti
 
     In Qt 5, QHash could be used to create multi-valued hashes by using
-    QHash::insertMulti, and QMultiHash was deriving vom QHash.
+    QHash::insertMulti, and QMultiHash was deriving from QHash.
 
     In Qt 6, both types and use cases are distinct, and QHash::insertMulti
     got removed.
@@ -549,7 +549,7 @@
     The QEvent class defined a copy constructor and an assignment operator,
     in spite of being a polymorphic class. Copying classes with virtual methods
     can result in slicing when assigning objects from different classes to each
-    other. Since copying and assigning often happens implicilty, this could
+    other. Since copying and assigning often happens implicitly, this could
     lead to hard-to-debug problems.
 
     In Qt 6, the copy constructor and assignment operator for QEvent subclasses

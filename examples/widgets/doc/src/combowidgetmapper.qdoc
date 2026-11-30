@@ -44,7 +44,7 @@
 
     \snippet itemviews/combowidgetmapper/window.cpp Set up widgets
 
-    The person list is populated using an initalizer list, which is then
+    The person list is populated using an initializer list, which is then
     passed to the QRangeModel:
 
     \snippet itemviews/combowidgetmapper/window.cpp Set up the model

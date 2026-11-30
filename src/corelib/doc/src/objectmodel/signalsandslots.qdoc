@@ -140,7 +140,7 @@
     directly, with non-virtual function calls. This is the overhead
     required to locate the connection object, to safely iterate over
     all connections (i.e. checking that subsequent receivers have not
-    been destroyed during the emission), and to marshall any
+    been destroyed during the emission), and to marshal any
     parameters in a generic fashion. While ten non-virtual function
     calls may sound like a lot, it's much less overhead than any \c
     new or \c delete operation, for example. As soon as you perform a

@@ -41,7 +41,7 @@
     simpler code, but because of its blocking behavior, it should only be used
     in non-GUI threads to prevent the user interface from freezing. But
     contrary to what many think, using threads with QThread does not
-    necessarily add unmanagable complexity to your application.
+    necessarily add unmanageable complexity to your application.
 
     We will start with the FortuneThread class, which handles the network
     code.

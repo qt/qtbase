@@ -374,10 +374,10 @@
     a range of different messages arranged along two axes: severity
     (question, information, warning and critical) and complexity (the
     number of necessary response buttons). Here we use the \c
-    warning() function sice the message is rather important.
+    warning() function since the message is rather important.
 
     If the user chooses to save, we call the private \c saveFile()
-    function. For simplicitly, we use PNG as the file format; the
+    function. For simplicity, we use PNG as the file format; the
     user can always press \uicontrol Cancel and save the file using another
     format.
 

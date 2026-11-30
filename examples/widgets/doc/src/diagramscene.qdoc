@@ -728,7 +728,7 @@
 
     \c myStartItem and \c myEndItem are the diagram items that the
     arrow connects. The arrow is drawn with its head to the end item.
-    \c arrowHead is a polygon with three vertices's we use to draw the
+    \c arrowHead is a polygon with three vertices we use to draw the
     arrow head.
 
     \section1 Arrow Class Implementation

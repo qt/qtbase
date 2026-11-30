@@ -157,7 +157,7 @@
     the QPainter::fillRect() function.
 
     We also translate the coordinate system with an constant offset to
-    ensure that the original shape is renderend with a suitable
+    ensure that the original shape is rendered with a suitable
     margin.
 
     \snippet painting/transformations/renderarea.cpp 6

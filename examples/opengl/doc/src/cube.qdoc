@@ -112,7 +112,7 @@
 
     \section1 Perspective Projection
 
-    Using \c QMatrix4x4 helper methods it's really easy to calculate perpective
+    Using \c QMatrix4x4 helper methods it's really easy to calculate perspective
     projection matrix. This matrix is used to project vertices to screen space.
 
     \snippet cube/mainwidget.cpp 5

@@ -981,7 +981,7 @@
             \li Left-aligned by default. Supports the standard
                \l{block attributes}.
     \row    \li \c pre
-            \li Preformated text
+            \li Preformatted text
             \li
     \row    \li \c qt
             \li Qt rich-text document

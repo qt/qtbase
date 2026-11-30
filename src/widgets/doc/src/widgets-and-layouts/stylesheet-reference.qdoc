@@ -267,7 +267,7 @@
         \br
         \br
            See \l{Qt Style Sheets Examples#Customizing QListView}
-           {Customzing QListView} for an example.
+           {Customizing QListView} for an example.
 
     \row
         \li QListWidget \target qlistwidget-widget
@@ -634,7 +634,7 @@
         \br
         \br
            See \l{Qt Style Sheets Examples#Customizing QTableView}
-           {Customzing QTableView} for an example.
+           {Customizing QTableView} for an example.
 
     \row
         \li QTableWidget \target qtablewidget-widget
@@ -2867,7 +2867,7 @@
 
     \row
         \li \c :alternate \target alternate-ps
-        \li This state is set for every alternate row whe painting the row of
+        \li This state is set for every alternate row when painting the row of
            a QAbstractItemView when QAbstractItemView::alternatingRowColors()
            is  set to true.
 

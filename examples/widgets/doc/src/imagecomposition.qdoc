@@ -104,7 +104,7 @@
 
     \snippet painting/imagecomposition/imagecomposer.cpp 10
 
-    The \c recalculateResult() function is used to calculate amd display the
+    The \c recalculateResult() function is used to calculate and display the
     result of combining the two images together with the user's choice of
     composition mode.
 

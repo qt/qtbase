@@ -445,7 +445,7 @@
 //! [ub_when_invalid]
     \note Calling this function leads to undefined behavior if isValid()
     returns \c false for this QFuture. If this QFuture is not yet started, call
-    waitForFinished() before calling this function to avoid undefiend behavior.
+    waitForFinished() before calling this function to avoid undefined behavior.
 //! [ub_when_invalid]
 
     \sa resultAt(), results(), takeResult()
@@ -633,7 +633,7 @@
     Constructs an uninitialized iterator.
 
     Functions like operator*() and operator++() should not be called on an
-    uninitialized iterartor. Use operator=() to assign a value to it before
+    uninitialized iterator. Use operator=() to assign a value to it before
     using it.
 
     \sa QFuture::constBegin(), QFuture::constEnd()
@@ -1473,7 +1473,7 @@
     If \c testFuture is canceled, \c {Block 3} will be called and the
     \c resultFuture will have \c -1 as its result. Unlike \c testFuture, it won't
     be in a \c Canceled state. This means that you can get its result, attach
-    countinuations to it, and so on.
+    continuations to it, and so on.
 
     Also note that you can cancel the chain of continuations while they are
     executing via the future that started the chain. Let's say \c testFuture.cancel()

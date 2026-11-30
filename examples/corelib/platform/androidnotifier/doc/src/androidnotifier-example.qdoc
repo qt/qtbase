@@ -49,7 +49,7 @@
 
     \snippet platform/androidnotifier/notificationclient.cpp Send notification message to Java
 
-    The call to the Java meethod use \l QJniObject which relies on the Java Native
+    The call to the Java method use \l QJniObject which relies on the Java Native
     Interface (JNI) APIs to communicate with Java. Also, in the previous snippet,
     we are passing the app's context object, which the static Java code can use
     to tap into the app's specific properties and APIs.

@@ -13,7 +13,7 @@
     display data contained in the response, illustrated by an RSS listing
     application. (RDF Site Summary, or Really Simple Syndication, is a standard
     format for communicating updates to web sites. See
-    https://www.rssboard.org/rss-specification for details.) The user inferface
+    https://www.rssboard.org/rss-specification for details.) The user interface
     in the illustration is simple, as the focus of this example is on how to use
     networking, but naturally a more sophisticated interface would be wanted for
     a serious RSS reader.

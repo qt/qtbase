@@ -209,7 +209,7 @@
     \l{QXmlStreamReader::error()}{error()} and \l{QXmlStreamReader::hasError()}
     {hasError()} can be used to check and view the errors.
 
-    An example of an implementation tha uses QXmlStreamReader would be the
+    An example of an implementation that uses QXmlStreamReader would be the
     \l{QXmlStream Bookmarks Example#xbelreader-class-definition}{XbelReader} in
     \l{QXmlStream Bookmarks Example}, which wraps a QXmlStreamReader. Read the
     \l{QXmlStream Bookmarks Example#xbelreader-class-implementation}{implementation}
