@@ -575,13 +575,17 @@ static void waitForServiceSetup(JNIEnv *env, jclass /*clazz*/)
 
 static void terminateQtNativeApplication(JNIEnv *env, jclass /*clazz*/)
 {
-    // QAndroidEventDispatcherStopper is stopped when the user uses the task manager
-    // to kill the application. Also, in case of a service ensure to call quit().
-    if (QAndroidEventDispatcherStopper::instance()->stopped()
-        || QtAndroidPrivate::service().isValid()) {
-        QAndroidEventDispatcherStopper::instance()->startAll();
-        QCoreApplication::quit();
-        QAndroidEventDispatcherStopper::instance()->goingToStop(false);
+    // Dispatchers are stopped while suspended, resume them or the request below never runs.
+    QAndroidEventDispatcherStopper::instance()->startAll();
+    QAndroidEventDispatcherStopper::instance()->goingToStop(false);
+
+    // Queued, because quit() is a no-op before exec(). quit() first for the usual close
+    // events, then exit() in case a window refuses to close, as the activity is going away.
+    if (QCoreApplication *app = QCoreApplication::instance()) {
+        QMetaObject::invokeMethod(app, [] {
+            QCoreApplication::quit();
+            QCoreApplication::exit(0);
+        }, Qt::QueuedConnection);
     }
 
     if (startQtAndroidPluginCalled.loadAcquire())
