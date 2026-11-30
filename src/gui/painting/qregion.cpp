@@ -13,6 +13,7 @@
 #include "qbitmap.h"
 #include "qtransform.h"
 
+#include <algorithm>
 #include <memory>
 #include <private/qdebug_p.h>
 
@@ -2659,10 +2660,17 @@ static bool EqualRegion(const QRegionPrivate *r1, const QRegionPrivate *r2)
     return true;
 }
 
+namespace {
+struct ByBottom
+{
+    bool operator()(QRect lhs, int rhs) const { return lhs.bottom() < rhs; }
+    bool operator()(int lhs, QRect rhs) const { return lhs < rhs.bottom(); }
+    bool operator()(QRect lhs, QRect rhs) const { return lhs.bottom() < rhs.bottom(); }
+};
+} // unnamed namespace
+
 static bool PointInRegion(QRegionPrivate *pRegion, int x, int y)
 {
-    int i;
-
     if (isEmptyHelper(pRegion))
         return false;
     if (!pRegion->extents.contains(x, y))
@@ -2671,8 +2679,18 @@ static bool PointInRegion(QRegionPrivate *pRegion, int x, int y)
         return true; // extents already contains(x,y)
     if (pRegion->innerRect.contains(x, y))
         return true;
-    for (i = 0; i < pRegion->numRects; ++i) {
-        if (pRegion->rects[i].contains(x, y))
+    // Rects are Y-X banded: sorted by top(), all rects of a band share height,
+    // and bands never overlap in y, so bottom() is monotonic as well. That makes
+    // the band containing y the first rect whose bottom() is >= y.
+    const QRect *pbox = pRegion->rects.constData();
+    const QRect *pboxEnd = pbox + pRegion->numRects;
+    pbox = std::lower_bound(pbox, pboxEnd, y, ByBottom());
+    for (; pbox != pboxEnd; ++pbox) {
+        // Within a band rects are sorted by left(), and a row belongs to one
+        // band only, so the first rect starting right of x ends the search.
+        if (y < pbox->top() || x < pbox->left())
+            return false;
+        if (x <= pbox->right())
             return true;
     }
     return false;

@@ -14,6 +14,9 @@ private slots:
 
     void intersects_data();
     void intersects();
+
+    void contains_data();
+    void contains();
 };
 
 
@@ -93,6 +96,47 @@ void tst_qregion::intersects()
 
     QBENCHMARK {
         region.intersects(rect);
+    }
+}
+
+void tst_qregion::contains_data()
+{
+    QTest::addColumn<QRegion>("region");
+    QTest::addColumn<QPoint>("point");
+
+    // Scattered rects, same layout as in tst_qregion's banded brute-force test.
+    const int sizes[] = {10, 50, 100, 500};
+    for (int n : sizes) {
+        QRegion region;
+        for (int i = 0; i < n; ++i)
+            region += QRect((i * 37) % 600, (i * 71) % 600, 30, 30);
+        // Inside the extents but not in the region. A hit may be found before
+        // the whole region has been scanned, which would hide the difference
+        // between the linear scan and the band lookup; a miss has to be ruled
+        // out over the whole region in both cases.
+        const QRect extents = region.boundingRect();
+        QPoint point = extents.center();
+        for (int y = extents.top(); y <= extents.bottom(); ++y) {
+            for (int x = extents.left(); x <= extents.right(); ++x) {
+                if (!region.contains(QPoint(x, y))) {
+                    point = QPoint(x, y);
+                    break;
+                }
+            }
+            if (!region.contains(point))
+                break;
+        }
+        QTest::addRow("%d rects", n) << region << point;
+    }
+}
+
+void tst_qregion::contains()
+{
+    QFETCH(const QRegion, region);
+    QFETCH(const QPoint, point);
+
+    QBENCHMARK {
+        [[maybe_unused]] const auto r = region.contains(point);
     }
 }
 
