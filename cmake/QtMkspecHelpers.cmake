@@ -127,23 +127,29 @@ macro(qt_internal_setup_platform_definitions_and_mkspec)
     endif()
 
     if(NOT QT_QMAKE_TARGET_MKSPEC OR NOT EXISTS "${QT_MKSPECS_DIR}/${QT_QMAKE_TARGET_MKSPEC}")
-        if(NOT QT_QMAKE_TARGET_MKSPEC)
-            set(reason
-                "Platform is not detected. Please make sure your build environment is configured"
-                " properly or specify it manually using QT_QMAKE_TARGET_MKSPEC variable and one of"
-                " the known platforms.")
-        else()
-            set(reason "Unknown platform ${QT_QMAKE_TARGET_MKSPEC}")
-        endif()
-
         file(GLOB known_platforms
             LIST_DIRECTORIES true
             RELATIVE "${QT_MKSPECS_DIR}"
             "${QT_MKSPECS_DIR}/*"
         )
         list(JOIN known_platforms "\n    " known_platforms)
-        message(FATAL_ERROR "${reason}\n"
-            "Known platforms:\n    ${known_platforms}")
+        if(QT_QMAKE_TARGET_MKSPEC)
+            message(FATAL_ERROR "Unknown platform ${QT_QMAKE_TARGET_MKSPEC}\n"
+                "Known platforms:\n    ${known_platforms}")
+        elseif(PROJECT_NAME STREQUAL "QtBase")
+            if(QT_ALLOW_MISSING_MKSPEC)
+                message(WARNING "No qmake mkspec could be derived for this target platform."
+                    " qmake and projects that include qplatformdefs.h will not work for this"
+                    " target until a matching mkspec exists in ${QT_MKSPECS_DIR}.")
+            else()
+                message(FATAL_ERROR "No qmake mkspec could be derived for this target platform."
+                    " To select one, pass -platform <mkspec> to configure or set"
+                    " QT_QMAKE_TARGET_MKSPEC. To build Qt without an mkspec, set"
+                    " QT_ALLOW_MISSING_MKSPEC to ON. qmake and projects that include"
+                    " qplatformdefs.h will then not work for this target.\n"
+                    "Known mkspecs:\n    ${known_platforms}")
+            endif()
+        endif()
     endif()
 
     if(NOT DEFINED QT_DEFAULT_PLATFORM_DEFINITIONS)

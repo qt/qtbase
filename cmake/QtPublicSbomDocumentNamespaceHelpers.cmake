@@ -269,13 +269,17 @@ function(_qt_internal_sbom_compute_qt_uniqueish_document_namespace_infix)
 
     set(uuid_extra_content "")
 
+    set(platform "${QT_QMAKE_TARGET_MKSPEC}")
+    if(NOT platform)
+        set(platform "${CMAKE_SYSTEM_NAME}")
+    endif()
     if(APPLE AND (CMAKE_OSX_ARCHITECTURES MATCHES ";"))
         string(CONCAT building_for
-            "${QT_QMAKE_TARGET_MKSPEC} (${CMAKE_OSX_ARCHITECTURES}), ${TEST_architecture_arch} "
+            "${platform} (${CMAKE_OSX_ARCHITECTURES}), ${TEST_architecture_arch} "
             "features: ${subarch_summary})")
     else()
         string(CONCAT building_for
-            "${QT_QMAKE_TARGET_MKSPEC} (${TEST_architecture_arch}, "
+            "${platform} (${TEST_architecture_arch}, "
                 "CPU features: ${subarch_summary})")
     endif()
 
