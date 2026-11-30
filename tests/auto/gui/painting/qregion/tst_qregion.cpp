@@ -10,6 +10,12 @@
 #include <qpainterpath.h>
 #include <qpolygon.h>
 
+#include <QtCore/qvarlengtharray.h>
+
+#include <algorithm>
+#include <array>
+#include <numeric>
+
 #ifdef Q_OS_WIN
 #  include <qt_windows.h>
 #endif
@@ -41,6 +47,8 @@ private slots:
     void intersects_rect_data();
     void intersects_rect();
     void contains_point();
+    void contains_point_banded_data();
+    void contains_point_banded();
 
     void operator_plus_data();
     void operator_plus();
@@ -484,6 +492,114 @@ void tst_QRegion::contains_point()
 {
     QCOMPARE(QRegion().contains(QPoint(1,1)),false);
     QCOMPARE(QRegion(0,0,2,2).contains(QPoint(1,1)),true);
+}
+
+namespace {
+
+// Adds one row per test point, for every insertion order of \a rects: QRegion
+// normalizes the inserted rects into Y-X bands, which is the precondition that
+// contains() relies on. The order of the indices, not the order of the rects,
+// is permuted.
+void addBandedRows(const char *name, QSpan<const QRect> rects,
+                   QSpan<const QPoint> contained, QSpan<const QPoint> outside)
+{
+    QVarLengthArray<std::size_t> order(rects.size());
+    std::iota(order.begin(), order.end(), std::size_t(0));
+
+    int permutation = 0;
+    do {
+        QRegion region;
+        for (std::size_t index : order)
+            region += rects[index];
+
+        for (const QPoint &point : contained) {
+            QTest::addRow("%s permutation %d, contained (%d, %d)", name, permutation,
+                          point.x(), point.y()) << region << point << true;
+        }
+        for (const QPoint &point : outside) {
+            QTest::addRow("%s permutation %d, outside (%d, %d)", name, permutation,
+                          point.x(), point.y()) << region << point << false;
+        }
+        ++permutation;
+    } while (std::next_permutation(order.begin(), order.end()));
+}
+
+} // unnamed namespace
+
+void tst_QRegion::contains_point_banded_data()
+{
+    QTest::addColumn<QRegion>("region");
+    QTest::addColumn<QPoint>("point");
+    QTest::addColumn<bool>("contained");
+
+    // y-x banded: 3 bands, gaps between
+    // band0: y 0-9 : [0,10)x[0,10) [20,30)x[0,10)
+    // band1: y 20-29: [0,10)x[20,30) [20,30)x[20,30)
+    // band2: y 40-49: [10,20)x[40,50)
+    constexpr std::array<QRect, 5> simpleRects = {{
+        { 0,  0, 10, 10}, {20,  0, 10, 10},
+        { 0, 20, 10, 10}, {20, 20, 10, 10},
+        {10, 40, 10, 10},
+    }};
+    constexpr QPoint simpleContained[] = {
+        { 5,  5}, {25,  5}, // first band
+        { 5, 25},           // second band
+        {15, 45},           // third band
+        { 0,  0}, { 9,  9}, // rect borders are inclusive
+        {19, 49},           // last row and column of the last band
+        { 5, 20}, { 5, 29}, // top and bottom rows of the second band
+        {10, 45}, {19, 45}, // third band does not start at extents.left()
+    };
+    constexpr QPoint simpleOutside[] = {
+        { 15,  5},          // gap between rects in the same band
+        {  5, 15},          // gap between bands
+        { 15, 25},          // gap in the second band
+        {  5, 45}, {25, 45}, // beside and right of the third band
+        { 10,  5},          // just right of the first rect
+        {  5, 10},          // just below the first band
+        {  5, 19}, { 5, 30}, // rows in the gaps around the second band
+        {  9, 45}, {20, 45}, // just left and right of the third band
+        { 20, 49},          // just right of the last rect
+        { 19, 50},          // just below the region
+        {100, 100},         // outside the extents
+    };
+
+    // Vertically adjacent bands: the first band's bottom() + 1 is the second
+    // band's top(). The x ranges differ, so the bands cannot be coalesced.
+    constexpr std::array<QRect, 2> adjacentRects = {{
+        { 0,  0, 10, 10},
+        { 5, 10, 10, 10},
+    }};
+    constexpr QPoint adjacentContained[] = {
+        { 0,  9}, { 5,  9}, // last row of the first band
+        { 5, 10},           // first row of the second band
+        {14, 19},           // last row and column of the second band
+    };
+    constexpr QPoint adjacentOutside[] = {
+        { 0, 10}, // second band starts to the right of the first one
+        {14,  9}, // the first band does not reach that far right
+        {15, 19}, // just right of the second band
+        { 0, 20}, // just past the region
+    };
+
+    // A single rect has extents == innerRect, which is checked before the
+    // banded lookup.
+    constexpr std::array<QRect, 1> singleRects = {{{10, 10, 100, 100}}};
+    constexpr QPoint singleContained[] = {{10, 10}, {109, 109}};
+    constexpr QPoint singleOutside[] = {{9, 10}, {110, 110}};
+
+    addBandedRows("simple", simpleRects, simpleContained, simpleOutside);
+    addBandedRows("adjacent", adjacentRects, adjacentContained, adjacentOutside);
+    addBandedRows("single", singleRects, singleContained, singleOutside);
+}
+
+void tst_QRegion::contains_point_banded()
+{
+    QFETCH(const QRegion, region);
+    QFETCH(const QPoint, point);
+    QFETCH(const bool, contained);
+
+    QCOMPARE(region.contains(point), contained);
 }
 
 void tst_QRegion::operator_plus_data()
