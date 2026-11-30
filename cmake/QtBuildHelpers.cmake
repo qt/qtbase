@@ -314,6 +314,7 @@ function(qt_internal_get_qt_build_public_helpers out_var)
         QtPublicCMakeHelpers
         QtPublicCMakeVersionHelpers
         QtPublicDependencyHelpers
+        QtPublicDocsHelpers
         QtPublicExternalProjectHelpers
         QtPublicFinalizerHelpers
         QtPublicFindPackageHelpers

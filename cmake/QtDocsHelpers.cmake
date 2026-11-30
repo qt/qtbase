@@ -166,50 +166,16 @@ function(qt_internal_add_docs)
     set(qtattributionsscanner_bin "${doc_tools_libexec}/qtattributionsscanner${executable_suffix}")
     set(qhelpgenerator_bin "${doc_tools_libexec}/qhelpgenerator${executable_suffix}")
 
-    get_target_property(target_type ${target} TYPE)
-    if (NOT target_type STREQUAL "INTERFACE_LIBRARY")
-        get_target_property(target_bin_dir ${target} BINARY_DIR)
-        get_target_property(target_source_dir ${target} SOURCE_DIR)
-    else()
-        set(target_bin_dir ${CMAKE_CURRENT_BINARY_DIR})
-        set(target_source_dir ${CMAKE_CURRENT_SOURCE_DIR})
-    endif()
-    set(doc_output_dir "${target_bin_dir}/.doc")
-
-    # Generate include dir list
-    set(target_include_dirs_file "${doc_output_dir}/$<CONFIG>/includes.txt")
-
-
-    set(prop_prefix "")
-    if(target_type STREQUAL "INTERFACE_LIBRARY")
-        set(prop_prefix "INTERFACE_")
-    endif()
-    set(include_path_prop "${prop_prefix}INCLUDE_DIRECTORIES")
-
-    set(include_paths_property "$<TARGET_PROPERTY:${target},${include_path_prop}>")
-    if (NOT target_type STREQUAL "UTILITY")
-        file(GENERATE
-            OUTPUT ${target_include_dirs_file}
-            CONTENT "$<$<BOOL:${include_paths_property}>:-I$<JOIN:${include_paths_property},\n-I>>"
-        )
-        set(include_path_args "@${target_include_dirs_file}")
-    else()
-        set(include_path_args "")
-    endif()
+    _qt_internal_get_docs_target_dirs(${target} target_bin_dir target_source_dir)
 
     get_filename_component(doc_target "${qdoc_conf_path}" NAME_WLE)
     if (QT_WILL_INSTALL)
-        set(qdoc_output_dir "${CMAKE_BINARY_DIR}/${INSTALL_DOCDIR}/${doc_target}")
-        set(qdoc_qch_output_dir "${CMAKE_BINARY_DIR}/${INSTALL_DOCDIR}")
-        set(index_dir "${CMAKE_BINARY_DIR}/${INSTALL_DOCDIR}")
+        set(doc_output_base_dir "${CMAKE_BINARY_DIR}/${INSTALL_DOCDIR}")
     else()
-        set(qdoc_output_dir
-            "${QT_BUILD_INTERNALS_RELOCATABLE_INSTALL_PREFIX}/${INSTALL_DOCDIR}/${doc_target}")
-        set(qdoc_qch_output_dir
-            "${QT_BUILD_INTERNALS_RELOCATABLE_INSTALL_PREFIX}/${INSTALL_DOCDIR}")
-        set(index_dir
+        set(doc_output_base_dir
             "${QT_BUILD_INTERNALS_RELOCATABLE_INSTALL_PREFIX}/${INSTALL_DOCDIR}")
     endif()
+    set(qdoc_output_dir "${doc_output_base_dir}/${doc_target}")
 
     # qtattributionsscanner
     add_custom_target(qattributionsscanner_${target}
@@ -222,22 +188,15 @@ function(qt_internal_add_docs)
         COMMENT "Scanning attributions for ${target}..."
     )
 
-    # prepare docs target
-    set(prepare_qdoc_args
-        -outputdir "${qdoc_output_dir}"
-        "${target_source_dir}/${qdoc_conf_path}"
-        -prepare
-        -indexdir "${index_dir}"
-        -no-link-errors
-        "${include_path_args}"
-    )
+    set(qdoc_common_args "")
     if(NOT QT_BUILD_ONLINE_DOCS)
-        list(PREPEND prepare_qdoc_args
+        set(qdoc_common_args
             -installdir "${QT_INSTALL_DIR}/${INSTALL_DOCDIR}"
             ${qdoc_extra_args}
         )
     endif()
 
+    set(prepare_qdoc_args "")
     if(arg_QDOC_PREPARE_EXTRA_ARGS)
         list(APPEND prepare_qdoc_args ${arg_QDOC_PREPARE_EXTRA_ARGS})
     endif()
@@ -278,34 +237,7 @@ function(qt_internal_add_docs)
         endforeach()
     endif()
 
-    add_custom_target(prepare_docs_${target}
-        COMMAND ${CMAKE_COMMAND} -E env ${qdoc_env_args}
-        ${qdoc_bin}
-        ${prepare_qdoc_args}
-        COMMENT "Running qdoc for ${target}..."
-    )
-
-    add_dependencies(prepare_docs_${target} qattributionsscanner_${target})
-    if(NOT TARGET sync_all_public_headers)
-        add_custom_target(sync_all_public_headers)
-    endif()
-    add_dependencies(prepare_docs_${target} sync_all_public_headers)
-
-    # generate docs target
-    set(generate_qdoc_args
-        -outputdir "${qdoc_output_dir}"
-        "${target_source_dir}/${qdoc_conf_path}"
-        -generate
-        -indexdir "${index_dir}"
-        "${include_path_args}"
-    )
-    if(NOT QT_BUILD_ONLINE_DOCS)
-        list(PREPEND generate_qdoc_args
-            -installdir "${QT_INSTALL_DIR}/${INSTALL_DOCDIR}"
-            ${qdoc_extra_args}
-        )
-    endif()
-
+    set(generate_qdoc_args "")
     if(arg_QDOC_GENERATE_EXTRA_ARGS)
         list(APPEND generate_qdoc_args ${arg_QDOC_GENERATE_EXTRA_ARGS})
     endif()
@@ -318,94 +250,43 @@ function(qt_internal_add_docs)
         list(APPEND generate_qdoc_args $ENV{QT_QDOC_GENERATE_EXTRA_ARGS})
     endif()
 
-    foreach(target_prefix generate_top_level_docs generate_repo_docs generate_docs)
-        set(depends_arg "")
-        if(tool_dependencies_enabled)
-            set(depends_arg DEPENDS ${qdoc_bin})
-        endif()
-        add_custom_target(${target_prefix}_${target}
-            ${depends_arg}
-            COMMAND ${CMAKE_COMMAND} -E env ${qdoc_env_args} ${qdoc_bin} ${generate_qdoc_args}
-            COMMENT "Generating documentation for ${target}..."
+    set(tool_depends_args "")
+    if(tool_dependencies_enabled)
+        set(tool_depends_args
+            TOOL_DEPENDS "${qdoc_bin}"
+            QCH_TOOL_DEPENDS "${qhelpgenerator_bin}"
         )
-    endforeach()
-
-    add_dependencies(generate_docs_${target} prepare_docs_${target})
-    add_dependencies(generate_repo_docs_${target} ${qt_docs_prepare_target_name})
-    add_dependencies(generate_top_level_docs_${target} prepare_docs)
-    add_dependencies(generate_docs generate_top_level_docs_${target})
-
-    # html docs target
-    add_custom_target(html_docs_${target})
-    add_dependencies(html_docs_${target} generate_docs_${target})
-
-    # generate .qch
-    set(qch_file_name ${doc_target}.qch)
-    set(qch_file_path ${qdoc_qch_output_dir}/${qch_file_name})
-
-    foreach(target_prefix qch_top_level_docs qch_repo_docs qch_docs)
-        set(depends_arg "")
-        if(tool_dependencies_enabled)
-            set(depends_arg DEPENDS ${qhelpgenerator_bin})
-        endif()
-        add_custom_target(${target_prefix}_${target}
-            ${depends_arg}
-            COMMAND ${qhelpgenerator_bin}
-            "${qdoc_output_dir}/${doc_target}.qhp"
-            -o "${qch_file_path}"
-            COMMENT "Building QtHelp files for ${target}..."
-        )
-    endforeach()
-    add_dependencies(qch_docs_${target} generate_docs_${target})
-    add_dependencies(qch_repo_docs_${target} ${qt_docs_generate_target_name})
-    add_dependencies(qch_top_level_docs_${target} generate_docs)
-    add_dependencies(qch_docs qch_top_level_docs_${target})
-
-    if (QT_WILL_INSTALL)
-        install(DIRECTORY "${qdoc_output_dir}/"
-            DESTINATION "${INSTALL_DOCDIR}/${doc_target}"
-            COMPONENT _install_html_docs_${target}
-            EXCLUDE_FROM_ALL
-        )
-
-        add_custom_target(install_html_docs_${target}
-            COMMAND ${CMAKE_COMMAND}
-            --install "${CMAKE_BINARY_DIR}"
-            --component _install_html_docs_${target}
-            COMMENT "Installing html docs for target ${target}"
-        )
-
-        install(FILES "${qch_file_path}"
-            DESTINATION "${INSTALL_DOCDIR}"
-            COMPONENT _install_qch_docs_${target}
-            EXCLUDE_FROM_ALL
-        )
-
-        add_custom_target(install_qch_docs_${target}
-            COMMAND ${CMAKE_COMMAND}
-            --install "${CMAKE_BINARY_DIR}"
-            --component _install_qch_docs_${target}
-            COMMENT "Installing qch docs for target ${target}"
-        )
-
-    else()
-        # Don't need to do anything when not installing
-        add_custom_target(install_html_docs_${target})
-        add_custom_target(install_qch_docs_${target})
     endif()
 
-    add_custom_target(install_docs_${target})
-    add_dependencies(install_docs_${target} install_html_docs_${target} install_qch_docs_${target})
+    set(install_args "")
+    if(QT_WILL_INSTALL)
+        set(install_args INSTALL_DESTINATION "${INSTALL_DOCDIR}")
+    endif()
 
-    add_custom_target(docs_${target})
-    add_dependencies(docs_${target} html_docs_${target})
-    add_dependencies(docs_${target} qch_docs_${target})
+    _qt_internal_add_docs_targets(${target}
+        QDOCCONF_PATH "${target_source_dir}/${qdoc_conf_path}"
+        QDOC_EXECUTABLE "${qdoc_bin}"
+        QHELPGENERATOR_EXECUTABLE "${qhelpgenerator_bin}"
+        OUTPUT_BASE_DIR "${doc_output_base_dir}"
+        INDEX_DIRECTORIES "${doc_output_base_dir}"
+        ENVIRONMENT ${qdoc_env_args}
+        QDOC_EXTRA_ARGS ${qdoc_common_args}
+        QDOC_PREPARE_EXTRA_ARGS ${prepare_qdoc_args}
+        QDOC_GENERATE_EXTRA_ARGS ${generate_qdoc_args}
+        ${install_args}
+        ${tool_depends_args}
+        REPO_PREPARE_TARGET ${qt_docs_prepare_target_name}
+        REPO_GENERATE_TARGET ${qt_docs_generate_target_name}
+        REPO_QCH_TARGET ${qt_docs_qch_target_name}
+        REPO_INSTALL_HTML_TARGET ${qt_docs_install_html_target_name}
+        REPO_INSTALL_QCH_TARGET ${qt_docs_install_qch_target_name}
+    )
 
-    add_dependencies(${qt_docs_prepare_target_name} prepare_docs_${target})
-    add_dependencies(${qt_docs_generate_target_name} generate_repo_docs_${target})
-    add_dependencies(${qt_docs_qch_target_name} qch_repo_docs_${target})
-    add_dependencies(${qt_docs_install_html_target_name} install_html_docs_${target})
-    add_dependencies(${qt_docs_install_qch_target_name} install_qch_docs_${target})
+    add_dependencies(prepare_docs_${target} qattributionsscanner_${target})
+    if(NOT TARGET sync_all_public_headers)
+        add_custom_target(sync_all_public_headers)
+    endif()
+    add_dependencies(prepare_docs_${target} sync_all_public_headers)
 
     # Make sure that the necessary tools are built when running,
     # for example 'cmake --build . --target generate_docs'.
