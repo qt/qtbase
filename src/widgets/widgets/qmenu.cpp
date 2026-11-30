@@ -2878,6 +2878,19 @@ void QMenu::paintEvent(QPaintEvent *e)
     p.drawControl(QStyle::CE_MenuEmptyArea, menuOpt);
 }
 
+/*!
+  \reimp
+*/
+void QMenu::resizeEvent(QResizeEvent *e)
+{
+    // leave empty until Qt 7!
+
+    // This override was added in 6.12.1 by mistake, we have to leave it empty
+    // as it might not be called when QMenu is subclassed. Implementation has to
+    // be in the QEvent::Resize handler of the event() override.
+    QWidget::resizeEvent(e);
+}
+
 #if QT_CONFIG(wheelevent)
 /*!
   \reimp
