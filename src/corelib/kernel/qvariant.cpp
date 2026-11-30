@@ -3149,13 +3149,6 @@ QT_WARNING_POP
  */
 
 /*!
-    \fn template<typename Indirect> QVariant::ConstReference<Indirect>::ConstReference(Reference<Indirect> &&nonConst)
-
-    Creates a QVariant::ConstReference from a \a nonConst Reference.
- */
-
-
-/*!
     \fn template<typename Indirect> QVariant::ConstReference<Indirect>::operator QVariant() const
 
     Dereferences the reference to a QVariant.

@@ -331,7 +331,7 @@
 */
 
 /*!
-    \fn template <typename T> QJniArray<T>::QJniArray(std::initializer_list<T> &list)
+    \fn template <typename T> QJniArray<T>::QJniArray(std::initializer_list<T> list)
 
     Constructs a QJniArray that wraps a newly-created Java array for elements of
     type \c{T}, and populates the Java array with the data from \a list.

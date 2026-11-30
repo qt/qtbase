@@ -128,6 +128,9 @@ public:
     constexpr Q_IMPLICIT QChar(wchar_t ch) noexcept : ucs(char16_t(ch)) {}
 #endif
 #endif // QT_CORE_REMOVED_SINCE(6, 9)
+#ifdef Q_QDOC
+    constexpr explicit QChar(char32_t ch) noexcept;
+#endif
     template <typename Char, if_implicit_conversion_char<Char> = true>
     constexpr Q_IMPLICIT QChar(const Char ch) noexcept : ucs(char16_t(ch)) {}
     template <typename Char, if_explicit_conversion_char<Char> = true>
