@@ -10,11 +10,14 @@
 #include <qpainterpath.h>
 #include <qpolygon.h>
 
+#include <QtCore/qdebug.h>
+#include <QtCore/qscopeguard.h>
 #include <QtCore/qvarlengtharray.h>
 
-#include <algorithm>
+#include <QtCore/q20algorithm.h>
 #include <array>
 #include <numeric>
+#include <optional>
 
 #ifdef Q_OS_WIN
 #  include <qt_windows.h>
@@ -47,6 +50,8 @@ private slots:
     void intersects_rect_data();
     void intersects_rect();
     void contains_point();
+    void rectsAreYxBanded_data();
+    void rectsAreYxBanded();
     void contains_point_banded_data();
     void contains_point_banded();
 
@@ -524,7 +529,150 @@ void addBandedRows(const char *name, QSpan<const QRect> rects,
     } while (std::next_permutation(order.begin(), order.end()));
 }
 
+constexpr auto byTopThenLeft = [](const QRect &lhs, const QRect &rhs) {
+    return lhs.y() != rhs.y() ? lhs.y() < rhs.y() : lhs.x() < rhs.x();
+};
+
 } // unnamed namespace
+
+void tst_QRegion::rectsAreYxBanded_data()
+{
+    QTest::addColumn<QRegion>("region");
+    QTest::addColumn<std::optional<int>>("rectCount");
+
+    const auto addRow = [](const char *tag, const QRegion &region,
+                           std::optional<int> rectCount = std::nullopt) {
+        QTest::newRow(tag) << region << rectCount;
+    };
+
+    addRow("default-constructed", QRegion());
+    addRow("empty rect", QRegion(0, 0, 0, 0));
+    addRow("single 1x1 rect", QRegion(1, 1, 1, 1));
+    addRow("single rect at negative coordinates", QRegion(-5, -7, 3, 4));
+    addRow("single column", QRegion(0, 0, 1, 1000));
+    addRow("single row", QRegion(0, 0, 1000, 1));
+
+    // One band, two rects with a gap between them.
+    QRegion oneBand;
+    oneBand += QRect(0, 0, 10, 10);
+    oneBand += QRect(30, 0, 10, 10);
+    addRow("one band with a gap", oneBand, 2);
+
+    // Rects that abut have to be merged into one.
+    QRegion abutting;
+    abutting += QRect(0, 0, 10, 10);
+    abutting += QRect(10, 0, 10, 10);
+    addRow("abutting rects are merged", abutting, 1);
+
+    // The same rect added twice, and overlapping rects.
+    QRegion overlapping;
+    overlapping += QRect(0, 0, 10, 10);
+    overlapping += QRect(0, 0, 10, 10);
+    overlapping += QRect(5, 5, 10, 10);
+    addRow("duplicate and overlapping rects", overlapping);
+
+    // Several bands with gaps between them.
+    QRegion bands;
+    bands += QRect(0, 0, 10, 10);
+    bands += QRect(20, 0, 10, 10);
+    bands += QRect(0, 20, 10, 10);
+    bands += QRect(20, 20, 10, 10);
+    bands += QRect(10, 40, 10, 10);
+    addRow("bands with gaps", bands);
+
+    // Vertically adjacent bands: the first band's bottom() + 1 is the second
+    // band's top(), and their x ranges differ.
+    QRegion adjacent;
+    adjacent += QRect(0, 0, 10, 10);
+    adjacent += QRect(5, 10, 10, 10);
+    addRow("adjacent bands", adjacent);
+
+    // Transformations, including the TxScale path in QTransform::map(), which
+    // uses setRects() internally.
+    addRow("translated", bands.translated(-30, 17));
+    addRow("rotated", QTransform().rotate(30).map(bands));
+    addRow("scaled", QTransform::fromScale(3, 3).map(bands));
+    addRow("scaled down", QTransform::fromScale(0.5, 0.5).map(bands));
+
+    // setRects() takes the documented order for granted and does not sort.
+    constexpr QRect sortedRects[] = {
+        { 0,  0, 10, 10}, {20,  0, 10, 10},
+        { 0, 20, 10, 10}, {20, 20, 10, 10},
+        {10, 40, 10, 10},
+    };
+    static_assert(q20::is_sorted(std::begin(sortedRects), std::end(sortedRects),
+                                 byTopThenLeft));
+    QRegion viaSetRects;
+    viaSetRects.setRects(sortedRects);
+    addRow("setRects with sorted rects", viaSetRects, std::size(sortedRects));
+
+    // Region operations.
+    const QRegion left(QRect(0, 0, 100, 100));
+    const QRegion right(QRect(50, 50, 100, 100));
+    addRow("united", left | right);
+    addRow("intersected", left & right);
+    addRow("subtracted", left - right);
+    addRow("xored", left ^ right);
+    addRow("subtracted and united", left - right + QRect(10, 10, 5, 200));
+
+    // Regions with many small rects.
+    addRow("ellipse", QRegion(0, 0, 100, 100, QRegion::Ellipse));
+    addRow("polygon", QRegion(QPolygon({{0, 0}, {100, 0}, {100, 100}, {50, 50}, {0, 100}})));
+
+    // A larger deterministic set of overlapping rects, inserted in a fixed but
+    // unsorted order.
+    QRegion many;
+    for (int i = 0; i < 500; ++i)
+        many += QRect((i * 37) % 600, (i * 71) % 600, 30, 30);
+    addRow("500 scattered rects", many);
+
+    // Bands and gaps alternating, so that the band boundaries are covered.
+    QRegion gaps;
+    for (int y = 0; y < 100; y += 10)
+        gaps += QRect(0, y, 5, 5);
+    addRow("alternating bands and gaps", gaps);
+
+    // Every insertion order has to give the same normalized representation.
+    constexpr std::array<QRect, 5> unorderedRects = {{
+        {20, 20, 10, 10}, {10, 40, 10, 10}, { 0,  0, 10, 10},
+        {20,  0, 10, 10}, { 0, 20, 10, 10},
+    }};
+    std::array<std::size_t, unorderedRects.size()> order;
+    std::iota(order.begin(), order.end(), std::size_t(0));
+    int permutation = 0;
+    do {
+        QRegion region;
+        for (std::size_t index : order)
+            region += unorderedRects[index];
+        QTest::addRow("permutation %d", permutation++) << region << std::optional<int>();
+    } while (std::next_permutation(order.begin(), order.end()));
+}
+
+void tst_QRegion::rectsAreYxBanded()
+{
+    QFETCH(const QRegion, region);
+    QFETCH(const std::optional<int>, rectCount);
+
+    const QSpan<const QRect> rects = region.rects();
+    for (qsizetype i = 1; i < rects.size(); ++i) {
+        const QRect &prev = rects[i - 1];
+        const QRect &rect = rects[i];
+
+        auto printOnFailed = qScopeGuard([i] {
+            qDebug("failed at rect index %lld", qlonglong(i));
+        });
+        QVERIFY(byTopThenLeft(prev, rect));
+        if (prev.y() == rect.y()) {
+            QCOMPARE(prev.height(), rect.height());
+            QVERIFY(prev.right() + 1 != rect.left());
+        }
+        QVERIFY(!prev.intersects(rect));
+        printOnFailed.dismiss();
+    }
+
+    if (rectCount)
+        QCOMPARE(region.rectCount(), *rectCount);
+}
 
 void tst_QRegion::contains_point_banded_data()
 {
