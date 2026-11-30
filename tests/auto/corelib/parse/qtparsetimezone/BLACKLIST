@@ -1,0 +1,5 @@
+# See qtbase/src/testlib/qtestblacklist.cpp for format
+
+# QTQAINFRA-8215; needs Coin config fixed, then we should be able to remove this.
+[prefix:Casablanca/ar-Arab-MA/lng/std/any/0]
+macos
