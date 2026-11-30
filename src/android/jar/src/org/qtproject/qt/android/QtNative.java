@@ -307,6 +307,28 @@ public class QtNative
         }
     }
 
+    // Read lazily since QtLoader touches QtNative before it sets this variable.
+    // Same semantics as QtAndroid::blockEventLoopsWhenSuspended().
+    private static Boolean m_blockEventLoopsWhenSuspended;
+    private static boolean blockEventLoopsWhenSuspended()
+    {
+        if (m_blockEventLoopsWhenSuspended == null) {
+            final String value = Os.getenv("QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED");
+            if (value == null) {
+                // Don't cache unset, QtLoader touches QtNative before it sets the variable.
+                return false;
+            }
+
+            try {
+                m_blockEventLoopsWhenSuspended = Integer.parseInt(value.trim()) != 0;
+            } catch (NumberFormatException exception) {
+                m_blockEventLoopsWhenSuspended = Boolean.parseBoolean(value.trim());
+            }
+        }
+
+        return m_blockEventLoopsWhenSuspended;
+    }
+
     // Post a runnable to Main (UI) Thread if the app is active,
     // otherwise, queue it to be posted when the the app is active again
     static void runAction(Runnable action)
@@ -320,7 +342,8 @@ public class QtNative
             final Looper mainLooper = Looper.getMainLooper();
             final Handler handler = new Handler(mainLooper);
 
-            if (queueWhenInactive) {
+            final boolean canQueue = queueWhenInactive && blockEventLoopsWhenSuspended();
+            if (canQueue) {
                 final boolean isStateVisible =
                         (m_stateDetails.state != ApplicationState.ApplicationSuspended)
                         && (m_stateDetails.state != ApplicationState.ApplicationHidden);
