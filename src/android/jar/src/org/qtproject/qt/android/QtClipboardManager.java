@@ -15,7 +15,6 @@ import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.Objects;
-import java.util.concurrent.Semaphore;
 
 class QtClipboardManager
 {
@@ -34,23 +33,19 @@ class QtClipboardManager
 
     private void registerClipboardManager(Context context)
     {
-        if (context != null) {
-            final Semaphore semaphore = new Semaphore(0);
-            QtNative.runAction(() -> {
-                m_clipboardManager =
-                        (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-                if (m_clipboardManager != null) {
-                    m_clipboardManager.addPrimaryClipChangedListener(
-                            () -> onClipboardDataChanged(m_nativePointer));
-                }
-                semaphore.release();
-            });
-            try {
-                semaphore.acquire();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
+        if (context == null)
+            return;
+
+        final ClipboardManager clipboardManager =
+                (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+        m_clipboardManager = clipboardManager;
+        if (clipboardManager == null)
+            return;
+
+        // Register on the Android UI thread, where the listener callbacks are expected,
+        // but don't queue it, as a queued action never runs while the app is inactive.
+        QtNative.runAction(() -> clipboardManager.addPrimaryClipChangedListener(
+                () -> onClipboardDataChanged(m_nativePointer)), false);
     }
 
     @UsedFromNativeCode
