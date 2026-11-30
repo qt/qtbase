@@ -296,8 +296,8 @@
 */
 
 /*!
-    \fn template <typename Range, typename Protocol, typename Model> QRangeModelAdapter<Range, Protocol, Model>::QRangeModelAdapter(Range &&range, Protocol &&protocol)
-    \fn template <typename Range, typename Protocol, typename Model> QRangeModelAdapter<Range, Protocol, Model>::QRangeModelAdapter(Range &&range)
+    \fn template <typename Range, typename Protocol, typename Model> template <typename R, typename P, QRangeModelAdapter<Range, Protocol, Model>::if_compatible_model_params<R, P>> QRangeModelAdapter<Range, Protocol, Model>::QRangeModelAdapter(R &&range, P &&protocol)
+    \fn template <typename Range, typename Protocol, typename Model> template <typename R, typename P, QRangeModelAdapter<Range, Protocol, Model>::if_compatible_model_params<R, P>, QRangeModelAdapter<Range, Protocol, Model>::unless_adapter<R>> QRangeModelAdapter<Range, Protocol, Model>::QRangeModelAdapter(R &&range)
 
     Constructs a QRangeModelAdapter that operates on \a range. For tree ranges,
     the optional \a protocol will be used for tree traversal.

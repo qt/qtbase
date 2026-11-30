@@ -1379,13 +1379,13 @@ QString QPropertyBindingError::description() const
 */
 
 /*!
-  \fn template <typename T> explicit QProperty<T>::QProperty(const T &initialValue)
+  \fn template <typename T> explicit QProperty<T>::QProperty(parameter_type initialValue)
 
   Constructs a property with the provided \a initialValue.
 */
 
 /*!
-  \fn template <typename T> explicit QProperty<T>::QProperty(T &&initialValue)
+  \fn template <typename T> explicit QProperty<T>::QProperty(rvalue_ref initialValue)
 
   Move-Constructs a property with the provided \a initialValue.
 */
@@ -1823,27 +1823,15 @@ QString QPropertyBindingError::description() const
 */
 
 /*!
-  \fn template <typename Class, typename T, auto offset, auto Callback> QObjectBindableProperty<Class, T, offset, Callback>::QObjectBindableProperty(Class *owner, const QPropertyBinding<T> &binding)
+  \fn template <typename Class, typename T, auto offset, auto Callback> QObjectBindableProperty<Class, T, offset, Callback>::QObjectBindableProperty(const QPropertyBinding<T> &binding)
 
   Constructs a property that is tied to the provided \a binding expression.
   The property's value is set to the result of evaluating the new binding.
   Whenever a dependency of the binding changes, the binding will be
   re-evaluated, and the property's value gets updated accordingly.
 
-  When the property value changes, \a owner is notified via the Callback
-  function.
-*/
-
-/*!
-  \fn template <typename Class, typename T, auto offset, auto Callback> QObjectBindableProperty<Class, T, offset, Callback>::QObjectBindableProperty(Class *owner, QPropertyBinding<T> &&binding)
-
-  Constructs a property that is tied to the provided \a binding expression.
-  The property's value is set to the result of evaluating the new binding.
-  Whenever a dependency of the binding changes, the binding will be
-  re-evaluated, and the property's value gets updated accordingly.
-
-  When the property value changes, \a
-  owner is notified via the Callback function.
+  When the property value changes, the containing object is notified via
+  the Callback function.
 */
 
 /*!
