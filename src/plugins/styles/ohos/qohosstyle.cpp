@@ -2312,6 +2312,8 @@ int QOhosStyle::styleHint(
     case SH_Menu_MouseTracking:
     case SH_MenuBar_MouseTracking:
         return 1;
+    case SH_FormLayoutLabelAlignment:
+        return Qt::AlignLeft | Qt::AlignVCenter;
     default:
         return QCommonStyle::styleHint(hint, option, widget, hintReturn);
     }
