@@ -584,6 +584,14 @@ function(qt_generate_build_internals_extra_cmake_code)
             string(APPEND QT_EXTRA_BUILD_INTERNALS_VARS "set(${var} \"${${var}}\" CACHE INTERNAL \"\")\n")
         endforeach()
 
+        # Builds of other repos don't run the auto-detection.
+        foreach(suffix IN ITEMS WASM WASM64 APPLE_SYSTEM_NAME WIN_ARM64 WIN_ARM64EC LINUX_X86_32)
+            set(var QT_INTERNAL_PLATFORM_${suffix})
+            if(DEFINED ${var})
+                string(APPEND QT_EXTRA_BUILD_INTERNALS_VARS "set(${var} \"${${var}}\")\n")
+            endif()
+        endforeach()
+
         set(QT_SOURCE_TREE "${QtBase_SOURCE_DIR}")
         qt_path_join(extra_file_path
                      ${QT_CONFIG_BUILD_DIR}

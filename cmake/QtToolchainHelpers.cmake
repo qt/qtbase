@@ -49,6 +49,11 @@ set(__qt_chainload_toolchain_file \"\${__qt_initially_configured_toolchain_file}
         )
     endif()
 
+    # Builds of other repos don't run the auto-detection and need this before project().
+    if(QT_INTERNAL_PLATFORM_WIN_ARM64EC)
+        list(APPEND init_platform "set(QT_INTERNAL_PLATFORM_WIN_ARM64EC ON)")
+    endif()
+
     if(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND CMAKE_CROSSCOMPILING)
         list(APPEND init_platform
             "string(TOUPPER \"${CMAKE_SYSTEM_PROCESSOR}\" _qt_orig_target_system_processor_upper)"
@@ -69,8 +74,7 @@ set(__qt_chainload_toolchain_file \"\${__qt_initially_configured_toolchain_file}
             win_arm_helpers_content)
         list(APPEND init_platform
             "${win_arm_helpers_content}"
-            "if(QT_REPO_MODULE_VERSION AND \"\${QT_QMAKE_TARGET_MKSPEC}\""
-            "    STREQUAL \"win32-arm64ec-msvc\")"
+            "if(QT_REPO_MODULE_VERSION AND QT_INTERNAL_PLATFORM_WIN_ARM64EC)"
             "   _qt_internal_set_win_arm64ec_env_flags()"
             "endif()"
         )
@@ -80,7 +84,7 @@ set(__qt_chainload_toolchain_file \"\${__qt_initially_configured_toolchain_file}
         )
     endif()
 
-    if("${QT_QMAKE_TARGET_MKSPEC}" STREQUAL "linux-g++-32" AND NOT QT_NO_AUTO_DETECT_LINUX_X86)
+    if(QT_INTERNAL_PLATFORM_LINUX_X86_32 AND NOT QT_NO_AUTO_DETECT_LINUX_X86)
         set(__qt_toolchain_common_flags_init "-m32")
 
         if(NOT QT_NO_OVERRIDE_LANG_FLAGS_INIT)

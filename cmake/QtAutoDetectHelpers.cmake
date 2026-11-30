@@ -19,8 +19,7 @@ function(qt_internal_ensure_static_qt_config)
 endfunction()
 
 function(qt_auto_detect_wasm)
-    if("${QT_QMAKE_TARGET_MKSPEC}" STREQUAL "wasm-emscripten"
-            OR "${QT_QMAKE_TARGET_MKSPEC}" STREQUAL "wasm-emscripten-64")
+    if(QT_INTERNAL_PLATFORM_WASM)
         if (NOT DEFINED ENV{EMSDK})
             message(FATAL_ERROR
                 "Can't find an Emscripten SDK! Make sure the EMSDK environment variable is "
@@ -357,10 +356,8 @@ function(qt_auto_detect_apple)
         return()
     endif()
 
-    if("${QT_QMAKE_TARGET_MKSPEC}" STREQUAL "macx-ios-clang")
-        set(CMAKE_SYSTEM_NAME "iOS" CACHE STRING "")
-    elseif("${QT_QMAKE_TARGET_MKSPEC}" STREQUAL "macx-visionos-clang")
-        set(CMAKE_SYSTEM_NAME "visionOS" CACHE STRING "")
+    if(QT_INTERNAL_PLATFORM_APPLE_SYSTEM_NAME)
+        set(CMAKE_SYSTEM_NAME "${QT_INTERNAL_PLATFORM_APPLE_SYSTEM_NAME}" CACHE STRING "")
     endif()
 
     if(CMAKE_SYSTEM_NAME STREQUAL iOS)
@@ -682,8 +679,7 @@ endfunction()
 function(qt_auto_detect_win32_arm)
     _qt_internal_set_win_arm64ec_env_flags()
 
-    if("${QT_QMAKE_TARGET_MKSPEC}" STREQUAL "win32-arm64-msvc"
-        OR "${QT_QMAKE_TARGET_MKSPEC}" STREQUAL "win32-arm64ec-msvc")
+    if(QT_INTERNAL_PLATFORM_WIN_ARM64)
         set(CMAKE_SYSTEM_NAME "Windows" CACHE STRING "")
         set(CMAKE_SYSTEM_VERSION "10" CACHE STRING "")
         set(CMAKE_SYSTEM_PROCESSOR "arm64" CACHE STRING "")
@@ -691,7 +687,7 @@ function(qt_auto_detect_win32_arm)
 endfunction()
 
 function(qt_auto_detect_linux_x86)
-    if("${QT_QMAKE_TARGET_MKSPEC}" STREQUAL "linux-g++-32" AND NOT QT_NO_AUTO_DETECT_LINUX_X86)
+    if(QT_INTERNAL_PLATFORM_LINUX_X86_32 AND NOT QT_NO_AUTO_DETECT_LINUX_X86)
 
         # Add flag to ensure code is compiled for 32bit x86 ABI aka i386 or its flavors.
         set(__qt_toolchain_common_flags_init "-m32")
@@ -803,6 +799,29 @@ function(qt_auto_detect_threads_pthread_flag)
     endif()
 endfunction()
 
+# Maps the qmake mkspec name (-platform) to the platform variables the CMake build uses.
+# Only the variables that apply to the mkspec are set.
+function(qt_auto_detect_platform_from_mkspec)
+    set(mkspec "${QT_QMAKE_TARGET_MKSPEC}")
+    if(mkspec STREQUAL "wasm-emscripten")
+        set(QT_INTERNAL_PLATFORM_WASM ON PARENT_SCOPE)
+    elseif(mkspec STREQUAL "wasm-emscripten-64")
+        set(QT_INTERNAL_PLATFORM_WASM ON PARENT_SCOPE)
+        set(QT_INTERNAL_PLATFORM_WASM64 ON PARENT_SCOPE)
+    elseif(mkspec STREQUAL "macx-ios-clang")
+        set(QT_INTERNAL_PLATFORM_APPLE_SYSTEM_NAME "iOS" PARENT_SCOPE)
+    elseif(mkspec STREQUAL "macx-visionos-clang")
+        set(QT_INTERNAL_PLATFORM_APPLE_SYSTEM_NAME "visionOS" PARENT_SCOPE)
+    elseif(mkspec STREQUAL "win32-arm64-msvc")
+        set(QT_INTERNAL_PLATFORM_WIN_ARM64 ON PARENT_SCOPE)
+    elseif(mkspec STREQUAL "win32-arm64ec-msvc")
+        set(QT_INTERNAL_PLATFORM_WIN_ARM64 ON PARENT_SCOPE)
+        set(QT_INTERNAL_PLATFORM_WIN_ARM64EC ON PARENT_SCOPE)
+    elseif(mkspec STREQUAL "linux-g++-32")
+        set(QT_INTERNAL_PLATFORM_LINUX_X86_32 ON PARENT_SCOPE)
+    endif()
+endfunction()
+
 macro(qt_internal_setup_autodetect)
     # This needs to be here because QtAutoDetect loads before any other modules
     option(QT_USE_VCPKG "Enable the use of vcpkg" OFF)
@@ -821,6 +840,7 @@ macro(qt_internal_setup_autodetect)
     qt_auto_detect_threads_pthread_flag()
     qt_auto_detect_cyclic_toolchain()
     qt_auto_detect_cmake_config()
+    qt_auto_detect_platform_from_mkspec()
     qt_auto_detect_apple()
     qt_auto_detect_macos_single_arch_cross_compilation()
     qt_auto_detect_android()

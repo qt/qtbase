@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 function(_qt_internal_set_win_arm64ec_env_flags)
-    if("${QT_QMAKE_TARGET_MKSPEC}" STREQUAL "win32-arm64ec-msvc")
+    if(QT_INTERNAL_PLATFORM_WIN_ARM64EC)
         if(NOT DEFINED ENV{CFLAGS})
             set(ENV{CFLAGS} "-arm64EC")
         elseif(NOT $ENV{CFLAGS} MATCHES "[-/]arm64EC")

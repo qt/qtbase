@@ -61,7 +61,7 @@ else()
     set(WASM 0)
 endif()
 
-if(QT_QMAKE_TARGET_MKSPEC STREQUAL "wasm-emscripten-64")
+if(QT_INTERNAL_PLATFORM_WASM64)
     set(WASM64 1)
 else()
     set(WASM64 0)
