@@ -1037,6 +1037,7 @@ void tst_QShortcut::context()
     mainW.setWindowTitle(name + QLatin1String("_Helper"));
     mainW.show();
     auto edit = mainW.testEdit();
+    QVERIFY(QTest::qWaitForWindowExposed(&mainW));
 
     QWidget myBox;
     myBox.setWindowTitle(name);
