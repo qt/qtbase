@@ -45,7 +45,6 @@ protected:
 
 private:
     void tryAcquireNativeSurfaceIfNeeded();
-    void restoreWindowCurrentCursorIfNeeded();
     void onWindowFlagsChanged(
         Qt::WindowFlags previousWindowFlags, Qt::WindowFlags currentWindowFlags) override;
     void onWindowStateChanged(
