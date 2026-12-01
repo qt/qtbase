@@ -55,6 +55,7 @@ private slots:
     void restoreStateOfFloating();
     void restoreDockWidget();
     void restoreStateWhileStillFloating();
+    void saveStateOfHiddenFloating();
     void setWindowTitle();
     void windowIcon();
 
@@ -1029,6 +1030,46 @@ void tst_QDockWidget::restoreStateWhileStillFloating()
     QVERIFY(dock->isFloating());
     if (!QGuiApplication::platformName().compare("xcb", Qt::CaseInsensitive))
         QTRY_COMPARE(dock->pos(), dockPos);
+}
+
+void tst_QDockWidget::saveStateOfHiddenFloating()
+{
+    if (QGuiApplication::platformName().startsWith(QLatin1String("wayland"), Qt::CaseInsensitive))
+        QSKIP("Test skipped on Wayland.");
+
+    const QRect availGeom = QGuiApplication::primaryScreen()->availableGeometry();
+    const QPoint dockPos = availGeom.center();
+    QByteArray state;
+    QRect dockGeometry;
+
+    {
+        QMainWindow saveWindow;
+        QDockWidget *dock = createTestDock(saveWindow);
+        saveWindow.addDockWidget(Qt::TopDockWidgetArea, dock);
+        dock->setFloating(true);
+        dock->resize(availGeom.size() / 5);
+        dock->move(dockPos);
+        saveWindow.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&saveWindow));
+        QVERIFY(QTest::qWaitForWindowExposed(dock));
+        const QString platformName = QGuiApplication::platformName();
+        if (platformName == QLatin1String("xcb") || platformName == QLatin1String("ohos"))
+            QTRY_COMPARE(dock->pos(), dockPos);
+        dockGeometry = dock->geometry();
+
+        dock->hide();
+        QVERIFY(!QTest::qWaitFor([&] { return dock->geometry() != dockGeometry; }, 200));
+        QVERIFY(dock->isFloating());
+        state = saveWindow.saveState();
+    }
+
+    QMainWindow restoreWindow;
+    QDockWidget *dock = createTestDock(restoreWindow);
+    restoreWindow.addDockWidget(Qt::TopDockWidgetArea, dock);
+    QVERIFY(restoreWindow.restoreState(state));
+    QVERIFY(dock->isFloating());
+    QVERIFY(dock->isHidden());
+    QCOMPARE(dock->geometry(), dockGeometry);
 }
 
 void tst_QDockWidget::restoreDockWidget()

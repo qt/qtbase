@@ -156,6 +156,7 @@ public:
     QMargins avoidAreaMargins(QOhosWindowProxy::AvoidAreaType type) const;
     QList<QRect> displayCutoutRects() const;
     ViewType viewType() const;
+    bool hasWindowProxy() const;
     std::optional<QSize> surfaceResolution() const;
     const QOhosView *viewParentOrNull() const;
     QRect nodeScreenGeometryPixels() const;
