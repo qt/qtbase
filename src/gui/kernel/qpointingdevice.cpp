@@ -536,7 +536,16 @@ QObject *QPointingDevicePrivate::firstPointExclusiveGrabber() const
     return activePoints.values().first().exclusiveGrabber;
 }
 
-void QPointingDevicePrivate::setExclusiveGrabber(const QPointerEvent *event, const QEventPoint &point, QObject *exclusiveGrabber)
+/*!
+    \internal
+    Sets the exclusive grabber of \a point to \a exclusiveGrabber.
+
+    The old grabber is told that its grab was canceled if a new grabber
+    takes over, if the touch sequence is canceled, or if \a cancel is
+    \c true. Otherwise it's told that the grab ended normally.
+*/
+void QPointingDevicePrivate::setExclusiveGrabber(const QPointerEvent *event, const QEventPoint &point,
+                                                 QObject *exclusiveGrabber, bool cancel)
 {
     Q_Q(QPointingDevice);
     auto persistentPoint = queryPointById(point.id());
@@ -550,7 +559,7 @@ void QPointingDevicePrivate::setExclusiveGrabber(const QPointerEvent *event, con
     auto oldGrabber = persistentPoint->exclusiveGrabber;
     persistentPoint->exclusiveGrabber = exclusiveGrabber;
     if (oldGrabber) {
-        const bool canceled = exclusiveGrabber || isCancelEvent(event);
+        const bool canceled = exclusiveGrabber || cancel || isCancelEvent(event);
         emit q->grabChanged(oldGrabber, canceled ? QPointingDevice::CancelGrabExclusive : QPointingDevice::UngrabExclusive,
                             event, persistentPoint->eventPoint);
     }
@@ -612,7 +621,16 @@ bool QPointingDevicePrivate::setPassiveGrabberContext(QPointingDevicePrivate::Ev
     return true;
 }
 
-bool QPointingDevicePrivate::removePassiveGrabber(const QPointerEvent *event, const QEventPoint &point, QObject *grabber)
+/*!
+    \internal
+    Removes the passive \a grabber from \a point.
+
+    The grabber is told that its grab was canceled if the touch sequence
+    is canceled, or if \a cancel is \c true. Otherwise it's told that the
+    grab ended normally.
+*/
+bool QPointingDevicePrivate::removePassiveGrabber(const QPointerEvent *event, const QEventPoint &point,
+                                                  QObject *grabber, bool cancel)
 {
     Q_Q(QPointingDevice);
     auto persistentPoint = queryPointById(point.id());
@@ -626,8 +644,9 @@ bool QPointingDevicePrivate::removePassiveGrabber(const QPointerEvent *event, co
             qCDebug(lcPointerGrab) << name << "point" << point.id() << point.state()
                                    << ": removing passive grabber" << grabber;
         }
-        emit q->grabChanged(grabber, isCancelEvent(event) ? QPointingDevice::CancelGrabPassive
-                                                          : QPointingDevice::UngrabPassive,
+        const bool canceled = cancel || isCancelEvent(event);
+        emit q->grabChanged(grabber, canceled ? QPointingDevice::CancelGrabPassive
+                                              : QPointingDevice::UngrabPassive,
                             event, point);
         persistentPoint->passiveGrabbers.removeAt(i);
         if (persistentPoint->passiveGrabbersContext.size()) {

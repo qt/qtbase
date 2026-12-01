@@ -257,6 +257,9 @@ class tst_QTouchEvent : public QObject
 public:
     using QObject::QObject;
 
+    enum class GrabEnd { Ungrab, TouchCancel, ExplicitCancel };
+    Q_ENUM(GrabEnd)
+
 private slots:
     void initTestCase();
     void cleanupTestCase();
@@ -2130,21 +2133,28 @@ void tst_QTouchEvent::grabTransitionsOnCancel_data()
 {
     QTest::addColumn<bool>("grabExclusive");
     QTest::addColumn<bool>("grabPassive");
-    QTest::addColumn<bool>("cancel");
+    QTest::addColumn<GrabEnd>("grabEnd");
 
-    QTest::newRow("exclusive, ungrab") << true << false << false;
-    QTest::newRow("exclusive, cancel") << true << false << true;
-    QTest::newRow("passive, ungrab") << false << true << false;
-    QTest::newRow("passive, cancel") << false << true << true;
-    QTest::newRow("both, ungrab") << true << true << false;
-    QTest::newRow("both, cancel") << true << true << true;
+    const struct {
+        const char *name;
+        GrabEnd grabEnd;
+    } grabEnds[] = {
+        { "ungrab", GrabEnd::Ungrab },
+        { "touch cancel", GrabEnd::TouchCancel },
+        { "explicit cancel", GrabEnd::ExplicitCancel },
+    };
+    for (const auto &end : grabEnds) {
+        QTest::addRow("exclusive, %s", end.name) << true << false << end.grabEnd;
+        QTest::addRow("passive, %s", end.name) << false << true << end.grabEnd;
+        QTest::addRow("both, %s", end.name) << true << true << end.grabEnd;
+    }
 }
 
 void tst_QTouchEvent::grabTransitionsOnCancel()
 {
     QFETCH(bool, grabExclusive);
     QFETCH(bool, grabPassive);
-    QFETCH(bool, cancel);
+    QFETCH(GrabEnd, grabEnd);
 
     QList<QPointingDevice::GrabTransition> transitions;
 
@@ -2176,18 +2186,28 @@ void tst_QTouchEvent::grabTransitionsOnCancel()
             transitions << transition;
     });
 
-    if (cancel) {
+    const QEventPoint point = devPriv->pointById(0)->eventPoint;
+    QTouchEvent updateEvent(QEvent::TouchUpdate, touchScreenDevice, Qt::NoModifier, { point });
+    switch (grabEnd) {
+    case GrabEnd::Ungrab:
+        // Grabs that are released outside of a TouchCancel are ended normally
+        updateEvent.setExclusiveGrabber(point, nullptr);
+        updateEvent.clearPassiveGrabbers(point);
+        break;
+    case GrabEnd::TouchCancel: {
         // Grabs that end while delivering a TouchCancel must be reported as canceled
         QTouchEvent cancelEvent(QEvent::TouchCancel, touchScreenDevice);
         devPriv->sendTouchCancelEvent(&cancelEvent);
-    } else {
-        // Grabs that are released outside of a TouchCancel are ended normally
-        const QEventPoint point = devPriv->pointById(0)->eventPoint;
-        QTouchEvent updateEvent(QEvent::TouchUpdate, touchScreenDevice, Qt::NoModifier, { point });
-        updateEvent.setExclusiveGrabber(point, nullptr);
-        updateEvent.clearPassiveGrabbers(point);
+        break;
+    }
+    case GrabEnd::ExplicitCancel:
+        // Grabs that are explicitly canceled outside of a TouchCancel are reported as canceled
+        devPriv->setExclusiveGrabber(&updateEvent, point, nullptr, true);
+        devPriv->removePassiveGrabber(&updateEvent, point, &w, true);
+        break;
     }
 
+    const bool cancel = grabEnd != GrabEnd::Ungrab;
     QList<QPointingDevice::GrabTransition> expectedTransitions;
     if (grabExclusive) {
         expectedTransitions << (cancel ? QPointingDevice::CancelGrabExclusive
