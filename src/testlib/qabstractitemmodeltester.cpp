@@ -645,10 +645,10 @@ void QAbstractItemModelTesterPrivate::testDataGuiRoles(QAbstractItemModelTester 
     if (!model->hasChildren())
         return;
 
-    static const QMetaType pixmapType = QMetaType(QMetaType::QPixmap);
-    if (!pixmapType.isValid())
+    if (!QMetaType::isRegistered(QMetaType::QPixmap))
         return;
 
+    static const QMetaType pixmapType = QMetaType(QMetaType::QPixmap);
     static const QMetaType imageType = QMetaType(QMetaType::QImage);
     static const QMetaType iconType = QMetaType(QMetaType::QIcon);
     static const QMetaType colorType = QMetaType(QMetaType::QColor);
