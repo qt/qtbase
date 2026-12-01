@@ -518,6 +518,8 @@ private Q_SLOTS:
 
     void qtbug18232gzipContentLengthZero();
     void qtbug22660gzipNoContentLengthEmptyContent();
+    void compressedReplyIsCached_data();
+    void compressedReplyIsCached();
 
     void qtbug27161httpHeaderMayBeDamaged_data();
     void qtbug27161httpHeaderMayBeDamaged();
@@ -8232,6 +8234,61 @@ void tst_QNetworkReply::qtbug22660gzipNoContentLengthEmptyContent()
     QCOMPARE(reply->size(), qint64(0));
     QVERIFY(!reply->header(QNetworkRequest::ContentLengthHeader).isValid());
     QCOMPARE(reply->readAll(), QByteArray());
+}
+
+void tst_QNetworkReply::compressedReplyIsCached_data()
+{
+    QTest::addColumn<bool>("peekInReadyRead");
+    QTest::addColumn<bool>("readInReadyRead");
+
+    QTest::newRow("read-after-finished") << false << false;
+    QTest::newRow("peek-in-readyRead") << true << false;
+    QTest::newRow("read-in-readyRead") << false << true;
+}
+
+void tst_QNetworkReply::compressedReplyIsCached()
+{
+    QFETCH(bool, peekInReadyRead);
+    QFETCH(bool, readInReadyRead);
+
+    const QByteArray body("Hello, compressed cache!");
+    // printf 'Hello, compressed cache!' | gzip -n | base64
+    const QByteArray gzipped =
+            QByteArray::fromBase64("H4sIAAAAAAAAA/NIzcnJ11FIzs8tKEotLk5NUUhOTM5IVQQAjuqTvxgAAAA=");
+    QCOMPARE(gzipped.size(), 44);
+
+    const QByteArray response = "HTTP/1.0 200 OK\r\n"
+                                "Content-Encoding: gzip\r\n"
+                                "Cache-Control: max-age=3600\r\n"
+                                "Content-Length: 44\r\n"
+                                "\r\n" + gzipped;
+    MiniHttpServer server(response);
+    server.doClose = true;
+
+    QTemporaryDir tempDir;
+    QVERIFY2(tempDir.isValid(), qPrintable(tempDir.errorString()));
+    QNetworkAccessManager nam;
+    auto *diskCache = new QNetworkDiskCache(&nam);
+    diskCache->setCacheDirectory(tempDir.path());
+    nam.setCache(diskCache);
+
+    const QUrl url("http://127.0.0.1:" + QString::number(server.serverPort()));
+    QNetworkReplyPtr reply(nam.get(QNetworkRequest(url)));
+
+    QByteArray received;
+    connect(reply.get(), &QNetworkReply::readyRead, reply.get(), [&] {
+        if (peekInReadyRead)
+            reply->peek(reply->bytesAvailable());
+        else if (readInReadyRead)
+            received += reply->readAll();
+    });
+
+    QVERIFY2(waitForFinish(reply) == Success, msgWaitForFinished(reply));
+    QCOMPARE(reply->error(), QNetworkReply::NoError);
+
+    received += reply->readAll();
+    QCOMPARE(received, body);
+    QVERIFY(diskCache->metaData(url).isValid());
 }
 
 class QtBug27161Helper : public QObject
