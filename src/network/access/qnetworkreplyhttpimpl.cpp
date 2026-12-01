@@ -2227,9 +2227,9 @@ void QNetworkReplyHttpImplPrivate::finished()
     const qint64 totalSize = totalSizeOpt.value_or(-1);
 
     // if we don't know the total size of or we received everything save the cache.
-    // If the data is compressed then this is done in readData()
+    // If compressed data is still pending, readData() does it when that is read.
     if ((totalSize == -1 || bytesDownloaded == totalSize)
-        && !decompressHelper.isValid()) {
+        && !decompressHelper.hasData()) {
         completeCacheSave();
     }
 
