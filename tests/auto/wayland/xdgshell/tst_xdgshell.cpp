@@ -560,6 +560,24 @@ void tst_xdgshell::windowTypeChanges()
     QCOMPOSITOR_TRY_VERIFY(xdgToplevel(1));
     exec([&] { xdgToplevel(1)->sendCompleteConfigure(); });
     QCOMPOSITOR_TRY_VERIFY(xdgToplevel(1)->m_xdgSurface->m_committedConfigureSerial);
+
+    // Qt::ToolTip and Qt::Tool both contain the bits of Qt::Popup, but only the
+    // former gets the popup role (QTBUG-136110)
+    window.hide();
+    QCOMPOSITOR_TRY_VERIFY(!xdgToplevel(1));
+    window.setFlags(Qt::ToolTip);
+    window.show();
+    QCOMPOSITOR_TRY_VERIFY(xdgPopup());
+    exec([&] { xdgPopup()->sendCompleteConfigure(QRect(100, 100, 100, 100)); });
+    QCOMPOSITOR_TRY_VERIFY(xdgPopup()->m_xdgSurface->m_committedConfigureSerial);
+
+    window.hide();
+    QCOMPOSITOR_TRY_VERIFY(!xdgPopup());
+    window.setFlags(Qt::Tool);
+    window.show();
+    QCOMPOSITOR_TRY_VERIFY(xdgToplevel(1));
+    exec([&] { xdgToplevel(1)->sendCompleteConfigure(); });
+    QCOMPOSITOR_TRY_VERIFY(xdgToplevel(1)->m_xdgSurface->m_committedConfigureSerial);
 }
 
 // QTBUG-65680
