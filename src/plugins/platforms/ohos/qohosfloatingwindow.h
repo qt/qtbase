@@ -57,6 +57,8 @@ private:
     void handleNodeResizeEvent(const QArkUi::QQtEmbeddedWindowNode::NodeAreaInfo &areaChangeEvent);
 
     void handleWindowEvent(QOhosWindowProxy::WindowEvent evt);
+    void activateFromOhos();
+    void deactivateFromOhos();
     void updateMinimizedFromPlatformVisibility(bool platformShown);
     void handleWindowStatusChange(QOhosWindowProxy::WindowStatus evt);
     void handleWindowVisibilityChange(bool visible);
