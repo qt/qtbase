@@ -2259,6 +2259,88 @@ void tst_QAccessibility::lineEditTest()
     QCOMPARE(textIface->characterCount(), secret.size());
     QCOMPARE(textIface->text(0, textIface->characterCount()), secret);
 
+    // Test to see if events do not send password as clear text
+    {
+    le->setEchoMode(QLineEdit::Password);
+    QVERIFY(iface->state().passwordEdit);
+
+    const QChar maskChar = le->displayText().at(0);
+    QVERIFY(maskChar != secret.at(0));
+
+    // QAccessibleTextRemoveEvent
+    QString oldDisplayText = le->displayText();
+    QTestAccessibility::clearEvents();
+    le->setText(QString());
+    QAccessibleTextRemoveEvent expectedRemoveEvent(le.get(), 0, oldDisplayText);
+    QVERIFY(QTestAccessibility::containsEvent(&expectedRemoveEvent));
+
+    // QAccessibleTextInsertEvent
+    QTestAccessibility::clearEvents();
+    le->setText(secret);
+    QAccessibleTextInsertEvent expectedInsertEvent(le.get(), 0, le->displayText());
+    QVERIFY(QTestAccessibility::containsEvent(&expectedInsertEvent));
+
+    // QAccessibleTextUpdateEvent
+    const QString alsoSecret(QLatin1String("alsoSecret"));
+    QTestAccessibility::clearEvents();
+    oldDisplayText = le->displayText();
+    le->setText(alsoSecret);
+    QString newDisplayText = le->displayText();
+    QVERIFY(newDisplayText != alsoSecret);
+    QCOMPARE(iface->text(QAccessible::Value), newDisplayText);
+    QAccessibleTextUpdateEvent expectedUpdateEvent(le.get(), 0, oldDisplayText, newDisplayText);
+    QVERIFY(QTestAccessibility::containsEvent(&expectedUpdateEvent));
+
+    // insert() goes through internalInsert()
+    le->setText(secret);
+    QTestAccessibility::clearEvents();
+    le->insert(QLatin1String("ary"));
+    QAccessibleTextInsertEvent expectedInsertEvent2(le.get(), 6, QString(3, maskChar));
+    QVERIFY(QTestAccessibility::containsEvent(&expectedInsertEvent2));
+
+    // del() goes through internalDelete()
+    le->setText(secret);
+    le->setCursorPosition(0);
+    QTestAccessibility::clearEvents();
+    le->del();
+    QAccessibleTextRemoveEvent expectedRemoveEvent2(le.get(), 0, QString(1, maskChar));
+    QVERIFY(QTestAccessibility::containsEvent(&expectedRemoveEvent2));
+
+    // backspace() goes through internalDelete()
+    le->setText(secret);
+    QTestAccessibility::clearEvents();
+    le->backspace();
+    QCOMPARE(le->text(), secret.chopped(1));
+    QAccessibleTextRemoveEvent expectedRemoveEvent3(le.get(), secret.size() - 1,
+                                                    QString(1, maskChar));
+    QVERIFY(QTestAccessibility::containsEvent(&expectedRemoveEvent3));
+
+    // del() with a selection goes through removeSelectedText()
+    le->setText(secret);
+    le->selectAll();
+    QTestAccessibility::clearEvents();
+    le->del();
+    QAccessibleTextRemoveEvent expectedRemoveEvent4(le.get(), 0, QString(secret.size(), maskChar));
+    QVERIFY(QTestAccessibility::containsEvent(&expectedRemoveEvent4));
+
+    // PasswordEchoOnEdit shows the text on screen while editing, but it must
+    // still not be exposed in clear text to accessibility clients
+    le->setEchoMode(QLineEdit::PasswordEchoOnEdit);
+    le->setText(secret);
+    QTestAccessibility::clearEvents();
+    // The first key press starts editing, which clears the old text
+    QTest::keyClick(le.get(), Qt::Key_X);
+    QCOMPARE(le->displayText(), QLatin1String("x"));
+    QAccessibleTextRemoveEvent expectedRemoveEvent5(le.get(), 0, QString(secret.size(), maskChar));
+    QVERIFY(QTestAccessibility::containsEvent(&expectedRemoveEvent5));
+    QAccessibleTextInsertEvent expectedInsertEvent3(le.get(), 0, QString(1, maskChar));
+    QVERIFY(QTestAccessibility::containsEvent(&expectedInsertEvent3));
+
+    // cleanup for remaining tests
+    le->setEchoMode(QLineEdit::Normal);
+    le->clear();
+    }
+
     le->setParent(toplevel);
     toplevel->show();
     QApplication::processEvents();
