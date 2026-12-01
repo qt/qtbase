@@ -4286,7 +4286,10 @@ static void queued_activate(QObject *sender, int signal, QObjectPrivate::Connect
         return;
     }
 
-    SlotObjectGuard slotObjectGuard { c->isSlotObject ? c->slotObj : nullptr };
+    // The receiver's destructor may modify c once we unlock, so we must not
+    // read c->isSlotObject or c->slotObj again after this point.
+    QtPrivate::QSlotObjectBase *slotObj = c->isSlotObject ? c->slotObj : nullptr;
+    SlotObjectGuard slotObjectGuard { slotObj };
     locker.unlock();
 
     QVarLengthArray<const QtPrivate::QMetaTypeInterface *, 16> argTypes;
@@ -4296,8 +4299,8 @@ static void queued_activate(QObject *sender, int signal, QObjectPrivate::Connect
         argTypes.emplace_back(QMetaType(argumentTypes[n - 1]).iface()); // convert type ids to QMetaTypeInterfaces
     }
 
-    auto ev = c->isSlotObject ?
-        std::make_unique<QQueuedMetaCallEvent>(c->slotObj,
+    auto ev = slotObj ?
+        std::make_unique<QQueuedMetaCallEvent>(slotObj,
                                                sender, signal, nargs, argTypes.data(), argv) :
         std::make_unique<QQueuedMetaCallEvent>(c->method_offset, c->method_relative, c->callFunction,
                                                sender, signal, nargs, argTypes.data(), argv);
