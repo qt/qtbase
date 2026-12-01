@@ -126,8 +126,24 @@ void QOhosPlatformWindow::setCursor(const QCursor &cursor)
     auto *view = ownedViewOrNull();
     if (view != nullptr) {
         m_cursor = cursor;
-        view->setCursor(cursor);
+        applyCursorToView();
     }
+}
+
+void QOhosPlatformWindow::setPointerOverNonClientArea(bool isPointerOverNonClientArea)
+{
+    if (m_isPointerOverNonClientArea == isPointerOverNonClientArea)
+        return;
+
+    m_isPointerOverNonClientArea = isPointerOverNonClientArea;
+    applyCursorToView();
+}
+
+void QOhosPlatformWindow::applyCursorToView()
+{
+    auto *view = ownedViewOrNull();
+    if (view && m_cursor)
+        view->setCursor(m_isPointerOverNonClientArea ? QCursor(Qt::ArrowCursor) : *m_cursor);
 }
 
 void QOhosPlatformWindow::setWindowTitle(const QString &title)
