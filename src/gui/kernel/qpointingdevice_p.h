@@ -67,11 +67,13 @@ public:
     QWindow *firstActiveWindow() const;
 
     QObject *firstPointExclusiveGrabber() const;
-    void setExclusiveGrabber(const QPointerEvent *event, const QEventPoint &point, QObject *exclusiveGrabber);
+    void setExclusiveGrabber(const QPointerEvent *event, const QEventPoint &point, QObject *exclusiveGrabber,
+                             bool cancel = false);
     bool removeExclusiveGrabber(const QPointerEvent *event, const QObject *grabber);
     bool addPassiveGrabber(const QPointerEvent *event, const QEventPoint &point, QObject *grabber);
     static bool setPassiveGrabberContext(EventPointData *epd, QObject *grabber, QObject *context);
-    bool removePassiveGrabber(const QPointerEvent *event, const QEventPoint &point, QObject *grabber);
+    bool removePassiveGrabber(const QPointerEvent *event, const QEventPoint &point, QObject *grabber,
+                              bool cancel = false);
     void clearPassiveGrabbers(const QPointerEvent *event, const QEventPoint &point);
     void removeGrabber(QObject *grabber, bool cancel = false);
 
