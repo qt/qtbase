@@ -88,6 +88,8 @@ struct QObjectPrivate::Connection : public ConnectionOrSignalVector
         2
     }; // ref_ is 2 for the use in the internal lists, and for the use in QMetaObject::Connection
     QAtomicInteger<uint> id{0};
+
+    // read-only after construction: members read without a lock
     ushort method_offset;
     ushort method_relative;
     signed int signal_index : 27; // In signal range (see QObjectPrivate::signalIndex())
@@ -95,6 +97,7 @@ struct QObjectPrivate::Connection : public ConnectionOrSignalVector
     ushort isSlotObject : 1;
     ushort ownArgumentTypes : 1;
     ushort isSingleShot : 1;
+
     Connection() : ownArgumentTypes(true) {
         receiver.storeRelaxed(nullptr);
         receiverThreadData.storeRelaxed(nullptr);
