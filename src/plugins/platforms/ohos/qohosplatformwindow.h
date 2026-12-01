@@ -74,6 +74,7 @@ public:
     void setVisible(bool visible) override;
 
     void setCursor(const QCursor &cursor);
+    void setPointerOverNonClientArea(bool isPointerOverNonClientArea);
 
     void setWindowTitle(const QString &title) override;
 
@@ -158,11 +159,13 @@ protected:
     QRect m_oldGeometry;
     std::unique_ptr<QMargins> m_optFrameMargins;
     std::optional<QCursor> m_cursor;
+    bool m_isPointerOverNonClientArea = false;
     QMargins m_safeAreaMargins;
 
 private:
     void sendExposeUpdate();
     QMargins frameMarginsOnScreen(const QPlatformScreen *platformScreen) const;
+    void applyCursorToView();
 
     QPlatformWindow *m_parent {nullptr};
     std::optional<QOhosDisplayInfo::JsDisplayId> m_displayId;
