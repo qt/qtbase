@@ -51,34 +51,50 @@ int QWidgetLineControl::redoTextLayout() const
 /*!
     \internal
 
+    Returns \a text with the current echo mode applied: empty for NoEcho, and
+    fully masked for Password and for PasswordEchoOnEdit when not editing.
+
+    Used by updateDisplayText() and for converting the text content of a11y
+    events (this helps to not send passwords as plain text to the AT client).
+*/
+QString QWidgetLineControl::echoedText(const QString &text) const
+{
+    QString str;
+    if (m_echoMode == QLineEdit::NoEcho)
+        str = QString::fromLatin1("");
+    else
+        str = text;
+
+    if (m_echoMode == QLineEdit::Password
+        || (m_echoMode == QLineEdit::PasswordEchoOnEdit && !m_passwordEchoEditing)) {
+        str.fill(m_passwordCharacter);
+    }
+    return str;
+}
+
+/*!
+    \internal
+
     Updates the display text based of the current edit text
     If the text has changed will emit displayTextChanged()
 */
 void QWidgetLineControl::updateDisplayText(bool forceUpdate)
 {
     QString orig = m_textLayout.text();
-    QString str;
-    if (m_echoMode == QLineEdit::NoEcho)
-        str = QString::fromLatin1("");
-    else
-        str = m_text;
+    QString str = echoedText(m_text);
 
-    if (m_echoMode == QLineEdit::Password) {
-        str.fill(m_passwordCharacter);
-        if (m_passwordEchoTimer.isActive() && m_cursor > 0 && m_cursor <= m_text.size()) {
-            int cursor = m_cursor - 1;
-            QChar uc = m_text.at(cursor);
-            str[cursor] = uc;
-            if (cursor > 0 && uc.isLowSurrogate()) {
-                // second half of a surrogate, check if we have the first half as well,
-                // if yes restore both at once
-                uc = m_text.at(cursor - 1);
-                if (uc.isHighSurrogate())
-                    str[cursor - 1] = uc;
-            }
+    if (m_echoMode == QLineEdit::Password && m_passwordEchoTimer.isActive() && m_cursor > 0
+        && m_cursor <= m_text.size()) {
+        int cursor = m_cursor - 1;
+        QChar uc = m_text.at(cursor);
+        str[cursor] = uc;
+        if (cursor > 0 && uc.isLowSurrogate()) {
+            // second half of a surrogate, check if we have the first half as well,
+            // if yes restore both at once
+            uc = m_text.at(cursor - 1);
+            if (uc.isHighSurrogate())
+                str[cursor - 1] = uc;
         }
-    } else if (m_echoMode == QLineEdit::PasswordEchoOnEdit && !m_passwordEchoEditing) {
-        str.fill(m_passwordCharacter);
     }
 
     // replace certain non-printable characters with spaces (to avoid
