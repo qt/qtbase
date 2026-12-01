@@ -372,6 +372,7 @@ public:
 
 private:
     void init(const QString &txt);
+    QString echoedText(const QString &text) const;
     void removeSelectedText();
     void internalSetText(const QString &txt, int pos = -1, bool edited = true);
     void updateDisplayText(bool forceUpdate = false);
