@@ -317,6 +317,44 @@ void QOhosFloatingWindow::requestActivateWindow()
     QOhosPlatformWindow::requestActivateWindow();
 }
 
+void QOhosFloatingWindow::activateFromOhos()
+{
+    auto *qWindow = window();
+
+    if (m_view->viewType() != QOhosView::ViewType::EmbeddedWindow && !isExposed()) {
+        m_activationEventDeferredUntilExposed = QOhosWindowProxy::WindowEvent {
+            .type = QOhosWindowProxy::WindowEventType::WINDOW_ACTIVE,
+        };
+        return;
+    }
+
+    QWindow *modalWindow = nullptr;
+    if (QGuiApplicationPrivate::instance()->isWindowBlocked(qWindow, &modalWindow)
+        && qWindow != modalWindow) {
+        if (qWindow->isTopLevel())
+            m_activationEventDeferredUntilWindowUnblocked = QOhosWindowProxy::WindowEvent {
+                .type = QOhosWindowProxy::WindowEventType::WINDOW_ACTIVE,
+            };
+        modalWindow->requestActivate();
+        return;
+    }
+
+    if (checkWindowAcceptsFocus() && checkWindowAcceptsInput()) {
+        QWindowSystemInterface::handleFocusWindowChanged(qWindow, Qt::ActiveWindowFocusReason);
+        notifyInputSystemsWindowActiveStatusChanged(true);
+    }
+}
+
+void QOhosFloatingWindow::deactivateFromOhos()
+{
+    auto *qWindow = window();
+    if (!checkWindowAcceptsFocus() || !checkWindowAcceptsInput())
+        return;
+    if (shouldClearQtFocusOnSystemFocusLoss(qWindow) && !anyQtWindowHoldsSystemFocus())
+        QWindowSystemInterface::handleFocusWindowChanged(nullptr, Qt::ActiveWindowFocusReason);
+    notifyInputSystemsWindowActiveStatusChanged(false);
+}
+
 void QOhosFloatingWindow::handleWindowEvent(QOhosWindowProxy::WindowEvent evt)
 {
     auto *qWindow = window();
@@ -331,37 +369,10 @@ void QOhosFloatingWindow::handleWindowEvent(QOhosWindowProxy::WindowEvent evt)
 
     switch (evt.type) {
     case QOhosWindowProxy::WindowEventType::WINDOW_ACTIVE:
-    {
-        if (m_view->viewType() != QOhosView::ViewType::EmbeddedWindow && !isExposed()) {
-            m_activationEventDeferredUntilExposed = QOhosWindowProxy::WindowEvent {
-                .type = QOhosWindowProxy::WindowEventType::WINDOW_ACTIVE,
-            };
-            return;
-        }
-
-        QWindow *modalWindow = nullptr;
-        if (QGuiApplicationPrivate::instance()->isWindowBlocked(qWindow, &modalWindow)
-            && qWindow != modalWindow) {
-            if (qWindow->isTopLevel())
-                m_activationEventDeferredUntilWindowUnblocked = QOhosWindowProxy::WindowEvent {
-                    .type = QOhosWindowProxy::WindowEventType::WINDOW_ACTIVE,
-                };
-            modalWindow->requestActivate();
-            return;
-        }
-
-        if (checkWindowAcceptsFocus() && checkWindowAcceptsInput()) {
-            QWindowSystemInterface::handleFocusWindowChanged(qWindow, Qt::ActiveWindowFocusReason);
-            notifyInputSystemsWindowActiveStatusChanged(true);
-        }
+        activateFromOhos();
         break;
-    }
     case QOhosWindowProxy::WindowEventType::WINDOW_INACTIVE:
-        if (!checkWindowAcceptsFocus() || !checkWindowAcceptsInput())
-            break;
-        if (shouldClearQtFocusOnSystemFocusLoss(qWindow) && !anyQtWindowHoldsSystemFocus())
-            QWindowSystemInterface::handleFocusWindowChanged(nullptr, Qt::ActiveWindowFocusReason);
-        notifyInputSystemsWindowActiveStatusChanged(false);
+        deactivateFromOhos();
         break;
     case QOhosWindowProxy::WindowEventType::WINDOW_HIDDEN:
         if (!checkWindowAcceptsFocus() && QGuiApplicationPrivate::focus_window == qWindow)
