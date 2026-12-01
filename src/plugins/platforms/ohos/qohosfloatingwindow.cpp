@@ -333,7 +333,9 @@ void QOhosFloatingWindow::handleWindowEvent(QOhosWindowProxy::WindowEvent evt)
     case QOhosWindowProxy::WindowEventType::WINDOW_ACTIVE:
     {
         if (m_view->viewType() != QOhosView::ViewType::EmbeddedWindow && !isExposed()) {
-            m_activationEventDeferredUntilExposed = evt;
+            m_activationEventDeferredUntilExposed = QOhosWindowProxy::WindowEvent {
+                .type = QOhosWindowProxy::WindowEventType::WINDOW_ACTIVE,
+            };
             return;
         }
 
@@ -341,7 +343,9 @@ void QOhosFloatingWindow::handleWindowEvent(QOhosWindowProxy::WindowEvent evt)
         if (QGuiApplicationPrivate::instance()->isWindowBlocked(qWindow, &modalWindow)
             && qWindow != modalWindow) {
             if (qWindow->isTopLevel())
-                m_activationEventDeferredUntilWindowUnblocked = evt;
+                m_activationEventDeferredUntilWindowUnblocked = QOhosWindowProxy::WindowEvent {
+                    .type = QOhosWindowProxy::WindowEventType::WINDOW_ACTIVE,
+                };
             modalWindow->requestActivate();
             return;
         }
