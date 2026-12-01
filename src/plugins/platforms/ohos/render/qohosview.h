@@ -225,10 +225,11 @@ private:
 
     static constexpr auto makeSystemUpdateDataPropertyUpdateFuncPairsTuple()
     {
+        // The position goes first, so that the size limits and the size apply on the target screen.
         return std::make_tuple(
+            std::make_pair(&SystemUpdateData::position, &QOhosView::updateWindowPosition),
             std::make_pair(&SystemUpdateData::sizeLimits, &QOhosView::updateWindowSizeLimits),
             std::make_pair(&SystemUpdateData::size, &QOhosView::updateWindowSize),
-            std::make_pair(&SystemUpdateData::position, &QOhosView::updateWindowPosition),
             std::make_pair(&SystemUpdateData::backgroundTransparent, &QOhosView::updateWindowBackgroundTransparency),
             std::make_pair(&SystemUpdateData::cursor, &QOhosView::updateWindowCursor),
             std::make_pair(&SystemUpdateData::focusable, &QOhosView::updateWindowFocusable),
