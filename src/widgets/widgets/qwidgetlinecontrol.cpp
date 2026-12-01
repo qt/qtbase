@@ -72,6 +72,25 @@ QString QWidgetLineControl::echoedText(const QString &text) const
     return str;
 }
 
+#if QT_CONFIG(accessibility)
+/*!
+    \internal
+
+    Returns \a text as it should be exposed to assistive technologies.
+
+    Unlike echoedText(), this also masks the text in PasswordEchoOnEdit mode
+    while the user is editing. Even though the text is shown on screen in that
+    state, it must not be passed on to AT clients (where it might be sent over
+    IPC, e.g. AT-SPI over D-Bus, or be read aloud by a screen reader).
+*/
+QString QWidgetLineControl::accessibleText(const QString &text) const
+{
+    if (m_echoMode == QLineEdit::PasswordEchoOnEdit)
+        return QString(text.size(), m_passwordCharacter);
+    return echoedText(text);
+}
+#endif
+
 /*!
     \internal
 
@@ -769,16 +788,19 @@ void QWidgetLineControl::internalSetText(const QString &txt, int pos, bool edite
 
 #if QT_CONFIG(accessibility)
     if (changed) {
+        const QString oldAccessibleText = accessibleText(oldText);
+        const QString newAccessibleText = accessibleText(txt);
         if (oldText.isEmpty()) {
-            QAccessibleTextInsertEvent event(accessibleObject(), 0, txt);
+            QAccessibleTextInsertEvent event(accessibleObject(), 0, newAccessibleText);
             event.setCursorPosition(m_cursor);
             QAccessible::updateAccessibility(&event);
         } else if (txt.isEmpty()) {
-            QAccessibleTextRemoveEvent event(accessibleObject(), 0, oldText);
+            QAccessibleTextRemoveEvent event(accessibleObject(), 0, oldAccessibleText);
             event.setCursorPosition(m_cursor);
             QAccessible::updateAccessibility(&event);
         } else {
-            QAccessibleTextUpdateEvent event(accessibleObject(), 0, oldText, txt);
+            QAccessibleTextUpdateEvent event(accessibleObject(), 0, oldAccessibleText,
+                                             newAccessibleText);
             event.setCursorPosition(m_cursor);
             QAccessible::updateAccessibility(&event);
         }
@@ -838,7 +860,7 @@ void QWidgetLineControl::internalInsert(const QString &s)
         if (ms.isEmpty() && !s.isEmpty())
             emit inputRejected();
 #if QT_CONFIG(accessibility)
-        QAccessibleTextInsertEvent insertEvent(accessibleObject(), m_cursor, ms);
+        QAccessibleTextInsertEvent insertEvent(accessibleObject(), m_cursor, accessibleText(ms));
         QAccessible::updateAccessibility(&insertEvent);
 #endif
         for (int i = 0; i < (int) ms.size(); ++i) {
@@ -857,7 +879,7 @@ void QWidgetLineControl::internalInsert(const QString &s)
         int remaining = m_maxLength - m_text.size();
         if (remaining != 0) {
 #if QT_CONFIG(accessibility)
-            QAccessibleTextInsertEvent insertEvent(accessibleObject(), m_cursor, s);
+            QAccessibleTextInsertEvent insertEvent(accessibleObject(), m_cursor, accessibleText(s));
             QAccessible::updateAccessibility(&insertEvent);
 #endif
             m_text.insert(m_cursor, s.left(remaining));
@@ -890,7 +912,8 @@ void QWidgetLineControl::internalDelete(bool wasBackspace)
         addCommand(Command((CommandType)((m_maskData ? 2 : 0) + (wasBackspace ? Remove : Delete)),
                    m_cursor, m_text.at(m_cursor), -1, -1));
 #if QT_CONFIG(accessibility)
-        QAccessibleTextRemoveEvent event(accessibleObject(), m_cursor, m_text.at(m_cursor));
+        QAccessibleTextRemoveEvent event(accessibleObject(), m_cursor,
+                                         accessibleText(m_text.at(m_cursor)));
         QAccessible::updateAccessibility(&event);
 #endif
         if (m_maskData) {
@@ -931,7 +954,9 @@ void QWidgetLineControl::removeSelectedText()
                 addCommand (Command(RemoveSelection, i, m_text.at(i), -1, -1));
         }
 #if QT_CONFIG(accessibility)
-        QAccessibleTextRemoveEvent event(accessibleObject(), m_selstart, m_text.mid(m_selstart, m_selend - m_selstart));
+        QAccessibleTextRemoveEvent event(
+                accessibleObject(), m_selstart,
+                accessibleText(m_text.mid(m_selstart, m_selend - m_selstart)));
         QAccessible::updateAccessibility(&event);
 #endif
         if (m_maskData) {
