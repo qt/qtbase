@@ -1461,6 +1461,34 @@ Q_CONSTINIT QRhiDebugHooks qrhiDebugHooks;
     sufficiently large QRhiShaderResourceBindings the root signature can
     still fail to build. With OpenGL the block competes for the uniform
     budget with everything else in the shader.
+
+    \value [since 6.13] MaxStorageBufferBindings The number of binding
+    points for storage buffers. The binding number of a
+    \l{QRhiShaderResourceBinding::bufferLoad()}{bufferLoad},
+    \l{QRhiShaderResourceBinding::bufferStore()}{bufferStore}, or
+    \l{QRhiShaderResourceBinding::bufferLoadStore()}{bufferLoadStore}
+    binding, and so the \c binding in the shader, must be in range
+    \c{[0, MaxStorageBufferBindings-1]}. This limits the binding number,
+    not how many storage buffers a stage can use; for that see
+    MaxVertexStorageBuffers and MaxFragmentStorageBuffers. Only OpenGL and
+    OpenGL ES have such a limit, because there the binding number is used
+    as is for the buffer binding point, of which there can be as few as 4
+    (OpenGL ES 3.1) or 8 (OpenGL 4.3). Other backends map binding numbers
+    to native slots or do not limit them, and report \c INT_MAX. With
+    OpenGL the value is 0 when QRhi::Compute is not supported.
+
+    \value [since 6.13] MaxStorageImageBindings The number of binding
+    points for storage images. The binding number of an
+    \l{QRhiShaderResourceBinding::imageLoad()}{imageLoad},
+    \l{QRhiShaderResourceBinding::imageStore()}{imageStore}, or
+    \l{QRhiShaderResourceBinding::imageLoadStore()}{imageLoadStore}
+    binding, and so the \c binding in the shader, must be in range
+    \c{[0, MaxStorageImageBindings-1]}. Only OpenGL and OpenGL ES have such
+    a limit, because there the binding number is used as is for the image
+    unit, of which there can be as few as 4 (OpenGL ES 3.1) or 8 (OpenGL
+    4.3). Other backends map binding numbers to native slots or do not
+    limit them, and report \c INT_MAX. With OpenGL the value is 0 when
+    QRhi::Compute is not supported.
  */
 
 /*!

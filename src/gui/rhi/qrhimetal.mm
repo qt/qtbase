@@ -1098,6 +1098,9 @@ int QRhiMetal::resourceLimit(QRhi::ResourceLimit limit) const
     case QRhi::MaxVertexStorageBuffers:
     case QRhi::MaxFragmentStorageBuffers:
         return 31;
+    case QRhi::MaxStorageBufferBindings:
+    case QRhi::MaxStorageImageBindings:
+        return INT_MAX; // binding numbers are mapped to native slots
     case QRhi::ShadingRateImageTileSize:
         return 0;
     default:

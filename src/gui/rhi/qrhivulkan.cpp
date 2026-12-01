@@ -6208,6 +6208,9 @@ int QRhiVulkan::resourceLimit(QRhi::ResourceLimit limit) const
         // no upper bound in the spec either, so do not let it wrap
         return int(qMin<uint32_t>(INT_MAX,
                                   physDevProperties.limits.maxPerStageDescriptorStorageBuffers));
+    case QRhi::MaxStorageBufferBindings:
+    case QRhi::MaxStorageImageBindings:
+        return INT_MAX; // descriptor set layouts do not limit binding numbers
     case QRhi::ShadingRateImageTileSize:
         return caps.imageBasedShadingRateTileSize;
     default:

@@ -655,6 +655,10 @@ QT_BEGIN_NAMESPACE
 #define GL_PARAMETER_BUFFER               0x80EE
 #endif
 
+#ifndef GL_MAX_IMAGE_UNITS
+#define GL_MAX_IMAGE_UNITS                0x8F38
+#endif
+
 /*!
     Constructs a new QRhiGles2InitParams.
 
@@ -1135,6 +1139,8 @@ bool QRhiGles2::create(QRhi::Flags flags)
         blocks = 0;
         f->glGetIntegerv(GL_MAX_FRAGMENT_SHADER_STORAGE_BLOCKS, &blocks);
         caps.maxFragmentStorageBuffers = qMin(blocks, ssboBindings);
+        caps.maxStorageBufferBindings = ssboBindings;
+        f->glGetIntegerv(GL_MAX_IMAGE_UNITS, &caps.maxStorageImageBindings);
         f->glGetIntegerv(GL_MAX_COMPUTE_WORK_GROUP_INVOCATIONS, &caps.maxThreadsPerThreadGroup);
         GLint tgPerDim[3];
         f->glGetIntegeri_v(GL_MAX_COMPUTE_WORK_GROUP_COUNT, 0, &tgPerDim[0]);
@@ -2058,6 +2064,10 @@ int QRhiGles2::resourceLimit(QRhi::ResourceLimit limit) const
         return int(MAX_PUSH_CONSTANTS_SIZE);
     case QRhi::MaxFragmentStorageBuffers:
         return caps.maxFragmentStorageBuffers;
+    case QRhi::MaxStorageBufferBindings:
+        return caps.maxStorageBufferBindings;
+    case QRhi::MaxStorageImageBindings:
+        return caps.maxStorageImageBindings;
     case QRhi::ShadingRateImageTileSize:
         return 0;
     default:

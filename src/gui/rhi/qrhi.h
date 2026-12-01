@@ -2160,7 +2160,9 @@ public:
         ShadingRateImageTileSize,
         MaxVertexStorageBuffers,
         MaxFragmentStorageBuffers,
-        MaxPushConstantsSize
+        MaxPushConstantsSize,
+        MaxStorageBufferBindings,
+        MaxStorageImageBindings
     };
 
     ~QRhi();

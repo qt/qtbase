@@ -1093,6 +1093,9 @@ int QRhiD3D12::resourceLimit(QRhi::ResourceLimit limit) const
     case QRhi::MaxVertexStorageBuffers:
     case QRhi::MaxFragmentStorageBuffers:
         return 128;
+    case QRhi::MaxStorageBufferBindings:
+    case QRhi::MaxStorageImageBindings:
+        return INT_MAX; // binding numbers are mapped to native slots
     case QRhi::ShadingRateImageTileSize:
         return shadingRateImageTileSize;
     }

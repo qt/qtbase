@@ -792,6 +792,9 @@ int QRhiD3D11::resourceLimit(QRhi::ResourceLimit limit) const
     case QRhi::MaxFragmentStorageBuffers:
         return featureLevel >= D3D_FEATURE_LEVEL_11_1
                 ? D3D11_1_UAV_SLOT_COUNT : D3D11_PS_CS_UAV_REGISTER_COUNT;
+    case QRhi::MaxStorageBufferBindings:
+    case QRhi::MaxStorageImageBindings:
+        return INT_MAX; // binding numbers are mapped to native slots
     case QRhi::ShadingRateImageTileSize:
         return 0;
     default:

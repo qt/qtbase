@@ -153,6 +153,9 @@ int QRhiNull::resourceLimit(QRhi::ResourceLimit limit) const
     case QRhi::MaxVertexStorageBuffers:
     case QRhi::MaxFragmentStorageBuffers:
         return 32;
+    case QRhi::MaxStorageBufferBindings:
+    case QRhi::MaxStorageImageBindings:
+        return INT_MAX;
     case QRhi::ShadingRateImageTileSize:
         return 0;
     }

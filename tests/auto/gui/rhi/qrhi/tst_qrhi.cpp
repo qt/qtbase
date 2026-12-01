@@ -647,6 +647,8 @@ void tst_QRhi::create()
         const int maxVertexOutputs = rhi->resourceLimit(QRhi::MaxVertexOutputs);
         const int maxVertexStorageBuffers = rhi->resourceLimit(QRhi::MaxVertexStorageBuffers);
         const int maxFragmentStorageBuffers = rhi->resourceLimit(QRhi::MaxFragmentStorageBuffers);
+        const int maxStorageBufferBindings = rhi->resourceLimit(QRhi::MaxStorageBufferBindings);
+        const int maxStorageImageBindings = rhi->resourceLimit(QRhi::MaxStorageImageBindings);
         const int maxThreadGroupsPerDim = rhi->resourceLimit(QRhi::MaxThreadGroupsPerDimension);
         const int maxThreadsPerThreadGroup = rhi->resourceLimit(QRhi::MaxThreadsPerThreadGroup);
 
@@ -663,6 +665,14 @@ void tst_QRhi::create()
         // support in the D3D11 backend), negative is not.
         QCOMPARE_GE(maxVertexStorageBuffers, 0);
         QCOMPARE_GE(maxFragmentStorageBuffers, 0);
+        if (rhi->isFeatureSupported(QRhi::Compute)) {
+            // spec minimums with OpenGL ES 3.1: 4 buffer binding points, 4 image units
+            QCOMPARE_GE(maxStorageBufferBindings, 4);
+            QCOMPARE_GE(maxStorageImageBindings, 4);
+        } else {
+            QCOMPARE_GE(maxStorageBufferBindings, 0);
+            QCOMPARE_GE(maxStorageImageBindings, 0);
+        }
         // The Null backend reports 0 for the compute limits. Drivers may
         // report UINT32_MAX for some, which must not come out negative.
         QCOMPARE_GE(maxThreadGroupsPerDim, 0);
