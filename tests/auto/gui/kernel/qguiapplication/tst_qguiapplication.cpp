@@ -21,7 +21,9 @@
 #include <QOpenGLContext>
 #endif
 
+#if QT_CONFIG(opengl)
 #include <QtGui/private/qopenglcontext_p.h>
+#endif
 
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
