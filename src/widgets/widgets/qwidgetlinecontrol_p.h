@@ -223,6 +223,9 @@ public:
     void commitPreedit();
 
     QString displayText() const { return m_textLayout.text(); }
+#if QT_CONFIG(accessibility)
+    QString accessibleText(const QString &text) const;
+#endif
 
     QString surroundingText() const
     {
