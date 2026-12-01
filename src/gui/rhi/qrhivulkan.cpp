@@ -2358,12 +2358,38 @@ bool QRhiVulkan::createOffscreenRenderPass(QVkRenderPassDescriptor *rpD,
     }
 #endif
 
-    addSelfDependency(rpD);
+    // Replace the first implicit dep (TOP_OF_PIPE / ALL_COMMANDS) with our
+    // own. The resource tracking and activateTextureRenderTarget() take care
+    // of generating barriers (with dst being the attachment output stages)
+    // before the render pass, but the layout transitions in the render pass
+    // (UNDEFINED -> COLOR/DEPTH_STENCIL_ATTACHMENT_OPTIMAL whenever the
+    // contents are not preserved) are performed as part of the external
+    // dependency. With the implicit one having srcStageMask TOP_OF_PIPE, those
+    // would not form a dependency chain with the earlier barriers, leading to
+    // a write-after-write hazard against e.g. the storeOp of a previous pass
+    // targeting the same image.
+    VkSubpassDependency subpassDep = {};
+    subpassDep.srcSubpass = VK_SUBPASS_EXTERNAL;
+    subpassDep.dstSubpass = 0;
+    // Multisample resolves, including depth/stencil, run at color output.
+    if (!rpD->colorRefs.isEmpty() || rpD->hasDepthStencilResolve) {
+        subpassDep.srcStageMask |= VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        subpassDep.srcAccessMask |= VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        subpassDep.dstAccessMask |= VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
+    }
+    if (rpD->hasDepthStencil) {
+        subpassDep.srcStageMask |= VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT
+            | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        subpassDep.srcAccessMask |= VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        subpassDep.dstAccessMask |= VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+    }
+    if (subpassDep.srcStageMask) {
+        subpassDep.dstStageMask = subpassDep.srcStageMask;
+        subpassDep.dstAccessMask |= subpassDep.srcAccessMask;
+        rpD->subpassDeps.append(subpassDep);
+    }
 
-    // rpD->subpassDeps stays empty: don't yet know the correct initial/final
-    // access and stage stuff for the implicit deps at this point, so leave it
-    // to the resource tracking and activateTextureRenderTarget() to generate
-    // barriers.
+    addSelfDependency(rpD);
 
     VkRenderPassCreateInfo rpInfo;
     VkSubpassDescription subpassDesc;
@@ -3387,11 +3413,9 @@ void QRhiVulkan::activateTextureRenderTarget(QVkCommandBuffer *cbD, QVkTextureRe
     if (rtD->m_desc.depthStencilBuffer()) {
         QVkRenderBuffer *rbD = QRHI_RES(QVkRenderBuffer, rtD->m_desc.depthStencilBuffer());
         Q_ASSERT(rbD->m_type == QRhiRenderBuffer::DepthStencil);
-        // We specify no explicit VkSubpassDependency for an offscreen render
-        // target, meaning we need an explicit barrier for the depth-stencil
-        // buffer to avoid a write-after-write hazard (as the implicit one is
-        // not sufficient). Textures are taken care of by the resource tracking
-        // but that excludes the (content-wise) throwaway depth-stencil buffer.
+        // Textures are taken care of by the resource tracking but that
+        // excludes the (content-wise) throwaway depth-stencil buffer, so
+        // issue an explicit barrier to avoid a write-after-write hazard.
         depthStencilExplicitBarrier(cbD, rbD);
         rbD->lastActiveFrameSlot = currentFrameSlot;
     }
