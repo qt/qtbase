@@ -661,6 +661,9 @@ void QOhosFloatingWindow::handleNodeResizeEvent(const QArkUi::QQtEmbeddedWindowN
         return;
 
     if (m_view->viewType() != QOhosView::ViewType::EmbeddedWindow) {
+        if (!m_view->hasWindowProxy())
+            return;
+
         const QSize size = areaChangeEvent.screenGeometryPixels.size();
         if (size.isEmpty())
             return;

@@ -1300,6 +1300,11 @@ QOhosView::ViewType QOhosView::viewType() const
     return m_viewType.value_or(ViewType::EmbeddedWindow);
 }
 
+bool QOhosView::hasWindowProxy() const
+{
+    return m_ohosWindowProxy != nullptr;
+}
+
 void QOhosView::forceGeometryUpdate()
 {
     auto *platformWindow = QOhosPlatformWindow::fromQWindow(m_ownerWindow);
