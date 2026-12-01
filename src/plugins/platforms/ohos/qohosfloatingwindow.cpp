@@ -250,13 +250,6 @@ void QOhosFloatingWindow::initialize()
         [this](QOhosDisplayInfo::JsDisplayId displayId) { handleWindowDisplayIdChanged(displayId); });
 }
 
-void QOhosFloatingWindow::restoreWindowCurrentCursorIfNeeded()
-{
-    auto *view = ownedViewOrNull();
-    if (view != nullptr && m_cursor.has_value())
-        view->setCursor(m_cursor.value());
-}
-
 void QOhosFloatingWindow::onWindowFlagsChanged(
     Qt::WindowFlags previousWindowFlags, Qt::WindowFlags currentWindowFlags)
 {
@@ -349,11 +342,6 @@ void QOhosFloatingWindow::handleWindowEvent(QOhosWindowProxy::WindowEvent evt)
             return;
         }
 
-        // FIXME - restore cursor set by the User every time window is activated.
-        // Perform it because Ohos overrides it with default "standard arrow" cursor (when
-        // window is deactivated) and does not bring selected cursor back (when window is
-        // activated again). This bahaviour is Ohos platform issue.
-        restoreWindowCurrentCursorIfNeeded();
         if (windowAcceptsFocusAndInput) {
             QWindowSystemInterface::handleFocusWindowChanged(qWindow, Qt::ActiveWindowFocusReason);
             notifyInputSystemsWindowActiveStatusChanged(true);
