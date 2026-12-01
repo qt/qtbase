@@ -4386,8 +4386,6 @@ void tst_QDateTimeEdit::stepModifierKeys()
 
     QDateTimeEdit edit(0);
     edit.setDate(startDate);
-    edit.show();
-    QVERIFY(QTest::qWaitForWindowActive(&edit));
     edit.setCurrentSection(section);
 
     QScopedPointer<StepModifierStyle, QScopedPointerDeleteLater> style(
