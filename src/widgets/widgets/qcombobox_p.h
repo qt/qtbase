@@ -238,7 +238,7 @@ public:
     void connectModel();
     void disconnectModel();
 
-#ifdef Q_OS_MACOS
+#ifdef Q_OS_APPLE
     void cleanupNativePopup();
     bool showNativePopup();
     struct IndexSetter {
@@ -257,7 +257,7 @@ public:
     QAbstractItemModel *model = nullptr;
     QLineEdit *lineEdit = nullptr;
     QPointer<QComboBoxPrivateContainer> container;
-#ifdef Q_OS_MACOS
+#ifdef Q_OS_APPLE
     QPlatformMenu *m_platformMenu = nullptr;
 #endif
     QPersistentModelIndex currentIndex;

@@ -215,7 +215,7 @@ QComboBoxPrivate::QComboBoxPrivate()
 QComboBoxPrivate::~QComboBoxPrivate()
 {
     disconnectModel();
-#ifdef Q_OS_MACOS
+#ifdef Q_OS_APPLE
     cleanupNativePopup();
 #endif
 }
@@ -2787,7 +2787,7 @@ QSize QComboBox::sizeHint() const
     return d->recomputeSizeHint(d->sizeHint);
 }
 
-#ifdef Q_OS_MACOS
+#ifdef Q_OS_APPLE
 void QComboBoxPrivate::cleanupNativePopup()
 {
     if (!m_platformMenu)
@@ -2873,7 +2873,7 @@ bool QComboBoxPrivate::showNativePopup()
     return true;
 }
 
-#endif // Q_OS_MACOS
+#endif // Q_OS_APPLE
 
 /*!
     Displays the list of items in the combobox. If the list is empty
@@ -2895,7 +2895,7 @@ void QComboBox::showPopup()
     initStyleOption(&opt);
     const bool usePopup = style->styleHint(QStyle::SH_ComboBox_Popup, &opt, this);
 
-#ifdef Q_OS_MACOS
+#ifdef Q_OS_APPLE
     if (usePopup
         && (!d->container
             || (qobject_cast<QComboBoxListView*>(view())
@@ -2903,7 +2903,7 @@ void QComboBox::showPopup()
         && style->styleHint(QStyle::SH_ComboBox_UseNativePopup, &opt, this)
         && d->showNativePopup())
         return;
-#endif // Q_OS_MACOS
+#endif // Q_OS_APPLE
 
     QComboBoxPrivateContainer* container = d->viewContainer();
     QRect listRect(style->subControlRect(QStyle::CC_ComboBox, &opt,
