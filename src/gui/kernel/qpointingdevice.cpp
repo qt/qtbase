@@ -437,10 +437,10 @@ const QPointingDevice *QPointingDevicePrivate::pointingDeviceById(qint64 systemI
 */
 void QPointingDevicePrivate::sendTouchCancelEvent(QTouchEvent *cancelEvent)
 {
-    // An incoming TouchCancel event will typically not contain any points, but
-    // QQuickPointerHandler::onGrabChanged needs to be called for each point
-    // that has an exclusive grabber. Adding those points to the event makes it
-    // an easy iteration there.
+    // An incoming TouchCancel event will typically not contain any points.
+    // Populate it with the points that have an exclusive grabber, so that
+    // receivers can see which points were cancelled, and react to each one
+    // individually (for example by releasing grabs or resetting state).
     if (cancelEvent->points().isEmpty()) {
         for (auto &epd : activePoints.values()) {
             if (epd.exclusiveGrabber)
@@ -448,8 +448,14 @@ void QPointingDevicePrivate::sendTouchCancelEvent(QTouchEvent *cancelEvent)
         }
     }
     for (auto &epd : activePoints.values()) {
+        // Grab cancellation is communicated via grabChanged(CancelGrabExclusive)
+        // when the grabber is cleared below, so delivering the event to the grabber
+        // is not strictly needed. But the grabber may be an object (such as
+        // an item) that overrides event() and relies on receiving the
+        // TouchCancel, so we keep sending it for compatibility.
         if (epd.exclusiveGrabber)
             QCoreApplication::sendEvent(epd.exclusiveGrabber, cancelEvent);
+
         // The next touch event can only be a TouchBegin, so clean up.
         cancelEvent->setExclusiveGrabber(epd.eventPoint, nullptr);
         cancelEvent->clearPassiveGrabbers(epd.eventPoint);
