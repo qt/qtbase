@@ -68,7 +68,10 @@ void QOhosFloatingWindow::setGeometry(const QRect &rect)
         return;
     }
 
-    auto *currentScreen = QOhosPlatformWindow::screen();
+    auto *targetScreen = geometryConversionScreen(rect);
+    const bool onlyFramePositionChanged =
+        qt_window_private(window())->positionPolicy == QWindowPrivate::WindowFrameInclusive
+        && rect.size() == geometry().size();
     QOhosPlatformWindow::setGeometry(rect);
     m_lastRequestRecordedAsNormalGeometry =
         !windowStates().testAnyFlags(Qt::WindowMaximized | Qt::WindowFullScreen);
@@ -76,14 +79,11 @@ void QOhosFloatingWindow::setGeometry(const QRect &rect)
         m_optNormalGeometry = geometry();
     const auto frameGeometry = lastRequestedWindowFrameGeometry();
 
-    auto *targetScreen = QOhosPlatformWindow::screenForGeometry(frameGeometry);
-    if (targetScreen != nullptr && targetScreen != currentScreen)
-        QWindowSystemInterface::handleWindowScreenChanged(window(), targetScreen->screen());
-
     if (view != nullptr) {
         if (!qt_window_private(window())->positionAutomatic)
             view->setPosition(frameGeometry.topLeft());
-        view->setSize(frameGeometry.size());
+        if (!onlyFramePositionChanged)
+            view->setSize(frameGeometry.size());
 
         const QSize sizeBeforeRequest = lastReportedWindowGeometry().size();
         if (view->viewType() == QOhosView::ViewType::EmbeddedWindow)
@@ -93,6 +93,11 @@ void QOhosFloatingWindow::setGeometry(const QRect &rect)
             m_optSizeBeforeResizeRequest = sizeBeforeRequest;
         else
             m_optSizeBeforeResizeRequest.reset();
+    }
+
+    if (targetScreen != nullptr && targetScreen != QPlatformWindow::screen()) {
+        QWindowSystemInterface::handleWindowScreenChanged<QWindowSystemInterface::SynchronousDelivery>(
+            window(), targetScreen->screen());
     }
 }
 
@@ -229,6 +234,8 @@ void QOhosFloatingWindow::initialize()
         });
 
     QObject::connect(qWindow, &QWindow::modalityChanged, m_view.get(), &QOhosView::setModality);
+
+    QObject::connect(qWindow, &QWindow::screenChanged, m_view.get(), [this]() { propagateSizeHints(); });
 
     QObject::connect(
         m_view.get(), &QOhosView::surfaceStatusChanged,
@@ -596,6 +603,12 @@ void QOhosFloatingWindow::handleWindowMoveRejected(const QPoint &rejectedPositio
         m_optNormalGeometry = m_optConfirmedNormalGeometry;
     startAsyncWaitForNodeResizeIfNeeded();
     reportWindowStatesAfterRejectedGeometryUpdateIfNeeded();
+
+    auto *reportedScreen = QOhosPlatformWindow::screen();
+    if (reportedScreen != nullptr && reportedScreen != QPlatformWindow::screen()) {
+        QWindowSystemInterface::handleWindowScreenChanged<QWindowSystemInterface::SynchronousDelivery>(
+            window(), reportedScreen->screen());
+    }
 }
 
 void QOhosFloatingWindow::reportWindowStatesAfterRejectedGeometryUpdateIfNeeded()
