@@ -387,6 +387,12 @@ void QOhosInputMethodEventHandler::onMouseEvent(const QOhosMouseEvent &mouseEven
         .deviceType = mouseEvent.deviceType,
     };
 
+    if (mouseEvent.targetWindow) {
+        auto *topLevelWindow = qt_window_private(mouseEvent.targetWindow)->topLevelWindow(QWindow::ExcludeTransients);
+        if (auto *platformWindow = QOhosPlatformWindow::fromQWindowOrNull(topLevelWindow))
+            platformWindow->setPointerOverNonClientArea(false);
+    }
+
     if (m_currentMouseGrabbingWindow.isNull() || mouseEvent.targetWindow == m_currentMouseGrabbingWindow)
         updateEnteredWindow(mouseEvent.targetWindow, mouseEvent.localPosition, mouseEvent.globalPosition);
 
@@ -521,6 +527,9 @@ void QOhosInputMethodEventHandler::onNonClientAreaMouseEvents(
                     && nextEvent.action == QEvent::NonClientAreaMouseMove;
             }),
         eventBatch.end());
+
+    if (auto *platformWindow = QOhosPlatformWindow::fromQWindowOrNull(targetWindow))
+        platformWindow->setPointerOverNonClientArea(true);
 
     for (const auto &mouseEvent : eventBatch) {
         // Input_MouseEvent (unlike ArkUI_UIInputEvent) exposes no source type, so
