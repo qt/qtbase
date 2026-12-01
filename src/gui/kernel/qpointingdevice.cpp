@@ -20,6 +20,16 @@ using namespace Qt::StringLiterals;
 
 Q_LOGGING_CATEGORY(lcPointerGrab, "qt.pointer.grab");
 
+/*
+    A grab that ends while a TouchCancel is being delivered ends because the
+    touch sequence was canceled, not because the grabber let go of it, so the
+    grabber needs to see the cancel transition.
+*/
+static bool isCancelEvent(const QPointerEvent *event)
+{
+    return event && event->type() == QEvent::TouchCancel;
+}
+
 /*!
     \class QPointingDevice
     \brief The QPointingDevice class describes a device from which mouse, touch or tablet events originate.
@@ -129,7 +139,8 @@ Q_LOGGING_CATEGORY(lcPointerGrab, "qt.pointer.grab");
         set to \c nullptr, to notify that the grab has terminated normally.
     \value CancelGrabExclusive
         Emitted after QPointerEvent::setExclusiveGrabber() when the grabber is set
-        to a different object, to notify that the old grabber's grab is "stolen".
+        to a different object, to notify that the old grabber's grab is "stolen",
+        or when the touch sequence is canceled.
     \value GrabPassive
         Emitted after QPointerEvent::addPassiveGrabber().
     \value UngrabPassive
@@ -538,9 +549,11 @@ void QPointingDevicePrivate::setExclusiveGrabber(const QPointerEvent *event, con
         return;
     auto oldGrabber = persistentPoint->exclusiveGrabber;
     persistentPoint->exclusiveGrabber = exclusiveGrabber;
-    if (oldGrabber)
-        emit q->grabChanged(oldGrabber, exclusiveGrabber ? QPointingDevice::CancelGrabExclusive : QPointingDevice::UngrabExclusive,
+    if (oldGrabber) {
+        const bool canceled = exclusiveGrabber || isCancelEvent(event);
+        emit q->grabChanged(oldGrabber, canceled ? QPointingDevice::CancelGrabExclusive : QPointingDevice::UngrabExclusive,
                             event, persistentPoint->eventPoint);
+    }
     if (Q_UNLIKELY(lcPointerGrab().isDebugEnabled())) {
         qCDebug(lcPointerGrab) << name << "point" << point.id() << point.state()
                                << "@" << point.scenePosition()
@@ -613,7 +626,9 @@ bool QPointingDevicePrivate::removePassiveGrabber(const QPointerEvent *event, co
             qCDebug(lcPointerGrab) << name << "point" << point.id() << point.state()
                                    << ": removing passive grabber" << grabber;
         }
-        emit q->grabChanged(grabber, QPointingDevice::UngrabPassive, event, point);
+        emit q->grabChanged(grabber, isCancelEvent(event) ? QPointingDevice::CancelGrabPassive
+                                                          : QPointingDevice::UngrabPassive,
+                            event, point);
         persistentPoint->passiveGrabbers.removeAt(i);
         if (persistentPoint->passiveGrabbersContext.size()) {
             Q_ASSERT(persistentPoint->passiveGrabbersContext.size() > i);
@@ -638,8 +653,10 @@ void QPointingDevicePrivate::clearPassiveGrabbers(const QPointerEvent *event, co
         qCDebug(lcPointerGrab) << name << "point" << point.id() << point.state()
                                << ": clearing" << persistentPoint->passiveGrabbers;
     }
+    const auto transition = isCancelEvent(event) ? QPointingDevice::CancelGrabPassive
+                                                 : QPointingDevice::UngrabPassive;
     for (auto g : persistentPoint->passiveGrabbers)
-        emit q->grabChanged(g, QPointingDevice::UngrabPassive, event, point);
+        emit q->grabChanged(g, transition, event, point);
     persistentPoint->passiveGrabbers.clear();
     persistentPoint->passiveGrabbersContext.clear();
 }

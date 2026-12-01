@@ -283,6 +283,8 @@ private slots:
     void testMultiDevice();
     void grabbers_data();
     void grabbers();
+    void grabTransitionsOnCancel_data();
+    void grabTransitionsOnCancel();
     void velocity();
     void normalizedPosition();
 
@@ -2122,6 +2124,84 @@ void tst_QTouchEvent::grabbers()
     QWindowSystemInterface::handleTouchEvent(&w, touchScreenDevice, points); // TouchEnd
     QCoreApplication::processEvents();
     QTRY_COMPARE(devPriv->activePoints.count(), 0);
+}
+
+void tst_QTouchEvent::grabTransitionsOnCancel_data()
+{
+    QTest::addColumn<bool>("grabExclusive");
+    QTest::addColumn<bool>("grabPassive");
+    QTest::addColumn<bool>("cancel");
+
+    QTest::newRow("exclusive, ungrab") << true << false << false;
+    QTest::newRow("exclusive, cancel") << true << false << true;
+    QTest::newRow("passive, ungrab") << false << true << false;
+    QTest::newRow("passive, cancel") << false << true << true;
+    QTest::newRow("both, ungrab") << true << true << false;
+    QTest::newRow("both, cancel") << true << true << true;
+}
+
+void tst_QTouchEvent::grabTransitionsOnCancel()
+{
+    QFETCH(bool, grabExclusive);
+    QFETCH(bool, grabPassive);
+    QFETCH(bool, cancel);
+
+    QList<QPointingDevice::GrabTransition> transitions;
+
+    GrabberWindow w;
+    w.grabExclusive = grabExclusive;
+    w.grabPassive = grabPassive;
+    w.setGeometry(100, 100, 100, 100);
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+
+    auto devPriv = QPointingDevicePrivate::get(touchScreenDevice);
+    devPriv->activePoints.clear(); // in case other tests left dangling state
+    auto cleanup = qScopeGuard([devPriv] { devPriv->activePoints.clear(); });
+
+    QList<QWindowSystemInterface::TouchPoint> points;
+    QWindowSystemInterface::TouchPoint tp;
+    tp.id = 0;
+    tp.state = QEventPoint::State::Pressed;
+    tp.area = QRectF(120, 120, 20, 20);
+    points.append(tp);
+    QWindowSystemInterface::handleTouchEvent(&w, touchScreenDevice, points); // TouchBegin
+    QCoreApplication::processEvents();
+    QCOMPARE(devPriv->activePoints.count(), 1);
+
+    connect(touchScreenDevice, &QPointingDevice::grabChanged, &w,
+            [&](QObject *grabber, QPointingDevice::GrabTransition transition,
+                const QPointerEvent *, const QEventPoint &) {
+        if (grabber == &w)
+            transitions << transition;
+    });
+
+    if (cancel) {
+        // Grabs that end while delivering a TouchCancel must be reported as canceled
+        QTouchEvent cancelEvent(QEvent::TouchCancel, touchScreenDevice);
+        devPriv->sendTouchCancelEvent(&cancelEvent);
+    } else {
+        // Grabs that are released outside of a TouchCancel are ended normally
+        const QEventPoint point = devPriv->pointById(0)->eventPoint;
+        QTouchEvent updateEvent(QEvent::TouchUpdate, touchScreenDevice, Qt::NoModifier, { point });
+        updateEvent.setExclusiveGrabber(point, nullptr);
+        updateEvent.clearPassiveGrabbers(point);
+    }
+
+    QList<QPointingDevice::GrabTransition> expectedTransitions;
+    if (grabExclusive) {
+        expectedTransitions << (cancel ? QPointingDevice::CancelGrabExclusive
+                                       : QPointingDevice::UngrabExclusive);
+    }
+    if (grabPassive) {
+        expectedTransitions << (cancel ? QPointingDevice::CancelGrabPassive
+                                       : QPointingDevice::UngrabPassive);
+    }
+    QCOMPARE(transitions, expectedTransitions);
+
+    const auto *epd = devPriv->pointById(0);
+    QVERIFY(!epd->exclusiveGrabber);
+    QVERIFY(epd->passiveGrabbers.isEmpty());
 }
 
 void tst_QTouchEvent::velocity()
