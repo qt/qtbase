@@ -1061,10 +1061,18 @@ void QWaylandWindow::setWindowState(Qt::WindowStates states)
         mShellSurface->requestWindowStates(states);
 }
 
+// Keep in sync with the role decision in QWaylandXdgSurface. Do not use
+// testFlag(Qt::Popup) here: Qt::Tool and Qt::SplashScreen contain all its bits.
+static bool hasPopupRole(Qt::WindowFlags flags)
+{
+    const Qt::WindowFlags type = flags & Qt::WindowType_Mask;
+    return type == Qt::Popup || type == Qt::ToolTip;
+}
+
 void QWaylandWindow::setWindowFlags(Qt::WindowFlags flags)
 {
-    const bool wasPopup = mFlags.testFlag(Qt::Popup);
-    const bool isPopup = flags.testFlag(Qt::Popup);
+    const bool wasPopup = hasPopupRole(mFlags);
+    const bool isPopup = hasPopupRole(flags);
 
     mFlags = flags;
     // changing role is not allowed on XdgShell on the same wl_surface
