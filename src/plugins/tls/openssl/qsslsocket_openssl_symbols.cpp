@@ -214,7 +214,16 @@ DEFINEFUNC2(void, BIO_set_shutdown, BIO *a, a, int shut, shut, return, DUMMYARG)
 
 DEFINEFUNC(long, ASN1_INTEGER_get, ASN1_INTEGER *a, a, return 0, return)
 DEFINEFUNC2(int, ASN1_INTEGER_cmp, const ASN1_INTEGER *a, a, const ASN1_INTEGER *b, b, return 1, return)
+#if OPENSSL_VERSION_NUMBER >= 0x40100000L
+DEFINEFUNC(size_t, ASN1_STRING_get_length, const ASN1_STRING *a, a, return 0, return)
+#else
 DEFINEFUNC(int, ASN1_STRING_length, const ASN1_STRING *a, a, return 0, return)
+size_t q_ASN1_STRING_get_length(const ASN1_STRING *a)
+{
+    const int len = q_ASN1_STRING_length(a);
+    return len < 0 ? 0 : len;
+}
+#endif
 DEFINEFUNC2(int, ASN1_STRING_to_UTF8, unsigned char **a, a, const ASN1_STRING *b, b, return 0, return)
 DEFINEFUNC2(int, ASN1_TIME_to_tm, const ASN1_TIME *s, s, struct tm *tm, tm, return 0, return)
 DEFINEFUNC4(long, BIO_ctrl, BIO *a, a, int b, b, long c, c, void *d, d, return -1, return)
@@ -998,7 +1007,11 @@ bool q_resolveOpenSslSymbols()
         RESOLVEFUNC(BIO_set_shutdown)
         RESOLVEFUNC(ASN1_INTEGER_get)
         RESOLVEFUNC(ASN1_INTEGER_cmp)
+#if OPENSSL_VERSION_NUMBER >= 0x40100000L
+        RESOLVEFUNC(ASN1_STRING_get_length)
+#else
         RESOLVEFUNC(ASN1_STRING_length)
+#endif
         RESOLVEFUNC(ASN1_STRING_to_UTF8)
         RESOLVEFUNC(ASN1_TIME_to_tm)
         RESOLVEFUNC(BIO_ctrl)
