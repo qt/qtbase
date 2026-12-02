@@ -537,10 +537,8 @@ jclass loadClassHelper(const QByteArray &className, JNIEnv *env)
     Q_ASSERT(env);
     QByteArray classNameArray(className);
 #ifdef QT_DEBUG
-    if (classNameArray.contains('.')) {
-        qWarning("QtAndroidPrivate::findClass: className '%s' should use slash separators!",
-                 className.constData());
-    }
+    if (classNameArray.contains('.'))
+        qWarning("QJniObject: className '%s' should use slash separators!", className.constData());
 #endif
     classNameArray.replace('.', '/');
     jclass clazz = getCachedClass(classNameArray);
