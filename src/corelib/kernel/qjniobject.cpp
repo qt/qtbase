@@ -1727,8 +1727,14 @@ jobject QJniObject::javaObject() const
 /*!
     \fn template <typename Type> QtJniTypes::JObject<Type>::JObject()
 
-    Default-constructs the JObject instance. This also default-constructs an
-    instance of the represented Java type.
+    Default-constructs the JObject instance by calling the no-argument
+    constructor of the represented Java type.
+
+    Not every Java class has a no-argument constructor. For those, use
+    construct() or the constructor that takes arguments, otherwise the call
+    fails at runtime. To get a null instance, use \c {JObject(nullptr)}.
+
+    \sa construct()
 */
 
 /*!
