@@ -15,11 +15,13 @@ function(qt_internal_add_RunCMake_test test)
     set(CMAKE_CMAKE_COMMAND "${CMAKE_COMMAND}")
 
     # Get test dir, like add_RunCMake_test does.
+    set(extra_args ${ARGN})
     if("${ARGV1}" STREQUAL "TEST_DIR")
       if("${ARGV2}" STREQUAL "")
         message(FATAL_ERROR "Invalid TEST_DIR value given.")
       endif()
       set(test_dir ${ARGV2})
+      list(REMOVE_AT extra_args 0 1)
     else()
       set(test_dir ${test})
     endif()
@@ -56,7 +58,8 @@ include(\"${script_path_to_include}\")
 
     # Let add_RunCMake_test know it should use the wrapper file via outer-scope variable.
     set(QT_RUN_CMAKE_SCRIPT_PATH "${wrapper_file}")
-    add_RunCMake_test("${test}" ${common_args} ${ARGN})
+    # add_RunCMake_test expects TEST_DIR directly after the test name.
+    add_RunCMake_test("${test}" TEST_DIR "${test_dir}" ${common_args} ${extra_args})
 
     set_tests_properties("${testname}" PROPERTIES
         SKIP_REGULAR_EXPRESSION "${_qt_internal_skip_build_test_regex}")
