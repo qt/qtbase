@@ -15,6 +15,9 @@
 #include <QtCore/QMap>
 #include <QtCore/QThread>
 #include <QtCore/qxptype_traits.h>
+#if QT_CONFIG(process)
+#  include <QtCore/QProcess>
+#endif
 #include <QtCore/private/qvolatile_p.h>
 
 #include "forwarddeclared.h"
@@ -93,6 +96,8 @@ private slots:
     void threadStressTest_data();
     void threadStressTest();
     void validConstructs();
+    void trackedTwice_data();
+    void trackedTwice();
 #if 0
     void invalidConstructs_data();
     void invalidConstructs();
@@ -2292,6 +2297,39 @@ QT_WARNING_POP
     }
 }
 
+void tst_QSharedPointer::trackedTwice_data()
+{
+    QTest::addColumn<QString>("mode");
+    QTest::newRow("same-pointer") << QStringLiteral("same-pointer");
+    QTest::newRow("same-pointer-to-qobject") << QStringLiteral("same-pointer-to-qobject");
+    QTest::newRow("re-creation") << QStringLiteral("re-creation");
+}
+
+void tst_QSharedPointer::trackedTwice()
+{
+#if defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
+    QSKIP("Spawning helper processes is not supported on this platform.");
+#endif
+#if QT_CONFIG(process)
+    QFETCH(QString, mode);
+    const QString helper = QCoreApplication::applicationDirPath()
+            + QLatin1StringView("/qsharedpointer_trackinghelper");
+    QProcess process;
+    // Make qFatal write to stderr, not to journald, the Apple log or the debug output.
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("QT_FORCE_STDERR_LOGGING"), QStringLiteral("1"));
+    process.setProcessEnvironment(env);
+    process.start(helper, { mode });
+    QVERIFY2(process.waitForStarted(), qPrintable(process.errorString()));
+    QVERIFY(process.waitForFinished());
+    QCOMPARE(process.exitStatus(), QProcess::CrashExit);
+    const QByteArray output = process.readAllStandardError();
+    QVERIFY2(output.contains("was already tracked"), output.constData());
+#else
+    QSKIP("This test requires QProcess support");
+#endif
+}
+
 // Invalid constructs that are hard errors instead of SFINAE failures are in compilefail.cpp.
 namespace InvalidConstructs {
 template <typename A, typename B>
@@ -2329,27 +2367,6 @@ void tst_QSharedPointer::invalidConstructs_data()
     QTest::addColumn<TestFunction>("testFunction");
     QTest::addColumn<QString>("code");
     QTest::newRow("sanity-checking") << &QTest::QExternalTest::tryCompile << "";
-
-    // two objects with the same pointer
-    QTest::newRow("same-pointer")
-        << &QTest::QExternalTest::tryRunFail
-        << "Data *aData = new Data;\n"
-           "QSharedPointer<Data> ptr1 = QSharedPointer<Data>(aData);\n"
-           "QSharedPointer<Data> ptr2 = QSharedPointer<Data>(aData);\n";
-
-    // two QObjects with the same pointer
-    QTest::newRow("same-pointer-to-qobject")
-        << &QTest::QExternalTest::tryRunFail
-        << "QObject *anObj = new QObject;\n"
-           "QSharedPointer<QObject> ptr1 = QSharedPointer<QObject>(anObj);\n"
-           "QSharedPointer<QObject> ptr2 = QSharedPointer<QObject>(anObj);\n";
-
-    // re-creation:
-    QTest::newRow("re-creation")
-        << &QTest::QExternalTest::tryRunFail
-        << "Data *aData = new Data;\n"
-           "QSharedPointer<Data> ptr1 = QSharedPointer<Data>(aData);"
-           "ptr1 = QSharedPointer<Data>(aData);";
 }
 
 void tst_QSharedPointer::invalidConstructs()
