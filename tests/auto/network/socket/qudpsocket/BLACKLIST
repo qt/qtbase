@@ -3,9 +3,6 @@ windows
 [multicast]
 centos
 macos arm
-[linkLocalIPv6]
-macos arm
-
 # QTBUG-130078
 [writeDatagramToNonExistingPeer:localhost-bound, remote-bound]
 vxworks
@@ -21,8 +18,6 @@ vxworks
 vxworks
 [connectToHost]
 vxworks
-[dualStackNoIPv4onV6only]
-vxworks
 [dualStackAutoBinding]
 vxworks
 [dualStack]
@@ -37,11 +32,7 @@ vxworks
 vxworks
 [readyReadForEmptyDatagram]
 vxworks
-[linkLocalIPv6]
-vxworks
 [multicast]
-vxworks
-[setMulticastInterface]
 vxworks
 [multicastLeaveAfterClose]
 vxworks
