@@ -555,6 +555,9 @@ jmethodID QJniObject::getMethodID(JNIEnv *env,
                                     const char *signature,
                                     bool isStatic)
 {
+    if (!clazz)
+        return nullptr;
+
     jmethodID id = isStatic ? env->GetStaticMethodID(clazz, name, signature)
                             : env->GetMethodID(clazz, name, signature);
 
