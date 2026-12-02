@@ -160,7 +160,7 @@ QVariant x509UnknownExtensionToValue(QT_OPENSSL4_CONST X509_EXTENSION *ext)
         QT_OPENSSL4_CONST ASN1_OCTET_STRING *value = q_X509_EXTENSION_get_data(ext);
         Q_ASSERT(value);
         QByteArray result( reinterpret_cast<const char *>(q_ASN1_STRING_get0_data(value)),
-                           q_ASN1_STRING_length(value));
+                           q_ASN1_STRING_get_length(value));
         return result;
     }
 
@@ -292,8 +292,11 @@ QVariant x509ExtensionToValue(QT_OPENSSL4_CONST X509_EXTENSION *ext)
 
                 GENERAL_NAME *name = ad->location;
                 if (name->type == GEN_URI) {
-                    int len = q_ASN1_STRING_length(name->d.uniformResourceIdentifier);
-                    if (len < 0 || len >= 8192) {
+                    if (!name->d.uniformResourceIdentifier)
+                        continue;
+
+                    size_t len = q_ASN1_STRING_get_length(name->d.uniformResourceIdentifier);
+                    if (len >= 8192) {
                         // broken name
                         continue;
                     }
@@ -331,7 +334,7 @@ QVariant x509ExtensionToValue(QT_OPENSSL4_CONST X509_EXTENSION *ext)
             // keyid
             if (auth_key->keyid) {
                 const unsigned char *data = q_ASN1_STRING_get0_data(auth_key->keyid);
-                int length = q_ASN1_STRING_length(auth_key->keyid);
+                size_t length = q_ASN1_STRING_get_length(auth_key->keyid);
                 QByteArray keyid(reinterpret_cast<const char *>(data), length);
                 result["keyid"_L1] = keyid.toHex();
             }
@@ -439,18 +442,18 @@ X509CertificateOpenSSL::subjectAlternativeNames() const
     if (!altNames)
         return result;
 
-    auto altName = [](ASN1_IA5STRING *ia5, int len) {
+    auto altName = [](ASN1_IA5STRING *ia5, size_t len) {
         const char *altNameStr = reinterpret_cast<const char *>(q_ASN1_STRING_get0_data(ia5));
         return QString::fromLatin1(altNameStr, len);
     };
 
     for (int i = 0; i < q_sk_GENERAL_NAME_num(altNames); ++i) {
         const GENERAL_NAME *genName = q_sk_GENERAL_NAME_value(altNames, i);
-        if (genName->type != GEN_DNS && genName->type != GEN_EMAIL && genName->type != GEN_IPADD)
+        if (!genName->d.ia5 || (genName->type != GEN_DNS && genName->type != GEN_EMAIL && genName->type != GEN_IPADD))
             continue;
 
-        const int len = q_ASN1_STRING_length(genName->d.ia5);
-        if (len < 0 || len >= 8192) {
+        const size_t len = q_ASN1_STRING_get_length(genName->d.ia5);
+        if (len >= 8192) {
             // broken name
             continue;
         }
@@ -564,9 +567,9 @@ QSslCertificate X509CertificateOpenSSL::certificateFromX509(X509 *x509)
     if (ASN1_INTEGER *serialNumber = q_X509_get_serialNumber(x509)) {
         QByteArray hexString;
         const unsigned char *serialNumberData = q_ASN1_STRING_get0_data(serialNumber);
-        int serialNumberLength = q_ASN1_STRING_length(serialNumber);
-        hexString.reserve(qsizetype(serialNumberLength) * 3);
-        for (int a = 0; a < serialNumberLength; ++a) {
+        size_t serialNumberLength = q_ASN1_STRING_get_length(serialNumber);
+        hexString.reserve(serialNumberLength * 3);
+        for (size_t a = 0; a < serialNumberLength; ++a) {
             hexString += QByteArray::number(serialNumberData[a], 16).rightJustified(2, '0');
             hexString += ':';
         }
