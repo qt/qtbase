@@ -684,7 +684,7 @@ QString QAccessibleLineEdit::text(QAccessible::Text t) const
     QString str;
     switch (t) {
     case QAccessible::Value:
-        str = lineEdit()->displayText();
+        str = lineEdit()->d_func()->control->accessibleText();
         break;
     default:
         break;
@@ -798,7 +798,8 @@ QString QAccessibleLineEdit::text(int startOffset, int endOffset) const
     if (startOffset > endOffset)
         return QString();
 
-    return lineEdit()->displayText().mid(startOffset, endOffset - startOffset);
+    return lineEdit()->d_func()->control->accessibleText().mid(startOffset,
+                                                               endOffset - startOffset);
 }
 
 QString QAccessibleLineEdit::textBeforeOffset(int offset, QAccessible::TextBoundaryType boundaryType,
@@ -848,7 +849,7 @@ void QAccessibleLineEdit::setSelection(int selectionIndex, int startOffset, int 
 
 int QAccessibleLineEdit::characterCount() const
 {
-    return lineEdit()->displayText().size();
+    return lineEdit()->d_func()->control->accessibleText().size();
 }
 
 void QAccessibleLineEdit::scrollToSubstring(int startIndex, int endIndex)
