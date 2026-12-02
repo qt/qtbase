@@ -141,6 +141,7 @@ struct Q_GUI_EXPORT QRhiD3D11NativeHandles : public QRhiNativeHandles
 struct Q_GUI_EXPORT QRhiD3D12InitParams : public QRhiInitParams
 {
     bool enableDebugLayer = false;
+    bool enableGpuBasedValidation = false;
 };
 
 struct Q_GUI_EXPORT QRhiD3D12NativeHandles : public QRhiNativeHandles

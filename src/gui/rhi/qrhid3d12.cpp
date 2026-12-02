@@ -81,6 +81,21 @@ QT_BEGIN_NAMESPACE
 */
 
 /*!
+    \variable QRhiD3D12InitParams::enableGpuBasedValidation
+    \since 6.13
+
+    When set to true, and enableDebugLayer is true as well, GPU-based
+    validation is enabled in the debug layer. This validates what can only be
+    checked while the GPU executes the commands, such as the state of the
+    resources accessed through descriptors, at a significant performance cost.
+    The default value is false.
+
+    \note With Vulkan the similar feature, GPU-assisted validation in the
+    validation layer, is enabled by setting the environment variable
+    \c{VK_KHRONOS_VALIDATION_GPUAV_ENABLE=1}.
+*/
+
+/*!
     \class QRhiD3D12NativeHandles
     \inmodule QtGuiPrivate
     \inheaderfile rhi/qrhi.h
@@ -166,6 +181,7 @@ static const D3D_FEATURE_LEVEL MIN_FEATURE_LEVEL = D3D_FEATURE_LEVEL_11_0;
 QRhiD3D12::QRhiD3D12(QRhiD3D12InitParams *params, QRhiD3D12NativeHandles *importParams)
 {
     debugLayer = params->enableDebugLayer;
+    gpuBasedValidation = params->enableGpuBasedValidation;
     if (importParams) {
         if (importParams->dev) {
             ID3D12Device *d3d12Device = reinterpret_cast<ID3D12Device *>(importParams->dev);
@@ -293,6 +309,10 @@ bool QRhiD3D12::create(QRhi::Flags flags)
         if (SUCCEEDED(D3D12GetDebugInterface(__uuidof(ID3D12Debug1), reinterpret_cast<void **>(&debug)))) {
             qCDebug(QRHI_LOG_INFO, "Enabling D3D12 debug layer");
             debug->EnableDebugLayer();
+            if (gpuBasedValidation) {
+                qCDebug(QRHI_LOG_INFO, "Enabling D3D12 GPU-based validation");
+                debug->SetEnableGPUBasedValidation(TRUE);
+            }
             debug->Release();
         }
     }

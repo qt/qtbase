@@ -1455,6 +1455,7 @@ public:
     void setDefaultScissor(QD3D12CommandBuffer *cbD);
 
     bool debugLayer = false;
+    bool gpuBasedValidation = false;
 #ifdef QRHI_D3D12_INFOQUEUE1_AVAILABLE
     ID3D12InfoQueue1 *infoQueue1 = nullptr;
     DWORD infoQueueCallbackCookie = 0;
