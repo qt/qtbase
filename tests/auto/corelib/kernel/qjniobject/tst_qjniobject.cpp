@@ -251,6 +251,12 @@ void tst_QJniObject::ctor()
         // or even directly
         TestClass testObject;
         QVERIFY(testObject.isValid());
+
+        // nullptr gives a null object, Uri is abstract so constructing it would warn
+        QTest::failOnWarning();
+        QtJniTypes::Uri uri(nullptr);
+        QVERIFY(!uri.isValid());
+        QVERIFY(!QJniEnvironment().checkAndClearExceptions());
     }
 
     {
