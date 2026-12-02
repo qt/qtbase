@@ -193,6 +193,11 @@ void tst_QJniObject::ctor()
     {
         QJniObject object;
         QVERIFY(!object.isValid());
+
+        // a null object must reach no JNI call that would abort on it
+        object.callMethod<void>("voidMethod");
+        QCOMPARE(object.callMethod<jint>("intMethod"), 0);
+        QVERIFY(!QJniEnvironment().checkAndClearExceptions());
     }
 
     {
