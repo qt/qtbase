@@ -22,6 +22,19 @@ qt_internal_add_test(tst_qsharedpointer
         Qt::TestPrivate
 )
 
+if(QT_FEATURE_process AND NOT ANDROID AND NOT OHOS)
+    qt_internal_add_executable(qsharedpointer_trackinghelper
+        NO_INSTALL
+        OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+        SOURCES
+            trackinghelper.cpp
+            ../../../../shared/disablecoredumps.cpp
+        LIBRARIES
+            Qt::Core
+    )
+    add_dependencies(tst_qsharedpointer qsharedpointer_trackinghelper)
+endif()
+
 if(TARGET Qt6::Core)
     # In-tree build: find the Qt packages in the build dir.
     qt_internal_set_up_build_dir_package_paths()
