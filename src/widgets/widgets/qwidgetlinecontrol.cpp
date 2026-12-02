@@ -89,6 +89,19 @@ QString QWidgetLineControl::accessibleText(const QString &text) const
         return QString(text.size(), m_passwordCharacter);
     return echoedText(text);
 }
+
+/*!
+    \internal
+
+    Returns the whole text as it should be exposed to assistive technologies.
+    In Normal echo mode, this is the same as displayText().
+*/
+QString QWidgetLineControl::accessibleText() const
+{
+    if (m_echoMode == QLineEdit::Normal)
+        return displayText();
+    return accessibleText(m_text);
+}
 #endif
 
 /*!
