@@ -1,6 +1,7 @@
 // Copyright (C) 2022 The Qt Company Ltd.
 // Copyright (C) 2022 Intel Corporation.
 // Copyright (C) 2014 Olivier Goffart <ogoffart@woboq.com>
+// Copyright (C) 2026 Klarälvdalens Datakonsult AB, a KDAB Group company, info@kdab.com, author Giuseppe D'Angelo <giuseppe.dangelo@kdab.com>
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only
 
 #include <qdebug.h>
@@ -46,6 +47,7 @@ private slots:
     void fatalWarnings_data();
     void fatalWarnings();
     void fatalWarningsRaceCondition();
+    void fatalMessageWithFormatSpecifiers();
 
     void formatLogMessage_data();
     void formatLogMessage();
@@ -1026,6 +1028,47 @@ void tst_qmessagehandler::fatalWarningsRaceCondition()
 
     QCOMPARE(process.exitStatus(), QProcess::CrashExit);
     QCOMPARE(process.exitCode(), SIGABRT);
+#endif
+}
+
+void tst_qmessagehandler::fatalMessageWithFormatSpecifiers()
+{
+#if !QT_CONFIG(process)
+    QSKIP("This test requires QProcess support");
+#elif defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
+    QSKIP("Spawning helper processes is not supported on this platform.");
+#else
+    // Regression test: a fatal message whose text contains printf
+    // conversion specifiers ("%s", "%n", "%d", ...) must not crash or
+    // misbehave
+    QProcess process;
+    const QString appExe(QCoreApplication::applicationDirPath()
+                          + QLatin1String("/qlogging_fatal_percent_helper"));
+
+    process.setProcessEnvironment(m_baseEnvironment);
+    process.start(appExe, {}, QIODevice::Text | QIODevice::ReadWrite);
+    QVERIFY2(process.waitForStarted(), qPrintable(
+        QString::fromLatin1("Could not start %1: %2").arg(appExe, process.errorString())));
+    process.waitForFinished();
+
+    // Make sure the helper actually got to (and printed) our fatal message,
+    // rather than crashing for some unrelated reason before reaching it.
+    const QByteArray output = process.readAllStandardError();
+    QVERIFY2(output.contains("do not crash with substitutions: %s %n %d"),
+             output.constData());
+
+    // qFatal() must still abort the process cleanly, not crash with some
+    // unrelated fault
+    QCOMPARE(process.exitStatus(), QProcess::CrashExit);
+#  ifdef Q_OS_UNIX
+    QCOMPARE(process.exitCode(), SIGABRT);
+#  elif defined(Q_CC_MSVC)
+    // __fastfail produces STATUS_STACK_BUFFER_OVERRUN
+    QCOMPARE(process.exitCode(), int(0xc0000409));
+#  else
+    // RaiseFastFail produces STATUS_FAIL_FAST_EXCEPTION
+    QCOMPARE(process.exitCode(), int(0xc0000602));
+#  endif
 #endif
 }
 

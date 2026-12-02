@@ -2214,6 +2214,7 @@ qt_maybe_message_fatal(QtMsgType msgType, const QMessageLogContext &context, Str
     _CrtSetReportMode(_CRT_ERROR, reportMode);
 
     int ret = _CrtDbgReportW(_CRT_ERROR, contextFileL, context.line, _CRT_WIDE(QT_VERSION_STR),
+                             L"%ls",
                              reinterpret_cast<const wchar_t *>(message.utf16()));
     if ((ret == 0) && (reportMode & _CRTDBG_MODE_WNDW))
         return; // ignore
