@@ -3787,7 +3787,8 @@ void QD3D12MipmapGenerator::generate(QD3D12CommandBuffer *cbD, const QD3D12Objec
         rhiD->bindShaderVisibleHeaps(cbD);
 
     for (quint32 layer = 0; layer < layerCount; ++layer) {
-        for (quint32 level = 0; level < mipLevelCount ;) {
+        // the last level is only written, never a source
+        for (quint32 level = 0; level + 1 < mipLevelCount ;) {
             UINT subresource = calcSubresource(level, layer, res->desc.MipLevels);
             rhiD->barrierGen.enqueueSubresourceTransitionBarrier(cbD, textureHandle, subresource,
                                                                  D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
@@ -3799,12 +3800,14 @@ void QD3D12MipmapGenerator::generate(QD3D12CommandBuffer *cbD, const QD3D12Objec
             const quint32 dh = levelPlusOneMipHeight == 1 ? levelPlusOneMipWidth : levelPlusOneMipHeight;
             // number of times the size can be halved while still resulting in an even dimension
             const quint32 additionalMips = qCountTrailingZeroBits(dw | dh);
-            const quint32 numGenMips = qMin(1u + qMin(3u, additionalMips), res->desc.MipLevels - level);
+            const quint32 numGenMips = qMin(1u + qMin(3u, additionalMips), res->desc.MipLevels - 1u - level);
             levelPlusOneMipWidth = qMax(1u, levelPlusOneMipWidth);
             levelPlusOneMipHeight = qMax(1u, levelPlusOneMipHeight);
 
+            // The view exposes only the source level, as the other levels
+            // are in the unordered access state, so the source is at LOD 0.
             CBufData cbufData = {
-                level,
+                0,
                 numGenMips,
                 1.0f / float(levelPlusOneMipWidth),
                 1.0f / float(levelPlusOneMipHeight)
@@ -3820,12 +3823,14 @@ void QD3D12MipmapGenerator::generate(QD3D12CommandBuffer *cbD, const QD3D12Objec
             srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
             if (isCubeOrArray) {
                 srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2DARRAY;
-                srvDesc.Texture2DArray.MipLevels = res->desc.MipLevels;
+                srvDesc.Texture2DArray.MostDetailedMip = level;
+                srvDesc.Texture2DArray.MipLevels = 1;
                 srvDesc.Texture2DArray.FirstArraySlice = layer;
                 srvDesc.Texture2DArray.ArraySize = 1;
             } else {
                 srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
-                srvDesc.Texture2D.MipLevels = res->desc.MipLevels;
+                srvDesc.Texture2D.MostDetailedMip = level;
+                srvDesc.Texture2D.MipLevels = 1;
             }
             rhiD->dev->CreateShaderResourceView(res->resource, &srvDesc, srv.cpuHandle);
             cbD->cmdList->SetComputeRootDescriptorTable(1, srv.gpuHandle);
@@ -4052,7 +4057,8 @@ void QD3D12MipmapGenerator3D::generate(QD3D12CommandBuffer *cbD, const QD3D12Obj
     if (gotNewHeap)
         rhiD->bindShaderVisibleHeaps(cbD);
 
-    for (quint32 level = 0; level < mipLevelCount; ++level) {
+    // the last level is only written, never a source
+    for (quint32 level = 0; level + 1 < mipLevelCount; ++level) {
         UINT subresource = calcSubresource(level, 0u, res->desc.MipLevels);
         rhiD->barrierGen.enqueueSubresourceTransitionBarrier(cbD, textureHandle, subresource,
                                                                 D3D12_RESOURCE_STATE_UNORDERED_ACCESS,
@@ -4062,11 +4068,13 @@ void QD3D12MipmapGenerator3D::generate(QD3D12CommandBuffer *cbD, const QD3D12Obj
         quint32 levelPlusOneMipHeight = qMax<quint32>(1, res->desc.Height >> (level + 1));
         quint32 levelPlusOneMipDepth = qMax<quint32>(1, res->desc.DepthOrArraySize >> (level + 1));
 
+        // The view exposes only the source level, as the other levels are in
+        // the unordered access state, so the source is at LOD 0.
         CBufData cbufData = {
             1.0f / float(levelPlusOneMipWidth),
             1.0f / float(levelPlusOneMipHeight),
             1.0f / float(levelPlusOneMipDepth),
-            quint32(level)
+            0
         };
 
         QD3D12StagingArea::Allocation cbuf = workArea->get(sizeof(cbufData));
@@ -4078,7 +4086,8 @@ void QD3D12MipmapGenerator3D::generate(QD3D12CommandBuffer *cbD, const QD3D12Obj
         srvDesc.Format = res->desc.Format;
         srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
         srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE3D;
-        srvDesc.Texture3D.MipLevels = res->desc.MipLevels;
+        srvDesc.Texture3D.MostDetailedMip = level;
+        srvDesc.Texture3D.MipLevels = 1;
 
         rhiD->dev->CreateShaderResourceView(res->resource, &srvDesc, srv.cpuHandle);
         cbD->cmdList->SetComputeRootDescriptorTable(1, srv.gpuHandle);
