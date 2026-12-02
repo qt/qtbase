@@ -1337,6 +1337,7 @@ void tst_QTimer::crossThreadSingleShotDestruction()
             t.quit();
 
             // now that the thread is (about to be) dead, start a new timer that is
+            // (or might, cf. QTBUG-152745)
             // never even going to get started. It should still be destroyed, as
             // it will be (temporarily) owned by the event that we post to start
             // the timer in the target thread.
