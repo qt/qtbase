@@ -32,6 +32,7 @@ using namespace Qt::StringLiterals;
 static constexpr const char testClassName[] = "org/qtproject/qt/android/testdatapackage/QtJniObjectTestClass";
 Q_DECLARE_JNI_CLASS(QtJniObjectTestClass, testClassName)
 Q_DECLARE_JNI_CLASS(NoSuchClass, "no/such/Class")
+Q_DECLARE_JNI_CLASS(AtomicReference, "java/util/concurrent/atomic/AtomicReference")
 
 using TestClass = QtJniTypes::QtJniObjectTestClass;
 
@@ -2029,6 +2030,13 @@ void tst_QJniObject::wrapQJniObject()
     // Constructing from a real argument still works, and is still explicit.
     const QtJniTypes::String constructed(QJniObject::fromString(text).object<jstring>());
     QCOMPARE(constructed.toString(), text);
+
+    // construct() means construct, so it reaches the Java constructor that
+    // takes an Object rather than wrapping the argument.
+    const auto reference = QtJniTypes::AtomicReference::construct(plain);
+    QVERIFY(reference.isValid());
+    QVERIFY(QJniObject(reference.object()) != plain);
+    QCOMPARE(reference.callMethod<jobject>("get").toString(), text);
 
     QVERIFY(!QJniEnvironment().checkAndClearExceptions());
 }

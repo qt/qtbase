@@ -901,10 +901,17 @@ public:
     {
         return JObject(object);
     }
-    template <typename ...Args>
+    // Not JObject(args...), which would pick a conversion for a lone jobject,
+    // QJniObject or JObject argument rather than call a Java constructor.
+    template <typename ...Args
+#ifndef Q_QDOC
+        , IfValidSignatureTypes<Args...> = true
+#endif
+    >
     static JObject construct(Args &&...args)
     {
-        return JObject(std::forward<Args>(args)...);
+        return JObject(QJniObject(QtJniTypes::Traits<Class>::className(),
+                                  std::forward<Args>(args)...));
     }
     static JObject fromLocalRef(jobject lref)
     {
