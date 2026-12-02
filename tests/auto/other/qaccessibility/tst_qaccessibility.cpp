@@ -2331,6 +2331,9 @@ void tst_QAccessibility::lineEditTest()
     QVERIFY(QTestAccessibility::containsEvent(&expectedRemoveEvent5));
     QAccessibleTextInsertEvent expectedInsertEvent3(le.get(), 0, QString(1, maskChar));
     QVERIFY(QTestAccessibility::containsEvent(&expectedInsertEvent3));
+    QCOMPARE(iface->text(QAccessible::Value), QString(1, maskChar));
+    QCOMPARE(textIface->characterCount(), 1);
+    QCOMPARE(textIface->text(0, 1), QString(1, maskChar));
 
     // cleanup for remaining tests
     le->setEchoMode(QLineEdit::Normal);
