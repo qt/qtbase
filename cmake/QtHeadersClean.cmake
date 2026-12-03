@@ -151,6 +151,18 @@ function(qt_internal_add_headersclean_target module_target module_headers)
 
         separate_arguments(cxx_flags NATIVE_COMMAND ${CMAKE_CXX_FLAGS})
 
+        # Toolchain files (e.g. the Android NDK's) may specify the cross-compilation target and
+        # sysroot via CMAKE_CXX_COMPILER_TARGET and CMAKE_SYSROOT instead of CMAKE_CXX_FLAGS.
+        # CMake translates them for regular compilations, but we assemble the command line
+        # ourselves, so pass them on, or Clang will compile for the host.
+        if(CMAKE_CXX_COMPILER_TARGET
+                AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|IntelLLVM")
+            list(APPEND cxx_flags "--target=${CMAKE_CXX_COMPILER_TARGET}")
+        endif()
+        if(CMAKE_SYSROOT AND NOT APPLE AND CMAKE_CXX_SYSROOT_FLAG)
+            list(APPEND cxx_flags "${CMAKE_CXX_SYSROOT_FLAG}${CMAKE_SYSROOT}")
+        endif()
+
         if(APPLE AND CMAKE_OSX_SYSROOT)
             list(APPEND cxx_flags "${CMAKE_CXX_SYSROOT_FLAG}" "${CMAKE_OSX_SYSROOT}")
         endif()
