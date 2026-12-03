@@ -22,6 +22,7 @@ private slots:
     void task_209492();
 #if QT_CONFIG(wheelevent)
     void QTBUG_27308();
+    void explicitlyHiddenStaysHiddenOnScrollBegin();
 #endif
     void QTBUG_42871();
 };
@@ -135,6 +136,30 @@ void tst_QScrollBar::QTBUG_27308()
                       Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
     qApp->sendEvent(&testWidget, &event);
     QCOMPARE(testWidget.value(), testWidget.minimum());
+}
+
+void tst_QScrollBar::explicitlyHiddenStaysHiddenOnScrollBegin()
+{
+    QScrollBar bar(Qt::Vertical);
+    bar.hide();
+    QVERIFY(bar.isHidden());
+    QVERIFY(bar.testAttribute(Qt::WA_WState_ExplicitShowHide));
+
+    auto sendScrollPhase = [&bar](Qt::ScrollPhase phase) {
+        QWheelEvent event(QPointF(0, 0), QPointF(0, 0),
+                          QPoint(), QPoint(0, WHEEL_DELTA),
+                          Qt::NoButton, Qt::NoModifier,
+                          phase, false);
+        QApplication::sendEvent(&bar, &event);
+    };
+
+    // Make the internal transient state true first.
+    sendScrollPhase(Qt::ScrollEnd);
+    QVERIFY(bar.isHidden());
+
+    // This used to call show() and make the explicitly hidden bar visible.
+    sendScrollPhase(Qt::ScrollBegin);
+    QVERIFY(bar.isHidden());
 }
 #endif
 
