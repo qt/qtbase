@@ -14,6 +14,10 @@
 #include <qpa/qplatformintegration.h>
 #include <qpa/qwindowsysteminterface.h>
 #include <qgenericplugin.h>
+#ifdef Q_OS_ANDROID
+#include <QtCore/qjniobject.h>
+#include <QtCore/qnativeinterface.h>
+#endif
 
 #include <private/qguiapplication_p.h>
 
@@ -86,6 +90,9 @@ private slots:
     void staticFunctions();
 
     void topLevelAt();
+#ifdef Q_OS_ANDROID
+    void queuedApplicationStatesKeepOrder();
+#endif
 #ifdef Q_OS_WIN
     void windowClassIconsReleased();
 #endif
@@ -1566,5 +1573,30 @@ void tst_QGuiApplication::settableStyleHints()
     QGuiApplication::styleHints()->setKeyboardInputInterval(keyboardInputInterval);
     QCOMPARE(QGuiApplication::styleHints()->keyboardInputInterval(), keyboardInputInterval);
 }
+
+#ifdef Q_OS_ANDROID
+Q_DECLARE_JNI_CLASS(QtNative, "org/qtproject/qt/android/QtNative")
+
+void tst_QGuiApplication::queuedApplicationStatesKeepOrder()
+{
+    int argc = 1;
+    char *argv[] = { const_cast<char*>("tst_qguiapplication") };
+    QGuiApplication app(argc, argv);
+    QWindow window;
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    QSignalSpy spy(&app, &QGuiApplication::applicationStateChanged);
+
+    QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
+        for (auto state : { Qt::ApplicationHidden, Qt::ApplicationActive })
+            QtJniTypes::QtNative::callStaticMethod<void>("updateApplicationState", jint(state));
+    }).waitForFinished();
+
+    QTRY_COMPARE(spy.count(), 2);
+    QCOMPARE(spy.at(0).at(0).value<Qt::ApplicationState>(), Qt::ApplicationHidden);
+    QCOMPARE(spy.at(1).at(0).value<Qt::ApplicationState>(), Qt::ApplicationActive);
+}
+#endif
 
 QTEST_APPLESS_MAIN(tst_QGuiApplication)
