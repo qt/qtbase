@@ -124,14 +124,15 @@ QOscBundle::QOscBundle(const QByteArray &data)
             }
         } else if (subdata.startsWith(bundleIdentifier)) {
             // bundle identifier start => bundle
-            QOscBundle subBundle(subdata);
-            if (subBundle.isValid()) {
-                m_isValid = true;
-                m_immediate = isImmediate;
-                m_timeEpoch = oscTimeEpoch;
-                m_timePico = oscTimePico;
-                m_bundles.append(subBundle);
-            }
+            //
+            // we have no use for nested bundles, so skip them. (if this ever
+            // changes: the nesting depth is controlled by the sender, so it
+            // needs to be limited.)
+            qCDebug(lcTuioBundle, "Skipping nested bundle");
+            m_isValid = true;
+            m_immediate = isImmediate;
+            m_timeEpoch = oscTimeEpoch;
+            m_timePico = oscTimePico;
         } else {
             qCWarning(lcTuioBundle, "Malformed sub-data!");
             return;

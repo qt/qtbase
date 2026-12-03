@@ -21,7 +21,6 @@ public:
     explicit QOscBundle(const QByteArray &data);
 
     bool isValid() const { return m_isValid; }
-    QList<QOscBundle> bundles() const { return m_bundles; }
     QList<QOscMessage> messages() const { return m_messages; }
 
 private:
@@ -29,7 +28,6 @@ private:
     bool m_immediate;
     quint32 m_timeEpoch;
     quint32 m_timePico;
-    QList<QOscBundle> m_bundles;
     QList<QOscMessage> m_messages;
 };
 Q_DECLARE_TYPEINFO(QOscBundle, Q_RELOCATABLE_TYPE);
