@@ -14,6 +14,7 @@
 #include <QtCore/QList>
 #include <QtCore/QMap>
 #include <QtCore/QThread>
+#include <QtCore/qxptype_traits.h>
 #include <QtCore/private/qvolatile_p.h>
 
 #include "forwarddeclared.h"
@@ -2291,6 +2292,34 @@ QT_WARNING_POP
     }
 }
 
+namespace InvalidConstructs {
+template <typename A, typename B>
+using PlusResult = decltype(std::declval<A>() + std::declval<B>());
+
+// implicit initialization
+static_assert(!std::is_convertible_v<Data *, QSharedPointer<Data>>);
+static_assert(!std::is_assignable_v<QSharedPointer<Data> &, Data *>);
+static_assert(!std::is_convertible_v<Data *, QWeakPointer<Data>>);
+static_assert(!std::is_assignable_v<QWeakPointer<Data> &, Data *>);
+static_assert(!std::is_convertible_v<const Qt::Initialization &, QSharedPointer<Data>>);
+static_assert(!std::is_constructible_v<QWeakPointer<Data>, Data *>);
+
+// downcast without cast operator
+static_assert(std::is_constructible_v<QSharedPointer<Data>, QSharedPointer<DerivedData> &>);
+static_assert(!std::is_constructible_v<QSharedPointer<DerivedData>, QSharedPointer<Data> &>);
+static_assert(!std::is_assignable_v<QSharedPointer<DerivedData> &, QSharedPointer<Data> &>);
+static_assert(!std::is_convertible_v<QSharedPointer<Data>, QSharedPointer<DerivedData>>);
+
+// dropping of const
+static_assert(std::is_constructible_v<QSharedPointer<const Data>, QSharedPointer<Data> &>);
+static_assert(!std::is_constructible_v<QSharedPointer<Data>, QSharedPointer<const Data> &>);
+static_assert(!std::is_assignable_v<QSharedPointer<Data> &, QSharedPointer<const Data> &>);
+
+// arithmetic through automatic cast operators
+static_assert(!qxp::is_detected_v<PlusResult, QSharedPointer<int>, QSharedPointer<Data>>);
+static_assert(!qxp::is_detected_v<PlusResult, QSharedPointer<Data>, int>);
+} // namespace InvalidConstructs
+
 #if 0
 typedef bool (QTest::QExternalTest:: * TestFunction)(const QByteArray &body);
 Q_DECLARE_METATYPE(TestFunction)
@@ -2303,48 +2332,12 @@ void tst_QSharedPointer::invalidConstructs_data()
     // QSharedPointer<void> is not allowed
     QTest::newRow("void") << &QTest::QExternalTest::tryCompileFail << "QSharedPointer<void> ptr;";
 
-    // implicit initialization
-    QTest::newRow("implicit-initialization1")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<Data> ptr = new Data;";
-    QTest::newRow("implicit-initialization2")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<Data> ptr;"
-           "ptr = new Data;";
-    QTest::newRow("implicit-initialization3")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QWeakPointer<Data> ptr = new Data;";
-    QTest::newRow("implicit-initialization4")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QWeakPointer<Data> ptr;"
-           "ptr = new Data;";
-
     // use of forward-declared class
     QTest::newRow("creating-forward-declaration")
         << &QTest::QExternalTest::tryCompileFail
         << "QSharedPointer<ForwardDeclared>::create();";
 
-    // upcast without cast operator:
-    QTest::newRow("upcast1")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<Data> baseptr = QSharedPointer<Data>(new DerivedData);\n"
-           "QSharedPointer<DerivedData> ptr(baseptr);";
-    QTest::newRow("upcast2")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<Data> baseptr = QSharedPointer<Data>(new DerivedData);\n"
-           "QSharedPointer<DerivedData> ptr;\n"
-           "ptr = baseptr;";
-
     // dropping of const
-    QTest::newRow("const-dropping1")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<const Data> baseptr = QSharedPointer<const Data>(new Data);\n"
-           "QSharedPointer<Data> ptr(baseptr);";
-    QTest::newRow("const-dropping2")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<const Data> baseptr = QSharedPointer<const Data>(new Data);\n"
-           "QSharedPointer<Data> ptr;"
-           "ptr = baseptr;";
     QTest::newRow("const-dropping-static-cast")
         << &QTest::QExternalTest::tryCompileFail
         << "QSharedPointer<const Data> baseptr = QSharedPointer<const Data>(new Data);\n"
@@ -2370,11 +2363,6 @@ void tst_QSharedPointer::invalidConstructs_data()
         << "QSharedPointer<int> a;"
            "QSharedPointer<Data> b;\n"
            "if (a == b) return;";
-    QTest::newRow("arithmethic2")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<int> a;"
-           "QSharedPointer<Data> b;\n"
-           "if (a + b) return;";
 
     // two objects with the same pointer
     QTest::newRow("same-pointer")
@@ -2418,16 +2406,6 @@ void tst_QSharedPointer::invalidConstructs_data()
         << "QSharedPointer<Data> ptr1;\n"
            "QSharedPointer<int> ptr2 = qSharedPointerObjectCast<int>(ptr1);";
 
-    QTest::newRow("weak-pointer-from-regular-pointer")
-        << &QTest::QExternalTest::tryCompileFail
-        << "Data *ptr = nullptr;\n"
-           "QWeakPointer<Data> weakptr(ptr);\n";
-
-    QTest::newRow("shared-pointer-implicit-from-uninitialized")
-        << &QTest::QExternalTest::tryCompileFail
-        << "Data *ptr = nullptr;\n"
-           "QSharedPointer<Data> weakptr = Qt::Uninitialized;\n";
-
     QTest::newRow("incompatible-custom-deleter1")
         << &QTest::QExternalTest::tryCompileFail
         << "extern void incompatibleCustomDeleter(int *);\n"
@@ -2439,11 +2417,6 @@ void tst_QSharedPointer::invalidConstructs_data()
     QTest::newRow("incompatible-custom-lambda-deleter")
         << &QTest::QExternalTest::tryCompileFail
         << "QSharedPointer<Data> ptr(new Data, [](int *) {});\n";
-
-    QTest::newRow("incompatible-overload")
-        << &QTest::QExternalTest::tryCompileFail
-        << "void foo(QSharedPointer<DerivedData>) {}\n"
-           "void bar() { foo(QSharedPointer<Data>()); }\n";
 }
 
 void tst_QSharedPointer::invalidConstructs()
