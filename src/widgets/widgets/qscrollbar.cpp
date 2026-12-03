@@ -197,6 +197,12 @@ QStyle::SubControl QScrollBarPrivate::newHoverControl(const QPoint &pos)
     return hoverControl;
 }
 
+bool QScrollBarPrivate::isExplicitlyHidden() const
+{
+    Q_Q(const QScrollBar);
+    return q->isHidden() && q->testAttribute(Qt::WA_WState_ExplicitShowHide);
+}
+
 void QScrollBarPrivate::setTransient(bool value)
 {
     Q_Q(QScrollBar);
@@ -207,7 +213,7 @@ void QScrollBarPrivate::setTransient(bool value)
             q->initStyleOption(&opt);
             if (q->style()->styleHint(QStyle::SH_ScrollBar_Transient, &opt, q))
                 q->update();
-        } else if (!transient) {
+        } else if (!transient && !isExplicitlyHidden()) {
             q->show();
         }
     }
@@ -220,10 +226,12 @@ void QScrollBarPrivate::flash()
     q->initStyleOption(&opt);
     if (!flashed && q->style()->styleHint(QStyle::SH_ScrollBar_Transient, &opt, q)) {
         flashed = true;
-        if (!q->isVisible())
-            q->show();
-        else
-            q->update();
+        if (!isExplicitlyHidden()) {
+            if (!q->isVisible())
+                q->show();
+            else
+                q->update();
+        }
     }
     if (!flashTimer.isActive())
         flashTimer.start(0ns, q);

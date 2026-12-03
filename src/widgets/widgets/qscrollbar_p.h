@@ -48,6 +48,7 @@ public:
 
     bool transient;
     void setTransient(bool value);
+    bool isExplicitlyHidden() const;
 
     bool flashed;
     QBasicTimer flashTimer;
