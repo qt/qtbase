@@ -511,7 +511,7 @@ void QTuioHandler::process2DObjSet(const QOscMessage &message)
     tok.setVY(vy);
     tok.setAcceleration(acceleration);
     tok.setAngle(angle);
-    tok.setAngularVelocity(angularAcceleration);
+    tok.setAngularVelocity(angularVelocity);
     tok.setAngularAcceleration(angularAcceleration);
 }
 
