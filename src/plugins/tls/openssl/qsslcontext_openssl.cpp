@@ -54,7 +54,11 @@ int q_verify_cookie_callback(SSL *ssl, const unsigned char *cookie, unsigned coo
 
 static inline QString msgErrorSettingBackendConfig(const QString &why)
 {
-    return QSslSocket::tr("Error when setting the OpenSSL configuration (%1)").arg(why);
+    const QString error = QTlsBackendOpenSSL::getErrorsFromOpenSsl();
+    if (error.isEmpty())
+        return QSslSocket::tr("Error when setting the OpenSSL configuration (%1)").arg(why);
+
+    return QSslSocket::tr("Error when setting the OpenSSL configuration (%1): %2").arg(why, error);
 }
 
 static inline QString msgErrorSettingEllipticCurves(const QString &why)
@@ -784,7 +788,8 @@ void QSslContext::applyBackendConfig(QSslContext *sslContext)
     QSharedPointer<SSL_CONF_CTX> cctx(q_SSL_CONF_CTX_new(), &q_SSL_CONF_CTX_free);
     if (cctx) {
         q_SSL_CONF_CTX_set_ssl_ctx(cctx.data(), sslContext->ctx);
-        q_SSL_CONF_CTX_set_flags(cctx.data(), SSL_CONF_FLAG_FILE | SSL_CONF_FLAG_CLIENT | SSL_CONF_FLAG_SERVER);
+        q_SSL_CONF_CTX_set_flags(cctx.data(), SSL_CONF_FLAG_FILE | SSL_CONF_FLAG_SHOW_ERRORS |
+                                              SSL_CONF_FLAG_CLIENT | SSL_CONF_FLAG_SERVER);
 
         for (auto i = conf.constBegin(); i != conf.constEnd(); ++i) {
             if (i.key() == "Qt-OCSP-response") // This never goes to SSL_CONF_cmd().
