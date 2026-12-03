@@ -403,6 +403,7 @@ void QTimer::singleShotImpl(std::chrono::nanoseconds ns, Qt::TimerType timerType
     \fn void QTimer::singleShot(int msec, const QObject *receiver, const char *member)
     \reentrant
     \deprecated [6.8] Use the chrono overloads.
+
     This static function calls a slot after a given time interval.
 
     It is very convenient to use this function because you do not need
@@ -428,6 +429,7 @@ void QTimer::singleShotImpl(std::chrono::nanoseconds ns, Qt::TimerType timerType
     \overload
     \reentrant
     \deprecated [6.8] Use the chrono overloads.
+
     This static function calls a slot after a given time interval.
 
     It is very convenient to use this function because you do not need
