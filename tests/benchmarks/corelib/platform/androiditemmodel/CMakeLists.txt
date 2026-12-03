@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 #####################################################################
-## tst_androiditemmodel Test:
+## tst_bench_androiditemmodel Test:
 #####################################################################
 
 if(NOT QT_BUILD_STANDALONE_TESTS AND NOT QT_BUILDING_QT)
@@ -11,7 +11,7 @@ if(NOT QT_BUILD_STANDALONE_TESTS AND NOT QT_BUILDING_QT)
     find_package(Qt6BuildInternals REQUIRED COMPONENTS STANDALONE_TEST)
 endif()
 
-qt_internal_add_test(tst_androiditemmodel
+qt_internal_add_test(tst_bench_androiditemmodel
     SOURCES
         tst_bench_androiditemmodel.cpp
     LIBRARIES
@@ -19,6 +19,6 @@ qt_internal_add_test(tst_androiditemmodel
         Qt::CorePrivate
 )
 
-set_property(TARGET tst_androiditemmodel PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
+set_property(TARGET tst_bench_androiditemmodel PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
     ${CMAKE_CURRENT_SOURCE_DIR}/testdata
 )
