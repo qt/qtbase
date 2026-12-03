@@ -32,6 +32,9 @@ SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GFDL-1.3-no-invariants-only
     {% endif %}
     {% endif %}
 
+    {% if length(default(deprecationNote, [])) > 0 %}
+    <p>{% set note = deprecationNote %}{% include "partials/html/deprecation_note.html" %}</p>
+    {% endif %}
     {% include "partials/html/content_blocks.html" %}
 
     {% if hasCollection %}{% if not collection.noAutoList %}
