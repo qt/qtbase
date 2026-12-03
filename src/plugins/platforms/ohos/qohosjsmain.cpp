@@ -1809,7 +1809,13 @@ void updateApplicationState(int state)
 
 bool blockEventLoopsWhenSuspended()
 {
-    static bool block = qEnvironmentVariableIntValue("QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED") != 0;
+    static const bool block = []() {
+        const QByteArray envVarBytes = qgetenv("QT_BLOCK_EVENT_LOOPS_WHEN_SUSPENDED");
+        bool parsedAsInt = false;
+        const int intValue = envVarBytes.toInt(&parsedAsInt);
+        return parsedAsInt  ? intValue != 0
+                            : envVarBytes.compare("true", Qt::CaseInsensitive) == 0;
+    }();
     return block;
 }
 
