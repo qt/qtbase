@@ -19,6 +19,9 @@
 #include <QRect>
 #include <qmath.h>
 
+#include <algorithm>
+#include <initializer_list>
+
 QT_BEGIN_NAMESPACE
 
 Q_LOGGING_CATEGORY(lcTuioHandler, "qt.qpa.tuio.handler")
@@ -30,6 +33,18 @@ Q_LOGGING_CATEGORY(lcTuioSet, "qt.qpa.tuio.set")
 // Forcing delivery makes it easy to use simulators in the same machine
 // and forget about headaches about unfocused TUIO windows.
 static bool forceDelivery = qEnvironmentVariableIsSet("QT_TUIOTOUCH_DELIVER_WITHOUT_FOCUS");
+
+static bool allFinite(std::initializer_list<float> values)
+{
+    return std::all_of(values.begin(), values.end(), [](float f) { return qIsFinite(f); });
+}
+
+// Positions are normalized. Be lenient towards devices that slightly exceed
+// the range (e.g. because of calibration issues) by clamping.
+static float boundedPosition(float position)
+{
+    return qBound(0.0f, position, 1.0f);
+}
 
 QTuioHandler::QTuioHandler(const QString &specification)
 {
@@ -284,6 +299,11 @@ void QTuioHandler::process2DCurSet(const QOscMessage &message)
     float vy = arguments.at(5).toFloat();
     float acceleration = arguments.at(6).toFloat();
 
+    if (!allFinite({x, y, vx, vy, acceleration})) {
+        qCWarning(lcTuioSet) << "Ignoring malformed TUIO set message with non-finite values: " << arguments;
+        return;
+    }
+
     QMap<int, QTuioCursor>::Iterator it = m_activeCursors.find(cursorId);
     if (it == m_activeCursors.end()) {
         qCWarning(lcTuioSet) << "Ignoring malformed TUIO set for nonexistent cursor " << cursorId;
@@ -292,8 +312,8 @@ void QTuioHandler::process2DCurSet(const QOscMessage &message)
 
     qCDebug(lcTuioSet) << "Processing SET for " << cursorId << " x: " << x << y << vx << vy << acceleration;
     QTuioCursor &cur = *it;
-    cur.setX(x);
-    cur.setY(y);
+    cur.setX(boundedPosition(x));
+    cur.setY(boundedPosition(y));
     cur.setVX(vx);
     cur.setVY(vy);
     cur.setAcceleration(acceleration);
@@ -456,6 +476,11 @@ void QTuioHandler::process2DObjSet(const QOscMessage &message)
     float acceleration = arguments.at(9).toFloat();
     float angularAcceleration = arguments.at(10).toFloat();
 
+    if (!allFinite({x, y, angle, vx, vy, angularVelocity, acceleration, angularAcceleration})) {
+        qCWarning(lcTuioSet) << "Ignoring malformed TUIO set message with non-finite values: " << arguments;
+        return;
+    }
+
     QMap<int, QTuioToken>::Iterator it = m_activeTokens.find(id);
     if (it == m_activeTokens.end()) {
         qCWarning(lcTuioSet) << "Ignoring malformed TUIO set for nonexistent token " << classId;
@@ -466,8 +491,8 @@ void QTuioHandler::process2DObjSet(const QOscMessage &message)
                           "vel" << vx << vy << angularVelocity << "acc" << acceleration << angularAcceleration;
     QTuioToken &tok = *it;
     tok.setClassId(classId);
-    tok.setX(x);
-    tok.setY(y);
+    tok.setX(boundedPosition(x));
+    tok.setY(boundedPosition(y));
     tok.setVX(vx);
     tok.setVY(vy);
     tok.setAcceleration(acceleration);
