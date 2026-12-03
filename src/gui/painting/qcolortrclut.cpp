@@ -39,8 +39,8 @@ void QColorTrcLut::setFromGamma(float gamma, Direction dir)
         if (!m_toLinear)
             m_toLinear.reset(new ushort[Resolution + 1]);
         for (int i = 0; i <= Resolution; ++i) {
-            const int val = qRound(qPow(i * iRes, gamma) * (255 * 256));
-            m_toLinear[i] = qBound(0, val, 65280);
+            const float val = qPow(i * iRes, gamma) * (255 * 256);
+            m_toLinear[i] = qRound(qBound(0.f, val, 65280.f));
         }
     }
 
@@ -60,10 +60,10 @@ void QColorTrcLut::setFromTransferFunction(const QColorTransferFunction &fun, Di
         if (!m_toLinear)
             m_toLinear.reset(new ushort[Resolution + 1]);
         for (int i = 0; i <= Resolution; ++i) {
-            const int val = qRound(fun.apply(i * iRes)* (255 * 256));
+            const float val = fun.apply(i * iRes)* (255 * 256);
             if (val > 65280 && i < m_unclampedToLinear)
                 m_unclampedToLinear = i;
-            m_toLinear[i] = qBound(0, val, 65280);
+            m_toLinear[i] = qRound(qBound(0.f, val, 65280.f));
         }
     }
 
@@ -83,10 +83,10 @@ void QColorTrcLut::setFromTransferGenericFunction(const QColorTransferGenericFun
         if (!m_toLinear)
             m_toLinear.reset(new ushort[Resolution + 1]);
         for (int i = 0; i <= Resolution; ++i) {
-            const int val = qRound(fun.apply(i * iRes) * (255 * 256));
+            const float val = fun.apply(i * iRes) * (255 * 256);
             if (val > 65280 && i < m_unclampedToLinear)
                 m_unclampedToLinear = i;
-            m_toLinear[i] = qBound(0, val, 65280);
+            m_toLinear[i] = qRound(qBound(0.f, val, 65280.f));
         }
     }
 
