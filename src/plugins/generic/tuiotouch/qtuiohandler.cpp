@@ -426,7 +426,7 @@ void QTuioHandler::process2DObjAlive(const QOscMessage &message)
 void QTuioHandler::process2DObjSet(const QOscMessage &message)
 {
     QList<QVariant> arguments = message.arguments();
-    if (arguments.size() < 7) {
+    if (arguments.size() < 11) {
         qCWarning(lcTuioSet) << "Ignoring malformed TUIO set message with too few arguments: " << arguments.size();
         return;
     }
