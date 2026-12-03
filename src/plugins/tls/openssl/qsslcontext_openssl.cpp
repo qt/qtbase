@@ -799,25 +799,22 @@ void QSslContext::applyBackendConfig(QSslContext *sslContext)
 
             const QByteArray &value = i.value().toByteArray();
             const int result = q_SSL_CONF_cmd(cctx.data(), i.key().constData(), value.constData());
-            if (result == 2)
+            if (result > 0)
                 continue;
 
             sslContext->errorCode = QSslError::UnspecifiedError;
-            switch (result) {
-            case 0:
+            if (result == 0) {
                 sslContext->errorStr = msgErrorSettingBackendConfig(
                     QSslSocket::tr("An error occurred attempting to set %1 to %2")
                             .arg(i.key(), value));
                 return;
-            case 1:
-                sslContext->errorStr = msgErrorSettingBackendConfig(
-                    QSslSocket::tr("Wrong value for %1 (%2)").arg(i.key(), value));
-                return;
-            default:
-                sslContext->errorStr = msgErrorSettingBackendConfig(
-                    QSslSocket::tr("Unrecognized command %1 = %2").arg(i.key(), value));
-                return;
             }
+
+            sslContext->errorStr = msgErrorSettingBackendConfig(
+                QSslSocket::tr("Unrecognized command %1 = %2")
+                        .arg(QStringLiteral("SSL_CONF_cmd(%1, %2)").arg(i.key(), value))
+                        .arg(result));
+            return;
         }
 
         if (q_SSL_CONF_CTX_finish(cctx.data()) == 0) {
