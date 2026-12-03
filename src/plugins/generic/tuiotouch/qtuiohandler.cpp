@@ -46,21 +46,32 @@ static float boundedPosition(float position)
     return qBound(0.0f, position, 1.0f);
 }
 
+static quint16 parsePort(const QString &argument, quint16 defaultPort)
+{
+    const QString portString = argument.section('=', 1, 1);
+    bool ok = false;
+    const quint16 port = portString.toUShort(&ok);
+    if (!ok || port == 0) {
+        qCWarning(lcTuioHandler) << "Invalid port" << portString << "specified, using" << defaultPort;
+        return defaultPort;
+    }
+    return port;
+}
+
 QTuioHandler::QTuioHandler(const QString &specification)
 {
     QStringList args = specification.split(':');
-    int portNumber = 3333;
+    const quint16 defaultPortNumber = 3333;
+    quint16 portNumber = defaultPortNumber;
     int rotationAngle = 0;
     bool invertx = false;
     bool inverty = false;
 
     for (int i = 0; i < args.size(); ++i) {
         if (args.at(i).startsWith("udp=")) {
-            QString portString = args.at(i).section('=', 1, 1);
-            portNumber = portString.toInt();
+            portNumber = parsePort(args.at(i), defaultPortNumber);
         } else if (args.at(i).startsWith("tcp=")) {
-            QString portString = args.at(i).section('=', 1, 1);
-            portNumber = portString.toInt();
+            portNumber = parsePort(args.at(i), defaultPortNumber);
             qCWarning(lcTuioHandler) << "TCP is not yet supported. Falling back to UDP on " << portNumber;
         } else if (args.at(i) == "invertx") {
             invertx = true;
