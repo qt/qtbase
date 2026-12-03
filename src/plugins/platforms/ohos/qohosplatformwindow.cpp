@@ -91,7 +91,7 @@ void QOhosPlatformWindow::setGeometry(const QRect &rect)
 {
     const bool frameTopLeftGiven =
         qt_window_private(window())->positionPolicy == QWindowPrivate::WindowFrameInclusive;
-    const QMargins margins = frameMargins();
+    const QMargins margins = frameMarginsOnScreen(geometryConversionScreen(rect));
     const QRect clientRect = frameTopLeftGiven
         ? rect.translated(margins.left(), margins.top())
         : rect;
@@ -221,6 +221,19 @@ Qt::WindowFlags QOhosPlatformWindow::windowFlags() const
 QRect QOhosPlatformWindow::lastRequestedWindowFrameGeometry() const
 {
     return m_lastRequestedWindowFrameGeometry;
+}
+
+const QPlatformScreen *QOhosPlatformWindow::geometryConversionScreen(const QRect &rect) const
+{
+    const bool frameTopLeftGiven =
+        qt_window_private(window())->positionPolicy == QWindowPrivate::WindowFrameInclusive;
+    if (frameTopLeftGiven || rect.topLeft() == geometry().topLeft())
+        return QPlatformWindow::screen();
+
+    const QPlatformScreen *screen = screenForGeometry(rect);
+    if (screen != nullptr && screen->geometry().intersects(rect))
+        return screen;
+    return QPlatformWindow::screen();
 }
 
 void QOhosPlatformWindow::propagateSizeHints()
