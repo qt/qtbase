@@ -422,9 +422,11 @@ void QAndroidPlatformWindow::applicationStateChanged(Qt::ApplicationState)
     if (isExposed())
         region = QRect(QPoint(), geometry().size());
 
-    QWindowSystemInterface::handleExposeEvent(window(), region);
+    // Deliver synchronously, flushing the queue here would run later application
+    // state events nested inside this applicationStateChanged emission.
+    QWindowSystemInterface::handleExposeEvent<QWindowSystemInterface::SynchronousDelivery>(
+        window(), region);
     sendChildExposeEvents();
-    QWindowSystemInterface::flushWindowSystemEvents();
 }
 
 void QAndroidPlatformWindow::sendChildExposeEvents() const
@@ -438,7 +440,8 @@ void QAndroidPlatformWindow::sendChildExposeEvents() const
         QRegion region;
         if (platformChild->isExposed())
             region = QRect(QPoint(), platformChild->geometry().size());
-        QWindowSystemInterface::handleExposeEvent(child, region);
+        QWindowSystemInterface::handleExposeEvent<QWindowSystemInterface::SynchronousDelivery>(
+            child, region);
         platformChild->sendChildExposeEvents();
     }
 }
