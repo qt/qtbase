@@ -39,9 +39,9 @@ SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GFDL-1.3-no-invariants-only
     {% endif %}
 
     {% if status.id == "deprecated" %}
-    <p><b>This {{ typeNoun }} is deprecated{% if default(deprecatedSince, "") != "" %}{{ " " }}since {{ escape_html(deprecatedSinceQualified) }}{% endif %}. We strongly advise against using it in new code.</b></p>
+    <p><b>This {{ typeNoun }} is deprecated{% if default(deprecatedSince, "") != "" %}{{ " " }}since {{ escape_html(deprecatedSinceQualified) }}{% endif %}. We strongly advise against using it in new code.</b>{% if length(default(deprecationNote, [])) > 0 %}{{ " " }}{% set note = deprecationNote %}{% include "partials/html/deprecation_note.html" %}{% endif %}</p>
     {% else if status.id == "active" and default(deprecatedSince, "") != "" %}
-    <p>This {{ typeNoun }} is scheduled for deprecation in version {{ escape_html(deprecatedSince) }}.</p>
+    <p>This {{ typeNoun }} is scheduled for deprecation in version {{ escape_html(deprecatedSince) }}.{% if length(default(deprecationNote, [])) > 0 %}{{ " " }}{% set note = deprecationNote %}{% include "partials/html/deprecation_note.html" %}{% endif %}</p>
     {% endif %}
     {% if hasQmlType %}{% if qmlType.isSingleton %}
     <p><b>Note:</b> This type is a QML singleton. The type isn't creatable and only a single
