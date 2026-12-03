@@ -2130,8 +2130,12 @@ Q_IMPL_EVENT_COMMON(QContextMenuEvent)
     position explicitly.
 */
 QContextMenuEvent::QContextMenuEvent(Reason reason, const QPoint &pos)
-    : QContextMenuEvent(reason, pos, QPoint())
+    : QContextMenuEvent(pos, QPoint(), Qt::NoModifier,
+                        reason == Keyboard ? QInputDevice::primaryKeyboard()
+                                           : QPointingDevice::primaryPointingDevice())
 {
+    // Preserve explicit reason, e.g. Other, which is not resolvable from device
+    m_reason = reason;
 #ifndef QT_NO_CURSOR
     m_globalPos = QCursor::pos();
 #endif
