@@ -1057,6 +1057,7 @@ QAbstractItemDelegate *QAbstractItemView::itemDelegateForColumn(int column) cons
 /*!
     \fn QAbstractItemDelegate *QAbstractItemView::itemDelegate(const QModelIndex &index) const
     \deprecated Use itemDelegateForIndex() instead.
+
     Returns the item delegate used by this view and model for
     the given \a index.
 */

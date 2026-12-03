@@ -247,6 +247,7 @@ QBitmap QBitmap::fromPixmap(const QPixmap &pixmap)
 #if QT_DEPRECATED_SINCE(6, 0)
 /*!
     \deprecated [6.0] Use fromPixmap instead.
+
     Constructs a bitmap that is a copy of the given \a pixmap.
 
     If the pixmap has a depth greater than 1, the resulting bitmap

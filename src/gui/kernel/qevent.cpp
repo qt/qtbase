@@ -2884,6 +2884,7 @@ Q_IMPL_POINTER_EVENT(QTabletEvent)
 /*!
     \fn const QPointF &QTabletEvent::globalPosF() const
     \deprecated [6.0] Use globalPosition() instead.
+
     Returns the global position of the device \e{at the time of the
     event}. This is important on asynchronous windows systems like X11;
     whenever you move your widgets around in response to mouse events,
