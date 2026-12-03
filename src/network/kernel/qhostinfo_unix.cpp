@@ -23,6 +23,14 @@
 #  define _PATH_RESCONF "/etc/resolv.conf"
 #endif
 
+#if QT_CONFIG(libresolv)
+// A weaker overload that gets called on systems that don't define a real res_ndestroy.
+[[maybe_unused]] static inline void res_ndestroy(void *ptr)
+{
+    res_nclose(static_cast<res_state>(ptr));
+}
+#endif
+
 QT_BEGIN_NAMESPACE
 
 using namespace Qt::StringLiterals;
@@ -108,7 +116,7 @@ QString QHostInfo::localDomainName()
     std::remove_pointer_t<res_state> state = {};
     if (res_ninit(&state) == 0) {
         // using thread-safe version
-        auto guard = qScopeGuard([&] { res_nclose(&state); });
+        auto guard = qScopeGuard([&] { res_ndestroy(&state); });
         return domainNameFromRes(&state);
     }
 
