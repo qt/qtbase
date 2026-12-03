@@ -30,6 +30,16 @@
 #include <qgraphicsproxywidget.h>
 #endif
 #include <qfontdatabase.h>
+#include <qscopeguard.h>
+#include <private/qfont_p.h>
+#include <private/qfontengine_p.h>
+#include <private/qtextureglyphcache_p.h>
+
+#ifdef QT_BUILD_INTERNAL
+QT_BEGIN_NAMESPACE
+Q_AUTOTEST_EXPORT void qt_setQtEnableTestFont(bool value);
+QT_END_NAMESPACE
+#endif
 
 Q_DECLARE_METATYPE(QGradientStops)
 Q_DECLARE_METATYPE(QPainterPath)
@@ -297,6 +307,8 @@ private slots:
     void alphaBlitToNonAlphaFormats();
 
     void floatRounding();
+
+    void oversizedCachedGlyph();
 
 private:
     void fillData();
@@ -5874,6 +5886,38 @@ void tst_QPainter::floatRounding()
 
     QPolygonF poly = stroker.createStroke(pp).toFillPolygon();
     p.drawPolygon(poly);
+}
+
+void tst_QPainter::oversizedCachedGlyph()
+{
+#ifdef QT_BUILD_INTERNAL
+    // The box engine is not smoothly scalable, so the raster engine always uses the glyph cache
+    qt_setQtEnableTestFont(true);
+    const auto cleanup = qScopeGuard([] { qt_setQtEnableTestFont(false); });
+    QFont font("__Qt__Box__Engine__");
+    font.setPixelSize(12);
+    QFontEngine *fontEngine = QFontPrivate::get(font)->engineForScript(QChar::Script_Common);
+    QVERIFY(fontEngine);
+
+    // Glyph bounding box exceeds the glyph size limit, so must not reserve cache space
+    const QTransform transform(75.4, 212.9, 164.0, 100000.0, 0.0, 195.0);
+    const glyph_t glyph = fontEngine->glyphIndex('Q');
+    const QFixedPoint position;
+    QImageTextureGlyphCache cache(QFontEngine::Format_A8, transform);
+    QVERIFY(cache.populate(fontEngine, 1, &glyph, &position, {}));
+    cache.fillInPendingGlyphs();
+    QVERIFY(cache.image().height() <= 4096);
+
+    QImage img(64, 64, QImage::Format_ARGB32_Premultiplied);
+    img.fill(0);
+    QPainter p(&img);
+    p.setFont(font);
+    p.setTransform(transform);
+    p.drawText(QPointF(0, 0), QStringLiteral("Q"));
+    p.end();
+#else
+    QSKIP("Test requires QT_BUILD_INTERNAL");
+#endif
 }
 
 QTEST_MAIN(tst_QPainter)

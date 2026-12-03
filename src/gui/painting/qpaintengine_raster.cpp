@@ -2835,6 +2835,8 @@ bool QRasterPaintEngine::drawCachedGlyphs(int numGlyphs, const glyph_t *glyphs,
         cache->fillInPendingGlyphs();
 
         const QImage &image = cache->image();
+        if (image.isNull())
+            return false;
         qsizetype bpl = image.bytesPerLine();
 
         int depth = image.depth();
