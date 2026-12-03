@@ -3,7 +3,6 @@
 
 #include <qarkui/input.h>
 
-#include <qarkui/displaymanager.h>
 #include <qarkui/qarkuiutils.h>
 #include <qohoskeymodifiers.h>
 
@@ -101,7 +100,9 @@ std::optional<MouseEvent> MouseEvent::createFromNativeEvent(const ::Input_MouseE
         .button = optMappedButton.value(),
         .action = optMappedAction.value(),
         .displayPosition = displayPosition,
-        .globalPosition = mapFromDisplayToGlobal(displayPosition, displayId),
+        .globalPosition = QPoint(
+            ::OH_Input_GetMouseEventGlobalX(event),
+            ::OH_Input_GetMouseEventGlobalY(event)),
         .actionTime = std::chrono::microseconds(::OH_Input_GetMouseEventActionTime(event)),
     };
 
@@ -130,7 +131,9 @@ std::optional<TouchEvent> TouchEvent::createFromNativeEvent(const ::Input_TouchE
         .jsWindowId = jsWindowId,
         .jsDisplayId = displayId,
         .displayPosition = displayPosition,
-        .globalPosition = mapFromDisplayToGlobal(displayPosition, displayId),
+        .globalPosition = QPoint(
+            ::OH_Input_GetTouchEventGlobalX(event),
+            ::OH_Input_GetTouchEventGlobalY(event)),
         .action = optMappedAction.value(),
         .fingerId = ::OH_Input_GetTouchEventFingerId(event),
         .actionTime = std::chrono::microseconds(::OH_Input_GetTouchEventActionTime(event)),
