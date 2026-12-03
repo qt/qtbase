@@ -133,8 +133,11 @@ bool QTextureGlyphCache::populate(QFontEngine *fontEngine,
         GlyphAndSubPixelPosition key(glyph, subPixelPosition);
         int glyph_width = metrics.width.ceil().toInt();
         int glyph_height = metrics.height.ceil().toInt();
-        if (glyph_height == 0 || glyph_width == 0) {
-            // Avoid multiple calls to boundingBox() for non-printable characters
+        if (glyph_height == 0 || glyph_width == 0
+            || QFontEngine::glyphBoundingBoxExceedsLimit(
+                    metrics.width.toReal(), metrics.height.toReal(),
+                    fontEngine->effectivePixelSizeSquared(m_transform))) {
+            // Avoid multiple calls to boundingBox() for non-printable or oversized glyphs
             Coord c = { 0, 0, 0, 0, 0, 0 };
             coords.insert(key, c);
             continue;
