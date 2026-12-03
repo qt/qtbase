@@ -21,3 +21,14 @@ qt_internal_add_test(tst_qsharedpointer
         Qt::CorePrivate
         Qt::TestPrivate
 )
+
+if(TARGET Qt6::Core)
+    # In-tree build: find the Qt packages in the build dir.
+    qt_internal_set_up_build_dir_package_paths()
+endif()
+find_package(Qt6 REQUIRED COMPONENTS TestInternalsPrivate)
+set(compilefail_args "")
+if(CMAKE_TOOLCHAIN_FILE)
+    list(APPEND compilefail_args "-DTEST_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}")
+endif()
+qt_internal_add_RunCMake_test(qsharedpointer_compilefail TEST_DIR compilefail ${compilefail_args})
