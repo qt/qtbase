@@ -92,6 +92,11 @@ QTuioHandler::QTuioHandler(const QString &specification)
         return;
     }
 
+    qCWarning(lcTuioHandler,
+              "TUIO touch input is enabled and accepts unauthenticated input from the network "
+              "on UDP port %d. Only use this in a safe environment.",
+              int(m_socket.localPort()));
+
     connect(&m_socket, &QUdpSocket::readyRead, this, &QTuioHandler::processPackets);
 }
 
