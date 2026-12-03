@@ -2292,6 +2292,7 @@ QT_WARNING_POP
     }
 }
 
+// Invalid constructs that are hard errors instead of SFINAE failures are in compilefail.cpp.
 namespace InvalidConstructs {
 template <typename A, typename B>
 using PlusResult = decltype(std::declval<A>() + std::declval<B>());
@@ -2329,41 +2330,6 @@ void tst_QSharedPointer::invalidConstructs_data()
     QTest::addColumn<QString>("code");
     QTest::newRow("sanity-checking") << &QTest::QExternalTest::tryCompile << "";
 
-    // QSharedPointer<void> is not allowed
-    QTest::newRow("void") << &QTest::QExternalTest::tryCompileFail << "QSharedPointer<void> ptr;";
-
-    // use of forward-declared class
-    QTest::newRow("creating-forward-declaration")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<ForwardDeclared>::create();";
-
-    // dropping of const
-    QTest::newRow("const-dropping-static-cast")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<const Data> baseptr = QSharedPointer<const Data>(new Data);\n"
-        "qSharedPointerStaticCast<DerivedData>(baseptr);";
-#ifndef QTEST_NO_RTTI
-    QTest::newRow("const-dropping-dynamic-cast")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<const Data> baseptr = QSharedPointer<const Data>(new Data);\n"
-        "qSharedPointerDynamicCast<DerivedData>(baseptr);";
-#endif
-    QTest::newRow("const-dropping-object-cast1")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<const QObject> baseptr = QSharedPointer<const QObject>(new QObject);\n"
-        "qSharedPointerObjectCast<QCoreApplication>(baseptr);";
-    QTest::newRow("const-dropping-object-cast2")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<const QObject> baseptr = QSharedPointer<const QObject>(new QObject);\n"
-        "qobject_cast<QCoreApplication *>(baseptr);";
-
-    // arithmethics through automatic cast operators
-    QTest::newRow("arithmethic1")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<int> a;"
-           "QSharedPointer<Data> b;\n"
-           "if (a == b) return;";
-
     // two objects with the same pointer
     QTest::newRow("same-pointer")
         << &QTest::QExternalTest::tryRunFail
@@ -2384,39 +2350,6 @@ void tst_QSharedPointer::invalidConstructs_data()
         << "Data *aData = new Data;\n"
            "QSharedPointer<Data> ptr1 = QSharedPointer<Data>(aData);"
            "ptr1 = QSharedPointer<Data>(aData);";
-
-    // any type of cast for unrelated types:
-    // (we have no reinterpret_cast)
-    QTest::newRow("invalid-cast1")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<Data> ptr1;\n"
-           "QSharedPointer<int> ptr2 = qSharedPointerStaticCast<int>(ptr1);";
-#ifndef QTEST_NO_RTTI
-    QTest::newRow("invalid-cast2")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<Data> ptr1;\n"
-           "QSharedPointer<int> ptr2 = qSharedPointerDynamicCast<int>(ptr1);";
-#endif
-    QTest::newRow("invalid-cast3")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<Data> ptr1;\n"
-           "QSharedPointer<int> ptr2 = qSharedPointerConstCast<int>(ptr1);";
-    QTest::newRow("invalid-cast4")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<Data> ptr1;\n"
-           "QSharedPointer<int> ptr2 = qSharedPointerObjectCast<int>(ptr1);";
-
-    QTest::newRow("incompatible-custom-deleter1")
-        << &QTest::QExternalTest::tryCompileFail
-        << "extern void incompatibleCustomDeleter(int *);\n"
-           "QSharedPointer<Data> ptr(new Data, incompatibleCustomDeleter);\n";
-    QTest::newRow("incompatible-custom-deleter2")
-        << &QTest::QExternalTest::tryCompileFail
-        << "struct IncompatibleCustomDeleter { void operator()(int *); };\n"
-           "QSharedPointer<Data> ptr(new Data, IncompatibleCustomDeleter());\n";
-    QTest::newRow("incompatible-custom-lambda-deleter")
-        << &QTest::QExternalTest::tryCompileFail
-        << "QSharedPointer<Data> ptr(new Data, [](int *) {});\n";
 }
 
 void tst_QSharedPointer::invalidConstructs()
