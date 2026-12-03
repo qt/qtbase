@@ -272,16 +272,31 @@ void QFontEngine::getGlyphPositions(const QGlyphLayout &glyphs, const QTransform
     QFixed xpos;
     QFixed ypos;
 
+    // A translation out of QFixed range is handled like a transform, checking each glyph
     const bool transform = matrix.m11() != 1.
                            || matrix.m12() != 0.
                            || matrix.m21() != 0.
-                           || matrix.m22() != 1.;
+                           || matrix.m22() != 1.
+                           || !QFixedPoint::isInRange(QPointF(matrix.dx(), matrix.dy()));
     if (!transform) {
         xpos = QFixed::fromReal(matrix.dx());
         ypos = QFixed::fromReal(matrix.dy());
     }
 
     int current = 0;
+    auto addGlyph = [&](glyph_t glyph, QFixed x, QFixed y) {
+        QFixedPoint pos(x, y);
+        if (transform) {
+            const QPointF gpos = QPointF(x.toReal(), y.toReal()) * matrix;
+            if (!QFixedPoint::isInRange(gpos))
+                return; // drop it, as it is outside any raster device anyway
+            pos = QFixedPoint::fromPointF(gpos);
+        }
+        positions[current] = pos;
+        glyphs_out[current] = glyph;
+        ++current;
+    };
+
     if (flags & QTextItem::RightToLeft) {
         int i = glyphs.numGlyphs;
         int totalKashidas = 0;
@@ -302,18 +317,7 @@ void QFontEngine::getGlyphPositions(const QGlyphLayout &glyphs, const QTransform
             }
             xpos -= glyphs.advances[i];
 
-            QFixed gpos_x = xpos + glyphs.offsets[i].x;
-            QFixed gpos_y = ypos + glyphs.offsets[i].y;
-            if (transform) {
-                QPointF gpos(gpos_x.toReal(), gpos_y.toReal());
-                gpos = gpos * matrix;
-                gpos_x = QFixed::fromReal(gpos.x());
-                gpos_y = QFixed::fromReal(gpos.y());
-            }
-            positions[current].x = gpos_x;
-            positions[current].y = gpos_y;
-            glyphs_out[current] = glyphs.glyphs[i];
-            ++current;
+            addGlyph(glyphs.glyphs[i], xpos + glyphs.offsets[i].x, ypos + glyphs.offsets[i].y);
             if (glyphs.justifications[i].nKashidas) {
                 QChar ch = u'\x640'; // Kashida character
 
@@ -328,19 +332,7 @@ void QFontEngine::getGlyphPositions(const QGlyphLayout &glyphs, const QTransform
 
                 for (uint k = 0; k < glyphs.justifications[i].nKashidas; ++k) {
                     xpos -= kashidaWidth;
-
-                    QFixed gpos_x = xpos + glyphs.offsets[i].x;
-                    QFixed gpos_y = ypos + glyphs.offsets[i].y;
-                    if (transform) {
-                        QPointF gpos(gpos_x.toReal(), gpos_y.toReal());
-                        gpos = gpos * matrix;
-                        gpos_x = QFixed::fromReal(gpos.x());
-                        gpos_y = QFixed::fromReal(gpos.y());
-                    }
-                    positions[current].x = gpos_x;
-                    positions[current].y = gpos_y;
-                    glyphs_out[current] = kashidaGlyph;
-                    ++current;
+                    addGlyph(kashidaGlyph, xpos + glyphs.offsets[i].x, ypos + glyphs.offsets[i].y);
                 }
             } else {
                 xpos -= QFixed::fromFixed(glyphs.justifications[i].space_18d6);
@@ -365,15 +357,9 @@ void QFontEngine::getGlyphPositions(const QGlyphLayout &glyphs, const QTransform
         } else {
             while (i < glyphs.numGlyphs) {
                 if (!glyphs.attributes[i].dontPrint) {
-                    QFixed gpos_x = xpos + glyphs.offsets[i].x;
-                    QFixed gpos_y = ypos + glyphs.offsets[i].y;
-                    QPointF gpos(gpos_x.toReal(), gpos_y.toReal());
-                    gpos = gpos * matrix;
-                    positions[current].x = QFixed::fromReal(gpos.x());
-                    positions[current].y = QFixed::fromReal(gpos.y());
-                    glyphs_out[current] = glyphs.glyphs[i];
+                    addGlyph(glyphs.glyphs[i], xpos + glyphs.offsets[i].x,
+                             ypos + glyphs.offsets[i].y);
                     xpos += glyphs.advances[i] + QFixed::fromFixed(glyphs.justifications[i].space_18d6);
-                    ++current;
                 }
                 ++i;
             }

@@ -35,6 +35,7 @@ public:
 
     constexpr static QFixed fromReal(qreal r) { return fromFixed((int)(r*qreal(64))); }
     constexpr static QFixed fromFixed(int fixed) { return QFixed(fixed,0); } // uses private ctor
+    constexpr static bool isInRange(qreal r);
 
     constexpr inline int value() const { return val; }
     inline void setValue(int value) { val = value; }
@@ -127,6 +128,9 @@ Q_DECLARE_TYPEINFO(QFixed, Q_PRIMITIVE_TYPE);
 
 #define QFIXED_MAX (INT_MAX/256)
 
+// Within QFIXED_MAX, leaving headroom for arithmetic; false for NaN
+constexpr inline bool QFixed::isInRange(qreal r) { return qAbs(r) < qreal(QFIXED_MAX); }
+
 constexpr inline int qRound(QFixed f) { return f.toInt(); }
 constexpr inline int qFloor(QFixed f) { return f.floor().truncate(); }
 
@@ -168,6 +172,10 @@ struct QFixedPoint {
     constexpr static QFixedPoint fromPointF(const QPointF &p) {
         return QFixedPoint(QFixed::fromReal(p.x()), QFixed::fromReal(p.y()));
     }
+    constexpr static bool isInRange(const QPointF &p)
+    {
+        return QFixed::isInRange(p.x()) && QFixed::isInRange(p.y());
+    }
     constexpr inline bool operator==(const QFixedPoint &other) const
     {
         return x == other.x && y == other.y;
@@ -188,6 +196,10 @@ struct QFixedSize {
     constexpr QSizeF toSizeF() const { return QSizeF(width.toReal(), height.toReal()); }
     constexpr static QFixedSize fromSizeF(const QSizeF &s) {
         return QFixedSize(QFixed::fromReal(s.width()), QFixed::fromReal(s.height()));
+    }
+    constexpr static bool isInRange(const QSizeF &s)
+    {
+        return QFixed::isInRange(s.width()) && QFixed::isInRange(s.height());
     }
 };
 Q_DECLARE_TYPEINFO(QFixedSize, Q_PRIMITIVE_TYPE);
