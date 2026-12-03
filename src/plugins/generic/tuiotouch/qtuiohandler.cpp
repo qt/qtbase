@@ -273,11 +273,12 @@ void QTuioHandler::process2DCurAlive(const QOscMessage &message)
     // deadCursors should be cleared from the last FSEQ now
     m_deadCursors.reserve(oldActiveCursors.size());
 
-    // TODO: there could be an issue of resource exhaustion here if FSEQ isn't
-    // sent in a timely fashion. we should probably track message counts and
-    // force-flush if we get too many built up.
+    // Only keep track of what has been delivered: there's no need to send a
+    // release otherwise. This also limits how many elements we accumulate if
+    // FSEQ isn't sent in a timely fashion, or if there's no window to deliver to.
     while (it != oldActiveCursors.constEnd()) {
-        m_deadCursors.append(it.value());
+        if (it.value().wasDelivered())
+            m_deadCursors.append(it.value());
         ++it;
     }
 
@@ -372,9 +373,10 @@ void QTuioHandler::process2DCurFseq(const QOscMessage &message)
     QList<QWindowSystemInterface::TouchPoint> tpl;
     tpl.reserve(m_activeCursors.size() + m_deadCursors.size());
 
-    for (const QTuioCursor &tc : std::as_const(m_activeCursors)) {
+    for (QTuioCursor &tc : m_activeCursors) {
         QWindowSystemInterface::TouchPoint tp = cursorToTouchPoint(tc, win);
         tpl.append(tp);
+        tc.setDelivered();
     }
 
     for (const QTuioCursor &tc : std::as_const(m_deadCursors)) {
@@ -443,11 +445,12 @@ void QTuioHandler::process2DObjAlive(const QOscMessage &message)
     // deadTokens should be cleared from the last FSEQ now
     m_deadTokens.reserve(oldActiveTokens.size());
 
-    // TODO: there could be an issue of resource exhaustion here if FSEQ isn't
-    // sent in a timely fashion. we should probably track message counts and
-    // force-flush if we get too many built up.
+    // Only keep track of what has been delivered: there's no need to send a
+    // release otherwise. This also limits how many elements we accumulate if
+    // FSEQ isn't sent in a timely fashion, or if there's no window to deliver to.
     while (it != oldActiveTokens.constEnd()) {
-        m_deadTokens.append(it.value());
+        if (it.value().wasDelivered())
+            m_deadTokens.append(it.value());
         ++it;
     }
 
@@ -550,9 +553,10 @@ void QTuioHandler::process2DObjFseq(const QOscMessage &message)
     QList<QWindowSystemInterface::TouchPoint> tpl;
     tpl.reserve(m_activeTokens.size() + m_deadTokens.size());
 
-    for (const QTuioToken & t : std::as_const(m_activeTokens)) {
+    for (QTuioToken &t : m_activeTokens) {
         QWindowSystemInterface::TouchPoint tp = tokenToTouchPoint(t, win);
         tpl.append(tp);
+        t.setDelivered();
     }
 
     for (const QTuioToken & t : std::as_const(m_deadTokens)) {

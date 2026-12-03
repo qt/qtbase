@@ -57,6 +57,10 @@ public:
     void setState(const QEventPoint::State &state) { m_state = state; }
     QEventPoint::State state() const { return m_state; }
 
+    // whether this has ever been part of a touch event
+    void setDelivered() { m_delivered = true; }
+    bool wasDelivered() const { return m_delivered; }
+
 private:
     int m_id;
     float m_x;
@@ -65,6 +69,7 @@ private:
     float m_vy;
     float m_acceleration;
     QEventPoint::State m_state;
+    bool m_delivered = false;
 };
 Q_DECLARE_TYPEINFO(QTuioCursor, Q_RELOCATABLE_TYPE); // Q_PRIMITIVE_TYPE: not possible, m_state is = 1, not 0.
 

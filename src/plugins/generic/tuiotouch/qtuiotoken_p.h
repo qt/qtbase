@@ -89,6 +89,10 @@ public:
     void setState(const QEventPoint::State &state) { m_state = state; }
     QEventPoint::State state() const { return m_state; }
 
+    // whether this has ever been part of a touch event
+    void setDelivered() { m_delivered = true; }
+    bool wasDelivered() const { return m_delivered; }
+
 private:
     int m_id;       // sessionID, temporary object ID
     int m_classId;  // classID (e.g. marker ID)
@@ -101,6 +105,7 @@ private:
     float m_angularVelocity;
     float m_angularAcceleration;
     QEventPoint::State m_state;
+    bool m_delivered = false;
 };
 Q_DECLARE_TYPEINFO(QTuioToken, Q_RELOCATABLE_TYPE); // Q_PRIMITIVE_TYPE: not possible: m_id, m_classId == -1
 
