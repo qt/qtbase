@@ -35,6 +35,14 @@
 #  define T_OPT     ns_t_opt
 #endif
 
+#if QT_CONFIG(libresolv)
+// A weaker overload that gets called on systems that don't define a real res_ndestroy.
+[[maybe_unused]] static inline void res_ndestroy(void *ptr)
+{
+    res_nclose(static_cast<res_state>(ptr));
+}
+#endif
+
 QT_BEGIN_NAMESPACE
 
 using namespace Qt::StringLiterals;
@@ -243,7 +251,7 @@ void QDnsLookupRunnable::query(QDnsLookupReply *reply)
         qErrnoWarning(error, "QDnsLookup: Resolver initialization failed");
         return reply->makeResolverSystemError(error);
     }
-    auto guard = qScopeGuard([&] { res_nclose(&state); });
+    auto guard = qScopeGuard([&] { res_ndestroy(&state); });
 
 #ifdef QDNSLOOKUP_DEBUG
     state.options |= RES_DEBUG;
