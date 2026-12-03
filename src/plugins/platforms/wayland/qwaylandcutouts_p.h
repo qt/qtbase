@@ -18,6 +18,8 @@
 #include <QtWaylandClient/private/qwayland-xx-cutouts-v1.h>
 #include <QMargins>
 
+#include <vector>
+
 QT_BEGIN_NAMESPACE
 
 namespace QtWaylandClient {
