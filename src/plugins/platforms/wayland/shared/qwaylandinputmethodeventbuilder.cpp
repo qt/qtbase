@@ -194,6 +194,8 @@ QWaylandInputMethodContentType QWaylandInputMethodContentType::convert(Qt::Input
         purpose = ZWP_TEXT_INPUT_V2_CONTENT_PURPOSE_DATETIME;
     else if ((hints & Qt::ImhDate) == 0 && (hints & Qt::ImhTime))
         purpose = ZWP_TEXT_INPUT_V2_CONTENT_PURPOSE_TIME;
+    else if (hints & Qt::ImhTerminal)
+        purpose = ZWP_TEXT_INPUT_V2_CONTENT_PURPOSE_TERMINAL;
 
     if (hints & Qt::ImhPreferLatin)
         hint |= ZWP_TEXT_INPUT_V2_CONTENT_HINT_LATIN;
@@ -266,6 +268,8 @@ QWaylandInputMethodContentType QWaylandInputMethodContentType::convertV3(Qt::Inp
        purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_EMAIL;
     if (hints & Qt::ImhUrlCharactersOnly)
        purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_URL;
+    if (hints & Qt::ImhTerminal)
+        purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_TERMINAL;
     if (hints & Qt::ImhLatinOnly)
         hint |= ZWP_TEXT_INPUT_V3_CONTENT_HINT_LATIN;
 

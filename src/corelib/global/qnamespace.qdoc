@@ -2733,6 +2733,7 @@
 
     \value ImhDate                   The text editor functions as a date field.
     \value ImhTime                   The text editor functions as a time field.
+    \value [since 6.13] ImhTerminal  The text editor functions as a terminal emulator.
     \value ImhPreferLatin            Latin characters are preferred (but not required).
 
     \value ImhMultiLine              Multiple lines can be entered into the text field.

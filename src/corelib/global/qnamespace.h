@@ -1455,6 +1455,7 @@ namespace Qt {
         ImhUrlCharactersOnly = 0x400000,
         ImhLatinOnly = 0x800000,
         ImhDecimalNumbersOnly = 0x1000000,
+        ImhTerminal = 0x2000000,
 
         ImhExclusiveInputMask = 0xffff0000
     };

@@ -136,6 +136,11 @@ void tst_textinputv3::contentType_data()
         << plain
         << uint(TI::content_purpose_digits);
 
+    QTest::newRow("terminal")
+        << Qt::InputMethodHints(Qt::ImhTerminal)
+        << plain
+        << uint(TI::content_purpose_terminal);
+
     QTest::newRow("none")
         << Qt::InputMethodHints(Qt::ImhNone)
         << plain
