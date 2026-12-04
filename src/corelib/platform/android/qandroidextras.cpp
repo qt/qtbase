@@ -1009,6 +1009,9 @@ QAndroidActivityCallbackResultReceiver::QAndroidActivityCallbackResultReceiver()
 {
 }
 
+QAndroidActivityCallbackResultReceiver::~QAndroidActivityCallbackResultReceiver()
+    = default;
+
 void QAndroidActivityCallbackResultReceiver::handleActivityResult(int receiverRequestCode,
                                                                   int resultCode,
                                                                   const QJniObject &intent)

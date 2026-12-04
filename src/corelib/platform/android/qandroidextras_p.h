@@ -180,6 +180,8 @@ class QAndroidActivityCallbackResultReceiver: public QAndroidActivityResultRecei
 {
 public:
     QAndroidActivityCallbackResultReceiver();
+    ~QAndroidActivityCallbackResultReceiver() override;
+
     void handleActivityResult(int receiverRequestCode, int resultCode,
                               const QJniObject &intent) override;
     void registerCallback(int receiverRequestCode,
