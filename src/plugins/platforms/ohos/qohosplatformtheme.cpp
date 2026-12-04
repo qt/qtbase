@@ -1027,6 +1027,55 @@ std::shared_ptr<::OH_ImageSourceNative> tryConvertEncodedImageToImageSource(
         });
 }
 
+std::shared_ptr<::OH_ImageSource_Info> makeImageSourceInfo()
+{
+    ::OH_ImageSource_Info *imageSourceInfo = nullptr;
+    QArkUi::callArkUiOrFailOnErrorResult(
+        Q_OHOS_NAMED_FUNC(::OH_ImageSourceInfo_Create), &imageSourceInfo);
+
+    return std::shared_ptr<::OH_ImageSource_Info>(
+        imageSourceInfo,
+        [](::OH_ImageSource_Info *imageSourceInfo) {
+            const auto errorCode = QArkUi::callArkUi(
+                Q_OHOS_NAMED_FUNC(::OH_ImageSourceInfo_Release), imageSourceInfo);
+            if (errorCode != ::IMAGE_SUCCESS) {
+                qOhosPrintfError(
+                    "%s: cannot release image source info %p: %d", Q_FUNC_INFO,
+                    imageSourceInfo, errorCode);
+            }
+        });
+}
+
+std::optional<QSize> tryReadImageSourceSize(::OH_ImageSourceNative *imageSource)
+{
+    auto imageSourceInfo = makeImageSourceInfo();
+
+    constexpr std::int32_t firstImageIndex = 0;
+    const auto errorCode = QArkUi::callArkUi(
+        Q_OHOS_NAMED_FUNC(::OH_ImageSourceNative_GetImageInfo),
+        imageSource, firstImageIndex, imageSourceInfo.get());
+    if (errorCode != ::IMAGE_SUCCESS) {
+        qOhosPrintfWarning("%s: cannot read image info: %d", Q_FUNC_INFO, errorCode);
+        return std::nullopt;
+    }
+
+    std::uint32_t width;
+    QArkUi::callArkUiOrFailOnErrorResult(
+        Q_OHOS_NAMED_FUNC(::OH_ImageSourceInfo_GetWidth), imageSourceInfo.get(), &width);
+
+    std::uint32_t height;
+    QArkUi::callArkUiOrFailOnErrorResult(
+        Q_OHOS_NAMED_FUNC(::OH_ImageSourceInfo_GetHeight), imageSourceInfo.get(), &height);
+
+    if (width == 0 || height == 0) {
+        qOhosPrintfWarning(
+            "%s: image source reports an empty size (%u x %u)", Q_FUNC_INFO, width, height);
+        return std::nullopt;
+    }
+
+    return QSize(width, height);
+}
+
 std::shared_ptr<::OH_DecodingOptions> makeDecodingOptions()
 {
     ::OH_DecodingOptions *decodingOptions = nullptr;
@@ -1062,13 +1111,34 @@ std::shared_ptr<::OH_PixelmapNative> tryConvertImageSourceToPixelMap(
 }
 
 std::optional<QImage> tryDecodeFileIconContent(
-    QOhosJsState &, QNapi::TypedArrayOf<std::uint8_t> fileIconContent)
+    QOhosJsState &, QNapi::TypedArrayOf<std::uint8_t> fileIconContent, const QSize &requestedSize)
 {
     auto imageSource = tryConvertEncodedImageToImageSource(fileIconContent);
     if (!imageSource)
         return std::nullopt;
 
+    const auto optSourceSize = tryReadImageSourceSize(imageSource.get());
+    if (!optSourceSize)
+        return std::nullopt;
+
+    const auto targetSize = optSourceSize->scaled(requestedSize, Qt::KeepAspectRatio);
+    if (targetSize.isEmpty()) {
+        qOhosPrintfWarning(
+            "%s: empty target size for source (%d x %d) and request (%d x %d)", Q_FUNC_INFO,
+            optSourceSize->width(), optSourceSize->height(), requestedSize.width(),
+            requestedSize.height());
+        return std::nullopt;
+    }
+
+    ::Image_Size desiredSize{
+        .width = static_cast<std::uint32_t>(targetSize.width()),
+        .height = static_cast<std::uint32_t>(targetSize.height()),
+    };
+
     auto decodingOptions = makeDecodingOptions();
+    QArkUi::callArkUiOrFailOnErrorResult(
+        Q_OHOS_NAMED_FUNC(::OH_DecodingOptions_SetDesiredSize),
+        decodingOptions.get(), &desiredSize);
     QArkUi::callArkUiOrFailOnErrorResult(
         Q_OHOS_NAMED_FUNC(::OH_DecodingOptions_SetPixelFormat),
         decodingOptions.get(), ::PIXEL_FORMAT_RGBA_8888);
@@ -1086,7 +1156,8 @@ std::optional<QImage> tryDecodeFileIconContent(
     return image;
 }
 
-std::optional<QPixmap> tryGetFilePixmapByResourceObject(QOhosJsState &jsState, QNapi::Object resource)
+std::optional<QPixmap> tryGetFilePixmapByResourceObject(
+    QOhosJsState &jsState, QNapi::Object resource, const QSize &requestedSize)
 {
     std::string undocumentedParamsPropertyName("params");
     auto optParams = QNapi::getOptionalPropOrEmpty<QNapi::Value>(resource, undocumentedParamsPropertyName);
@@ -1125,14 +1196,14 @@ std::optional<QPixmap> tryGetFilePixmapByResourceObject(QOhosJsState &jsState, Q
     auto resourceContentBuffer = jsState.eval<QNapi::TypedArrayOf<std::uint8_t>>(
         "@ohos.resourceManager.getSysResourceManager().getMediaByNameSync(*)", {simpleName});
 
-    auto optImage = tryDecodeFileIconContent(jsState, resourceContentBuffer);
+    auto optImage = tryDecodeFileIconContent(jsState, resourceContentBuffer, requestedSize);
     return optImage
         ? std::optional(QPixmap::fromImage(*optImage))
         : std::nullopt;
 }
 
 std::optional<QPixmap> tryGetFilePixmapByFilenameExtension(
-    QOhosJsState &jsState, const std::string &filenameExtension)
+    QOhosJsState &jsState, const std::string &filenameExtension, const QSize &requestedSize)
 {
     std::string ohosDotFilenameExtension = "." + filenameExtension;
     auto uniformDataType = jsState.eval<QNapi::String>(
@@ -1142,7 +1213,8 @@ std::optional<QPixmap> tryGetFilePixmapByFilenameExtension(
     auto resourceValue = jsState.eval(
         "@kit.FileManagerServiceKit.fileManagerService.getFileIconSync(*)", {uniformDataType});
     if (resourceValue.IsObject()) {
-        return tryGetFilePixmapByResourceObject(jsState, QNapi::checkedCast<QNapi::Object>(resourceValue));
+        return tryGetFilePixmapByResourceObject(
+            jsState, QNapi::checkedCast<QNapi::Object>(resourceValue), requestedSize);
     } else {
         qOhosPrintfWarning("%s: got unhandled resource result type, ignore it", Q_FUNC_INFO);
         return std::nullopt;
@@ -1168,16 +1240,17 @@ QOhosFileIconEngine::QOhosFileIconEngine(const QFileInfo &info, QPlatformTheme::
 
 QPixmap QOhosFileIconEngine::filePixmap(const QSize &size, QIcon::Mode, QIcon::State)
 {
+    if (size.isEmpty())
+        return QPixmap();
+
     auto fileNameSuffix = fileInfo().suffix();
     auto optPixmap = QOhosJsThreadGateway::eval(
         [&](QOhosJsState &jsState) {
-            return tryGetFilePixmapByFilenameExtension(jsState, fileNameSuffix.toStdString());
+            return tryGetFilePixmapByFilenameExtension(jsState, fileNameSuffix.toStdString(), size);
         },
         Q_FUNC_INFO);
 
-    return optPixmap.has_value()
-        ? optPixmap.value().scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation)
-        : QPixmap();
+    return optPixmap.value_or(QPixmap());
 }
 
 QString QOhosFileIconEngine::cacheKey() const
