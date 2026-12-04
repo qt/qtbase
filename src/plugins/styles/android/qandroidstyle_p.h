@@ -24,7 +24,7 @@
 
 QT_BEGIN_NAMESPACE
 
-class Q_WIDGETS_EXPORT QAndroidStyle : public QFusionStyle
+class QAndroidStyle : public QFusionStyle
 {
     Q_OBJECT
 
