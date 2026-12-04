@@ -11,6 +11,8 @@
 #include <jni.h>
 #include <QtCore/qjnitypes_impl.h>
 
+#include <QtCore/q20utility.h>
+
 QT_BEGIN_NAMESPACE
 
 class QJniEnvironmentPrivate;
@@ -57,12 +59,12 @@ public:
 
     bool registerNativeMethods(const char *className, std::initializer_list<JNINativeMethod> methods)
     {
-        return registerNativeMethods(className, std::data(methods), methods.size());
+        return registerNativeMethods(className, std::data(methods), verifySize(methods.size()));
     }
 
     bool registerNativeMethods(jclass clazz, std::initializer_list<JNINativeMethod> methods)
     {
-        return registerNativeMethods(clazz, std::data(methods), methods.size());
+        return registerNativeMethods(clazz, std::data(methods), verifySize(methods.size()));
     }
 
     template<typename Class
@@ -93,6 +95,13 @@ public:
     static QStringList stackTrace(jthrowable exception);
 
 private:
+    template <typename T, std::enable_if_t<std::is_integral_v<T>, bool> = true>
+    static constexpr int verifySize(T x)
+    {
+        Q_PRE(q20::in_range<int>(x));        // assert in debug mode
+        return q26::saturating_cast<int>(x); // truncate in relase mode
+    }
+
     Q_DISABLE_COPY_MOVE(QJniEnvironment)
     std::unique_ptr<QJniEnvironmentPrivate> d;
 };
