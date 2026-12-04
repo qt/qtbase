@@ -1154,8 +1154,11 @@ class QOhosFileIconEngine : public QAbstractFileIconEngine
 public:
     explicit QOhosFileIconEngine(const QFileInfo &info, QPlatformTheme::IconOptions opts);
 
+    QSize actualSize(const QSize &size, QIcon::Mode, QIcon::State) override;
+
 protected:
     QPixmap filePixmap(const QSize &size, QIcon::Mode mode, QIcon::State) override;
+    QString cacheKey() const override;
 };
 
 QOhosFileIconEngine::QOhosFileIconEngine(const QFileInfo &info, QPlatformTheme::IconOptions opts)
@@ -1175,6 +1178,17 @@ QPixmap QOhosFileIconEngine::filePixmap(const QSize &size, QIcon::Mode, QIcon::S
     return optPixmap.has_value()
         ? optPixmap.value().scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation)
         : QPixmap();
+}
+
+QString QOhosFileIconEngine::cacheKey() const
+{
+    return QStringLiteral("qt_.") + fileInfo().suffix();
+}
+
+QSize QOhosFileIconEngine::actualSize(const QSize &size, QIcon::Mode mode, QIcon::State state)
+{
+    const QSize pixmapSize = pixmap(size, mode, state).size();
+    return pixmapSize.isEmpty() ? QSize() : pixmapSize.scaled(size, Qt::KeepAspectRatio);
 }
 
 }
