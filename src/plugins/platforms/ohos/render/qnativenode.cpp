@@ -194,7 +194,7 @@ QNativeNode::QNativeNode(const CreateInfo &nativeNodeCreateInfo)
             .size = nativeNodeCreateInfo.geometry.size(),
             .xComponentId = QXComponentId::createForRenderXComponent(windowId),
             .xComponentType = ::ArkUI_XComponentType::ARKUI_XCOMPONENT_TYPE_SURFACE,
-            .focusOnTouch = false,
+            .focusOnTouch = true,
             .focusable = focusable,
             .optParent = optParentDescriptor,
             .sizePolicy = QArkUi::QEmbeddedWindowNode::SizePolicy::Points,
