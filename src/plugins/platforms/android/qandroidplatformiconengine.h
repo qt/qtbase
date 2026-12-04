@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
-#ifndef QANDROIDPLATFORMICONENGINE_H
-#define QANDROIDPLATFORMICONENGINE_H
+#pragma once
 
 #include <QtGui/private/qfonticonengine_p.h>
 
@@ -30,5 +29,3 @@ private:
 QT_END_NAMESPACE
 
 #endif // QT_NO_ICON
-
-#endif // QANDROIDPLATFORMICONENGINE_H

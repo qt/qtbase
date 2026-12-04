@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
-#ifndef QANDROIDAPKFILEENGINE_H
-#define QANDROIDAPKFILEENGINE_H
+#pragma once
 
 #include <QtCore/private/qabstractfileengine_p.h>
 #include <QtCore/qjnitypes.h>
@@ -85,5 +84,3 @@ public:
 };
 
 QT_END_NAMESPACE
-
-#endif // QANDROIDAPKFILEENGINE_H

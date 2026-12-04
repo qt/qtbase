@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
-#ifndef ANDROIDCONTENTFILEENGINE_H
-#define ANDROIDCONTENTFILEENGINE_H
+#pragma once
 
 #include <private/qfsfileengine_p.h>
 
@@ -112,5 +111,3 @@ protected:
 };
 
 QT_END_NAMESPACE
-
-#endif // ANDROIDCONTENTFILEENGINE_H
