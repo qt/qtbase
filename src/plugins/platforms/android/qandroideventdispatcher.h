@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
-#ifndef QANDROIDEVENTDISPATCHER_H
-#define QANDROIDEVENTDISPATCHER_H
+#pragma once
 
 #include <QtCore/QMutex>
 #include <QtCore/QSemaphore>
@@ -45,6 +44,3 @@ private:
     QAtomicInt m_started = 1;
     QList<QAndroidEventDispatcher *> m_dispatchers;
 };
-
-
-#endif // QANDROIDEVENTDISPATCHER_H

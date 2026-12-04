@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
-#ifndef QANDROIDPLATFORMFILEICONENGINE_H
-#define QANDROIDPLATFORMFILEICONENGINE_H
+#pragma once
 
 #include <QtCore/qjnitypes.h>
 
@@ -39,5 +38,3 @@ private:
 QT_END_NAMESPACE
 
 #endif // QT_NO_ICON
-
-#endif // QANDROIDPLATFORMFILEICONENGINE_H

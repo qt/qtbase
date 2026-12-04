@@ -3,8 +3,7 @@
 // Qt-Security score:significant reason:default
 
 
-#ifndef QANDROIDPLATFORMACCESSIBILITY_H
-#define QANDROIDPLATFORMACCESSIBILITY_H
+#pragma once
 
 #include <qpa/qplatformaccessibility.h>
 
@@ -21,5 +20,3 @@ public:
 };
 
 QT_END_NAMESPACE
-
-#endif

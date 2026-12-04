@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
-#ifndef QANDROIDPLATFORMOPENGLWINDOW_H
-#define QANDROIDPLATFORMOPENGLWINDOW_H
+#pragma once
 
 #include "qandroidplatformwindow.h"
 
@@ -37,4 +36,3 @@ private:
 };
 
 QT_END_NAMESPACE
-#endif // QANDROIDPLATFORMOPENGLWINDOW_H

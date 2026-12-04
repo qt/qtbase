@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
-#ifndef QANDROIDPLATFORMCLIPBOARD_H
-#define QANDROIDPLATFORMCLIPBOARD_H
+#pragma once
 
 #include <qpa/qplatformclipboard.h>
 #include <QMimeData>
@@ -41,5 +40,3 @@ private:
 
 QT_END_NAMESPACE
 #endif // QT_NO_CLIPBOARD
-
-#endif // QANDROIDPLATFORMCLIPBOARD_H
