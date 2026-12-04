@@ -2577,13 +2577,16 @@ QList<QGlyphRun> QTextLine::glyphRuns(int from,
                         continue;
 
                     QGlyphLayout subLayout = glyphLayout.mid(start, end - start + 1);
-                    multiFontEngine->ensureEngineAt(which);
 
                     QGlyphRun::GlyphRunFlags subFlags = flags;
                     if (start == 0 && startsInsideLigature)
                         subFlags |= QGlyphRun::SplitLigature;
 
-                    {
+                    // Glyphs shaped on another thread before the fallback fonts changed may
+                    // refer to engines that do not exist here. The text has to be laid out
+                    // again anyway, so skip them.
+                    if (multiFontEngine->isValidEngineIndex(which)) {
+                        multiFontEngine->ensureEngineAt(which);
                         QGlyphRun glyphRun = glyphRunWithInfo(multiFontEngine->engine(which),
                                                               eng->text,
                                                               subLayout,
@@ -2615,27 +2618,29 @@ QList<QGlyphRun> QTextLine::glyphRuns(int from,
                 }
 
                 QGlyphLayout subLayout = glyphLayout.mid(start, end - start + 1);
-                multiFontEngine->ensureEngineAt(which);
 
                 QGlyphRun::GlyphRunFlags subFlags = flags;
                 if ((start == 0 && startsInsideLigature) || endsInsideLigature)
                     subFlags |= QGlyphRun::SplitLigature;
 
-                QGlyphRun glyphRun = glyphRunWithInfo(multiFontEngine->engine(which),
-                                                      eng->text,
-                                                      subLayout,
-                                                      pos,
-                                                      subFlags,
-                                                      retrievalFlags,
-                                                      x,
-                                                      width,
-                                                      glyphsStart + start,
-                                                      glyphsStart + end,
-                                                      logClusters + relativeFrom,
-                                                      relativeFrom + si.position,
-                                                      relativeTo - relativeFrom + 1);
-                if (!glyphRun.isEmpty())
-                    glyphRuns.append(glyphRun);
+                if (multiFontEngine->isValidEngineIndex(which)) {
+                    multiFontEngine->ensureEngineAt(which);
+                    QGlyphRun glyphRun = glyphRunWithInfo(multiFontEngine->engine(which),
+                                                          eng->text,
+                                                          subLayout,
+                                                          pos,
+                                                          subFlags,
+                                                          retrievalFlags,
+                                                          x,
+                                                          width,
+                                                          glyphsStart + start,
+                                                          glyphsStart + end,
+                                                          logClusters + relativeFrom,
+                                                          relativeFrom + si.position,
+                                                          relativeTo - relativeFrom + 1);
+                    if (!glyphRun.isEmpty())
+                        glyphRuns.append(glyphRun);
+                }
             } else {
                 if (startsInsideLigature || endsInsideLigature)
                     flags |= QGlyphRun::SplitLigature;

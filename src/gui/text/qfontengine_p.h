@@ -522,6 +522,7 @@ public:
     { Q_ASSERT(at < m_engines.size()); return m_engines.value(at); }
 
     void ensureEngineAt(int at);
+    bool isValidEngineIndex(int at);
 
     static QFontEngine *createMultiFontEngine(QFontEngine *fe, int script);
 

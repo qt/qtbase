@@ -2057,6 +2057,13 @@ void QFontEngineMulti::ensureEngineAt(int at)
     }
 }
 
+bool QFontEngineMulti::isValidEngineIndex(int at)
+{
+    if (!m_fallbackFamiliesQueried && at > 0)
+        ensureFallbackFamiliesQueried();
+    return at >= 0 && at < m_engines.size();
+}
+
 QFontEngine *QFontEngineMulti::loadEngine(int at)
 {
     QFontDef request(fontDef);
