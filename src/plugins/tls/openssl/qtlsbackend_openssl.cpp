@@ -208,8 +208,9 @@ void QTlsBackendOpenSSL::ensureCiphersAndCertsLoaded() const
     const QStringList symLinkFilter{
         u"[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].[0-9]"_s};
     for (const auto &dir : dirs) {
+        using F = QDirListing::IteratorFlag;
         QDirListing dirList(QString::fromLatin1(dir), symLinkFilter,
-                            QDirListing::IteratorFlag::FilesOnly);
+                            F::FilesOnly | F::ResolveSymlinks);  // Files and symlinks to files
         if (dirList.cbegin() != dirList.cend()) { // Not empty
             QSslSocketPrivate::setRootCertOnDemandLoadingSupported(true);
             break;
