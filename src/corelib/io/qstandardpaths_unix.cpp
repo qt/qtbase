@@ -127,7 +127,7 @@ static bool checkXdgRuntimeDir(const QString &xdgRuntimeDir)
     // A stat() before mkdir() that concluded it doesn't exist is a meaningless
     // result: we'd race against someone else attempting to create it.
     // ### QFileSystemEngine::createDirectory cannot take the extra mode argument.
-    if (QT_MKDIR(entry.nativeFilePath(), 0700) == 0)
+    if (::mkdir(entry.nativeFilePath(), 0700) == 0)
         return true;
     if (errno != EEXIST) {
         qErrnoWarning("QStandardPaths: error creating runtime directory '%ls'",

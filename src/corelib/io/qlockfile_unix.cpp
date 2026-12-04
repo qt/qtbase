@@ -256,7 +256,7 @@ static bool releaseLockFile(int fileHandle, int dirfd, const QByteArray &fullFil
 // tryLock_sys() itself or removeStaleLock() - both called by tryLock().
 QLockFile::LockError QLockFilePrivate::tryLock_sys(const QLockFilePrivate::LockFileInfo &current)
 {
-    constexpr int OpenFlags = QT_OPEN_RDWR | QT_OPEN_CREAT | QT_OPEN_EXCL;
+    constexpr int OpenFlags = O_RDWR | O_CREAT | O_EXCL;
     const QByteArray lockFileName = QFile::encodeName(fileName);
     QUniqueFileDescriptorHandle dirfd, fd;
 
@@ -264,7 +264,7 @@ QLockFile::LockError QLockFilePrivate::tryLock_sys(const QLockFilePrivate::LockF
     QByteArrayView base = baseName(lockFileName);
     {
         // attempt to open the directory where the file name will be
-        constexpr int DirOpenFlags = QT_OPEN_RDONLY | O_DIRECTORY | O_PATH | O_CLOEXEC;
+        constexpr int DirOpenFlags = O_RDONLY | O_DIRECTORY | O_PATH | O_CLOEXEC;
         QByteArray dirName;
         if (qsizetype dirNameLen = lockFileName.size() - base.size())
             dirName = lockFileName.first(dirNameLen); // including slash
@@ -469,7 +469,7 @@ QString QLockFilePrivate::processNameByPid(qint64 pid)
 
 int QLockFilePrivate::openNewFileDescriptor(const QString &fileName)
 {
-    return QT_OPEN(fileName.toLocal8Bit().constData(), QT_OPEN_RDONLY);
+    return QT_OPEN(fileName.toLocal8Bit().constData(), O_RDONLY);
 }
 
 void QLockFile::unlock()

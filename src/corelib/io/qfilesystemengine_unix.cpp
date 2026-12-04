@@ -1140,7 +1140,7 @@ bool QFileSystemEngine::fillMetaData(const QFileSystemEntry &entry, QFileSystemM
         auto checkAccess = [&](QFileSystemMetaData::MetaDataFlag flag, int mode) {
             if (entryErrno != 0 || (what & flag) == 0)
                 return;
-            if (QT_ACCESS(nativeFilePath, mode) == 0) {
+            if (::access(nativeFilePath, mode) == 0) {
                 // access ok (and file exists)
                 data.entryFlags |= flag | QFileSystemMetaData::ExistsAttribute;
             } else if (errno != EACCES && errno != EROFS) {
@@ -1153,7 +1153,7 @@ bool QFileSystemEngine::fillMetaData(const QFileSystemEntry &entry, QFileSystemM
 
         // if we still haven't found out if the file exists, try F_OK
         if (entryErrno == 0 && (data.entryFlags & QFileSystemMetaData::ExistsAttribute) == 0) {
-            if (QT_ACCESS(nativeFilePath, F_OK) == -1)
+            if (::access(nativeFilePath, F_OK) == -1)
                 entryErrno = errno;
             else
                 data.entryFlags |= QFileSystemMetaData::ExistsAttribute;
@@ -1334,7 +1334,7 @@ static QSystemError createDirectoryWithParents(const QByteArray &path, mode_t mo
 #endif
 
     auto tryMkDir = [&path, mode]() -> QSystemError {
-        if (QT_MKDIR(path, mode) == 0) {
+        if (::mkdir(path, mode) == 0) {
 #ifdef Q_OS_VXWORKS
             forceRequestedPermissionsOnVxWorks(path, mode);
 #endif
@@ -1396,7 +1396,7 @@ bool QFileSystemEngine::mkdir(const QFileSystemEntry &entry,
     Q_CHECK_FILE_NAME(path, false);
 
     mode_t mode = permissions ? QtPrivate::toMode_t(*permissions) : 0777;
-    auto result = QT_MKDIR(removeTrailingSlashes(path), mode) == 0;
+    auto result = ::mkdir(removeTrailingSlashes(path), mode) == 0;
 #if defined(Q_OS_VXWORKS)
     if (result)
         forceRequestedPermissionsOnVxWorks(path, mode);
@@ -1522,7 +1522,7 @@ struct FreeDesktopTrashOperation
     bool tryCreateInfoFile(const QString &filePath, QSystemError &error)
     {
         QByteArray p = QFile::encodeName(filePath) + ".trashinfo";
-        infoFileFd = qt_safe_openat(infoDirFd, p, QT_OPEN_RDWR | QT_OPEN_CREAT | QT_OPEN_EXCL, 0666);
+        infoFileFd = qt_safe_openat(infoDirFd, p, O_RDWR | O_CREAT | O_EXCL, 0666);
         if (infoFileFd < 0) {
             error = QSystemError(errno, QSystemError::StandardLibraryError);
             return false;
@@ -1541,7 +1541,7 @@ struct FreeDesktopTrashOperation
     // opens a directory and returns the file descriptor
     static int openDirFd(int dfd, const char *path, int mode)
     {
-        mode |= QT_OPEN_RDONLY | O_DIRECTORY;
+        mode |= O_RDONLY | O_DIRECTORY;
         return qt_safe_openat(dfd, path, mode);
     }
 
@@ -1964,7 +1964,7 @@ bool QFileSystemEngine::rmdirRecursively(const QFileSystemEntry &entry, QSystemE
         std::string name; // our entry name within parent
     };
     auto openDirectory = [](int parentFd, std::string name) {
-        constexpr int OpenMode = QT_OPEN_RDONLY | O_DIRECTORY | O_NOFOLLOW;
+        constexpr int OpenMode = O_RDONLY | O_DIRECTORY | O_NOFOLLOW;
         DirInfo di = { nullptr, -1, parentFd, std::move(name) };
         di.dirfd = qt_safe_openat(parentFd, di.name.c_str(), OpenMode);
         if (di.dirfd < 0)
@@ -2257,7 +2257,7 @@ QString QFileSystemEngine::tempPath()
 bool QFileSystemEngine::setCurrentPath(const QFileSystemEntry &path)
 {
     int r;
-    r = QT_CHDIR(path.nativeFilePath().constData());
+    r = ::chdir(path.nativeFilePath().constData());
     return r >= 0;
 }
 

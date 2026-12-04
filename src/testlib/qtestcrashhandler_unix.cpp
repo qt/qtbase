@@ -324,7 +324,7 @@ void prepareStackTrace()
             candidate = p;
             candidate += '/';
             candidate += execname;
-            if (QT_ACCESS(candidate.data(), X_OK) == 0)
+            if (::access(candidate.data(), X_OK) == 0)
                 return true;
         }
         return false;

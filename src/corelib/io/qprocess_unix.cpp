@@ -7,7 +7,6 @@
 //#define QPROCESS_DEBUG
 #include "qdebug.h"
 #include <private/qdebug_p.h>
-#include "qplatformdefs.h"
 
 #include "qprocess.h"
 #include "qprocess_p.h"
@@ -161,7 +160,7 @@ static int opendirfd(QByteArray encodedName)
     // with fchdir().
     if (encodedName != "/" && !encodedName.endsWith("/."))
         encodedName += "/.";
-    return qt_safe_open(encodedName, QT_OPEN_RDONLY | O_DIRECTORY | O_PATH);
+    return qt_safe_open(encodedName, O_RDONLY | O_DIRECTORY | O_PATH);
 }
 
 namespace {

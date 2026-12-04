@@ -304,7 +304,7 @@ struct AutoFileDescriptor
 {
     int fd = -1;
     explicit AutoFileDescriptor() = default;
-    AutoFileDescriptor(const QString &path, int mode = QT_OPEN_RDONLY)
+    AutoFileDescriptor(const QString &path, int mode = O_RDONLY)
         : fd(qt_safe_open(QFile::encodeName(path), mode))
     {}
     ~AutoFileDescriptor() { if (fd >= 0) qt_safe_close(fd); }

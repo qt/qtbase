@@ -224,23 +224,23 @@ public:
     */
     static int openModeToOpenFlags(QIODevice::OpenMode mode)
     {
-        int oflags = QT_OPEN_RDONLY;
+        int oflags = O_RDONLY;
         if ((mode & QIODevice::ReadWrite) == QIODevice::ReadWrite)
-            oflags = QT_OPEN_RDWR;
+            oflags = O_RDWR;
         else if (mode & QIODevice::WriteOnly)
-            oflags = QT_OPEN_WRONLY;
+            oflags = O_WRONLY;
 
         if (openModeCanCreate(mode))
-            oflags |= QT_OPEN_CREAT;
+            oflags |= O_CREAT;
 
         if (mode & QIODevice::Truncate)
-            oflags |= QT_OPEN_TRUNC;
+            oflags |= O_TRUNC;
 
         if (mode & QIODevice::Append)
-            oflags |= QT_OPEN_APPEND;
+            oflags |= O_APPEND;
 
         if (mode & QIODevice::NewOnly)
-            oflags |= QT_OPEN_EXCL;
+            oflags |= O_EXCL;
 
 #  ifdef QT_LARGEFILE_SUPPORT
         oflags |= QT_OPEN_LARGEFILE;
