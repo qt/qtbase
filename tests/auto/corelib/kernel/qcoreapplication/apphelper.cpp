@@ -58,8 +58,6 @@ static int exitFromThread(int argc, char **argv)
     TestApplication app(argc, argv);
     [[maybe_unused]] auto w = maybeShowSomething();
     auto thr = QThread::create([] {
-        if (!QThread::currentThread())
-            fprintf(stderr, "QThread::currentThread is null!\n");
         ::exit(EXIT_SUCCESS);
     });
     QTimer::singleShot(200, thr, [&thr] {
