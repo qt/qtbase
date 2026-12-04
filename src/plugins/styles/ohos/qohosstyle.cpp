@@ -30,6 +30,7 @@
 #include "private/qguiapplication_p.h"
 #include "private/qstylehelper_p.h"
 #include <algorithm>
+#include <iterator>
 
 namespace {
 
@@ -346,17 +347,18 @@ void drawPolyline(
     });
 }
 
-void drawCheckMark(QPainter &painter, const QRectF &rect, const QColor &color)
+void drawCheckBoxMarkPolyline(
+    QPainter &painter, const QRectF &rect, const QColor &color,
+    const std::vector<QPointF> &pointFractions)
 {
-    constexpr QPointF startFraction(0.25, 0.49);
-    constexpr QPointF middleFraction(0.44, 0.68);
-    constexpr QPointF endFraction(0.76, 0.33);
     const auto pointInRect = [&rect](const QPointF &fraction) {
         return QPointF(
             rect.x() + rect.width() * fraction.x(), rect.y() + rect.height() * fraction.y());
     };
-    const std::vector<QPointF> checkMarkPoints = {
-        pointInRect(startFraction), pointInRect(middleFraction), pointInRect(endFraction)};
+    std::vector<QPointF> checkMarkPoints;
+    std::transform(
+        pointFractions.cbegin(), pointFractions.cend(), std::back_inserter(checkMarkPoints),
+        pointInRect);
     const auto makeCheckMarkPen = [](const QColor &penColor, int width) {
         return QPen(penColor, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     };
@@ -370,6 +372,21 @@ void drawCheckMark(QPainter &painter, const QRectF &rect, const QColor &color)
     drawPolyline(
         painter, makeCheckMarkPen(color, checkBoxCheckMarkStrokeWidth), Qt::NoBrush,
         checkMarkPoints);
+}
+
+void drawCheckMark(QPainter &painter, const QRectF &rect, const QColor &color)
+{
+    constexpr QPointF startFraction(0.25, 0.49);
+    constexpr QPointF middleFraction(0.44, 0.68);
+    constexpr QPointF endFraction(0.76, 0.33);
+    drawCheckBoxMarkPolyline(painter, rect, color, {startFraction, middleFraction, endFraction});
+}
+
+void drawPartialCheckMark(QPainter &painter, const QRectF &rect, const QColor &color)
+{
+    constexpr QPointF startFraction(0.20, 0.50);
+    constexpr QPointF endFraction(0.80, 0.50);
+    drawCheckBoxMarkPolyline(painter, rect, color, {startFraction, endFraction});
 }
 
 enum class ArrowDirection { Up, Down, Left, Right };
@@ -540,6 +557,7 @@ void drawCheckBoxOrRadioButtonIndicator(QPainter &painter, const QStyleOption &o
 {
     const auto isEnabled = option.state.testFlag(QStyle::State_Enabled);
     const auto isOn = option.state.testFlag(QStyle::State_On);
+    const auto isPartiallyChecked = isCheckBox && option.state.testFlag(QStyle::State_NoChange);
     const auto isMouseOver = option.state.testFlag(QStyle::State_MouseOver);
     const auto isSunken = option.state.testFlag(QStyle::State_Sunken);
 
@@ -557,13 +575,15 @@ void drawCheckBoxOrRadioButtonIndicator(QPainter &painter, const QStyleOption &o
     indicatorRect.moveCenter(option.rect.center());
 
     auto activeColor = option.palette.color(QPalette::Active, QPalette::Highlight);
-    if (isOn) {
+    if (isOn || isPartiallyChecked) {
         if (isCheckBox) {
             drawEllipse(painter, Qt::NoPen, activeColor, indicatorRect);
             painter.setOpacity(1.0);
-            drawCheckMark(
-                painter, indicatorRect,
-                option.palette.color(QPalette::Active, QPalette::BrightText));
+            const auto markColor = option.palette.color(QPalette::Active, QPalette::BrightText);
+            if (isPartiallyChecked)
+                drawPartialCheckMark(painter, indicatorRect, markColor);
+            else
+                drawCheckMark(painter, indicatorRect, markColor);
         } else {
             drawEllipse(
                 painter, QPen(activeColor, radioButtonIndicatorStrokeWidth), Qt::NoBrush,
