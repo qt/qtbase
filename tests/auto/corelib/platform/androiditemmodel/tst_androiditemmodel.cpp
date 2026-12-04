@@ -15,6 +15,8 @@
 #include <QSignalSpy>
 #include <QAbstractItemModelTester>
 
+QT_BEGIN_NAMESPACE
+
 using namespace Qt::Literals;
 
 Q_DECLARE_JNI_CLASS(TestQtAbstractItemModel,
@@ -283,6 +285,8 @@ void tst_AndroidItemModel::resetModel()
     QCOMPARE_EQ(qProxy->rowCount(), 0);
 }
 
-#include "tst_androiditemmodel.moc"
+QT_END_NAMESPACE
 
 QTEST_MAIN(tst_AndroidItemModel)
+
+#include "tst_androiditemmodel.moc"

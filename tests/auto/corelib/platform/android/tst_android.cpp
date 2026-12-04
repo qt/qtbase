@@ -29,6 +29,8 @@
 
 template <typename T>
 using QJniResult = q23::expected<T, jthrowable>;
+QT_BEGIN_NAMESPACE
+
 using namespace Qt::StringLiterals;
 
 Q_DECLARE_JNI_CLASS(Display, "android/view/Display")
@@ -1036,5 +1038,8 @@ void tst_Android::menuBarAddedAfterShow()
 }
 #endif // QT_CONFIG(widgets)
 
+QT_END_NAMESPACE
+
 QTEST_MAIN(tst_Android)
+
 #include "tst_android.moc"

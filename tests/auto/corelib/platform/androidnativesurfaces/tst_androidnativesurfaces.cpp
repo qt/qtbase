@@ -22,6 +22,8 @@
 #include <functional>
 #include <memory>
 
+QT_BEGIN_NAMESPACE
+
 using namespace Qt::StringLiterals;
 
 Q_DECLARE_JNI_CLASS(View, "android/view/View")
@@ -544,6 +546,8 @@ void tst_AndroidNativeSurfaces::surfaceRetirementCancellation()
 {
     checkSurfaceRetirement(false, true);
 }
+
+QT_END_NAMESPACE
 
 QTEST_MAIN(tst_AndroidNativeSurfaces)
 #include "tst_androidnativesurfaces.moc"

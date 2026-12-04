@@ -15,6 +15,8 @@
 #include <QSignalSpy>
 #include <memory>
 
+QT_BEGIN_NAMESPACE
+
 using namespace Qt::Literals;
 
 Q_DECLARE_JNI_CLASS(BenchQtAbstractItemModel,
@@ -138,6 +140,8 @@ void tst_BenchAndroidItemModel::nativeIndex()
 {
     QBENCHMARK { nativeModel->index(0, 0, QModelIndex()); }
 }
+
+QT_END_NAMESPACE
 
 #include "tst_bench_androiditemmodel.moc"
 
