@@ -12,6 +12,7 @@
 #include <QtCore/qjniobject.h>
 
 #include <iterator>
+#include <limits>
 #include <QtCore/q26numeric.h>
 #include <QtCore/q20type_traits.h>
 #include <QtCore/q20utility.h>
@@ -873,7 +874,7 @@ QJniArray(Container) -> QJniArray<typename decltype(QJniArrayBase::fromContainer
 template <typename ElementType, typename List, typename NewFn, typename SetFn>
 auto QJniArrayBase::makeArray(List &&list, NewFn &&newArray, SetFn &&setRegion)
 {
-    const size_type length = size_type(std::size(list));
+    const size_type length = q26::saturating_cast<size_type>(std::size(list));
     JNIEnv *env = QJniEnvironment::getJniEnv();
     auto localArray = (env->*newArray)(length);
     if (env->ExceptionCheck()) {
@@ -889,8 +890,13 @@ auto QJniArrayBase::makeArray(List &&list, NewFn &&newArray, SetFn &&setRegion)
                             reinterpret_cast<const ElementType *>(std::data(std::as_const(list))));
         } else {
             size_type i = 0;
-            for (const auto &e : std::as_const(list))
+            for (const auto &e : std::as_const(list)) {
+                if constexpr (sizeof(size_type) < sizeof(qsizetype)) { // ie. 64-bit
+                    if (i == (std::numeric_limits<size_type>::max)()) // more items than Java can handle
+                        break; // truncate, as the qWarning() in fromContainer() promised
+                }
                 (env->*setRegion)(localArray, i++, 1, reinterpret_cast<const ElementType *>(&e));
+            }
         }
     }
     return QJniArray<ElementType>(QJniObject::fromLocalRef(localArray));
@@ -928,8 +934,12 @@ auto QJniArrayBase::makeObjectArray(List &&list)
 
     // explicitly manage the frame for local references in chunks of 100
     constexpr jint frameCapacity = 100;
-    qsizetype i = 0;
+    size_type i = 0;
     for (const auto &element : std::as_const(list)) {
+        if constexpr (sizeof(size_type) < sizeof(qsizetype)) { // ie. 64-bit
+            if (i == (std::numeric_limits<size_type>::max)()) // more items than Java can handle
+                break; // truncate, as the qWarning() in fromContainer() promised
+        }
         if (i % frameCapacity == 0) {
             if (i)
                 env->PopLocalFrame(nullptr);
