@@ -354,8 +354,7 @@ bool tst_Gestures::waitForWindowPainted(QWidget *wid) const
     if (!QTest::qWaitForWindowExposed(wid))
         return false;
 
-    const QString platform = QGuiApplication::platformName();
-    if (!platform.contains("xcb") && !platform.contains("ohos"))
+    if (!QGuiApplication::platformName().contains("xcb"))
         return true;
 
     return QTest::qWaitFor([wid]{ return QApplication::topLevelAt(wid->geometry().center()) == wid; });
