@@ -198,10 +198,6 @@ static QPoint mapWindowCoordinates(QWindow *source, QWindow *target, QPoint poin
     if (!target)
         return;
 
-    auto *nativeDrag = QCocoaIntegration::instance()->drag();
-    Q_ASSERT(nativeDrag);
-    nativeDrag->exitDragLoop();
-
     QPoint windowPoint = QPointF::fromCGPoint([self convertPoint:sender.draggingLocation fromView:nil]).toPoint();
 
     qCDebug(lcQpaMouse) << QEvent::DragLeave << self << "at" << windowPoint;
