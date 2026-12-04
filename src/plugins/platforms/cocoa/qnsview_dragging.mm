@@ -249,6 +249,12 @@ static QPoint mapWindowCoordinates(QWindow *source, QWindow *target, QPoint poin
     Q_UNUSED(screenPoint);
     Q_UNUSED(operation);
 
+    // The drag session has ended, regardless of whether we
+    // have a window to deliver the synthesized release to.
+    QCocoaDrag* nativeDrag = QCocoaIntegration::instance()->drag();
+    Q_ASSERT(nativeDrag);
+    nativeDrag->exitDragLoop();
+
     if (!m_platformWindow)
         return;
 
@@ -256,9 +262,6 @@ static QPoint mapWindowCoordinates(QWindow *source, QWindow *target, QPoint poin
     if (!target)
         return;
 
-    QCocoaDrag* nativeDrag = QCocoaIntegration::instance()->drag();
-    Q_ASSERT(nativeDrag);
-    nativeDrag->exitDragLoop();
     // for internal drag'n'drop, don't override the action the drop event accepted
     if (!nativeDrag->currentDrag())
         nativeDrag->setAcceptedAction(qt_mac_mapNSDragOperation(operation));
