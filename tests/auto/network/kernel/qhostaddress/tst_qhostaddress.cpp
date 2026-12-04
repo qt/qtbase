@@ -6,7 +6,6 @@
 #include <private/qhostaddress_p.h>
 #include <qcoreapplication.h>
 #include <QTest>
-#include <qplatformdefs.h>
 #include <qdebug.h>
 #include <qhash.h>
 #include <qbytearray.h>
@@ -16,6 +15,7 @@
 #endif
 
 #if defined(Q_OS_UNIX)
+#  include <sys/socket.h>
 #  include <netinet/in.h>
 #endif
 

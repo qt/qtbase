@@ -6,8 +6,6 @@
 
 #ifndef QT_NO_PDF
 
-#include "qplatformdefs.h"
-
 #include <private/qcmyk_p.h>
 #include <private/qfont_p.h>
 #include <private/qmath_p.h>

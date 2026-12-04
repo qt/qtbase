@@ -25,8 +25,6 @@
 #  endif
 #endif // QT_LINUXBASE
 
-#include <qplatformdefs.h>
-
 QT_BEGIN_NAMESPACE
 
 static QHostAddress addressFromSockaddr(sockaddr *sa, int ifindex = 0, const QString &ifname = QString())

@@ -8,7 +8,6 @@
 #if QT_CONFIG(temporaryfile)
 
 #include "qdebug.h"
-#include "qplatformdefs.h"
 #include "qrandom.h"
 #include "private/qtemporaryfile_p.h"
 

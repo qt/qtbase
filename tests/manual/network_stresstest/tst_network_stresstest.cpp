@@ -20,7 +20,6 @@
 #include "../../auto/network-settings.h"
 #include "private/qurl_p.h"
 
-#include <qplatformdefs.h>
 #ifdef Q_OS_UNIX
 # include <sys/types.h>
 # include <sys/socket.h>

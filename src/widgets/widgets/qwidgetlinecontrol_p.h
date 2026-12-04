@@ -31,8 +31,6 @@
 #include "QtCore/qbasictimer.h"
 #include "QtGui/private/qinputcontrol_p.h"
 
-#include "qplatformdefs.h"
-
 #include <vector>
 #include <memory>
 

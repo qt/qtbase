@@ -17,7 +17,6 @@
 # include <private/qnetworkaccessmanager_p.h>
 #endif
 
-#include <qplatformdefs.h>
 #ifdef Q_OS_UNIX
 # include <sys/types.h>
 # include <sys/socket.h>

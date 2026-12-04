@@ -3,7 +3,8 @@
 // Qt-Security score:significant reason:default
 
 #include "qmalloc.h"
-#include "qplatformdefs.h"
+#include "qminmax.h"
+#include "qtypes.h"
 
 #include <stdlib.h>
 #include <string.h>

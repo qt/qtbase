@@ -6,8 +6,6 @@
 
 #include "qguiapplication.h"
 
-#include "qplatformdefs.h"
-
 #include <glib.h>
 #include "private/qguiapplication_p.h"
 

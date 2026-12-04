@@ -6,7 +6,6 @@
 
 #if QT_CONFIG(temporaryfile)
 
-#include "qplatformdefs.h"
 #include "private/qsavefile_p.h"
 #include "qfileinfo.h"
 #include "qabstractfileengine_p.h"

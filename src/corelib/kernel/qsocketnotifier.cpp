@@ -6,8 +6,6 @@
 #include "qsocketnotifier.h"
 #undef BUILDING_QSOCKETNOTIFIER
 
-#include "qplatformdefs.h"
-
 #include "qabstracteventdispatcher.h"
 #include "qcoreapplication.h"
 

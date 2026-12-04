@@ -20,7 +20,6 @@
 
 #include "qfiledialog.h"
 #include "private/qdialog_p.h"
-#include "qplatformdefs.h"
 
 #include <QtGui/private/qfilesystemmodel_p.h>
 #include <qlistview.h>

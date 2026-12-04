@@ -15,8 +15,6 @@
 #define INVALID_SOCKET -1
 #endif
 
-#include <qplatformdefs.h>
-
 #include <QTest>
 #include <QSignalSpy>
 #include <QAuthenticator>

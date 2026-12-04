@@ -41,8 +41,6 @@
 #include "qcommonstyle.h"
 #include "qstyleoption.h"
 
-#include "qplatformdefs.h"
-
 #include "../../../shared/platformclipboard.h"
 #include "../../../shared/platforminputcontext.h"
 #include <private/qinputmethod_p.h>

@@ -24,8 +24,6 @@
 #include <QtCore/qatomic.h>
 #include <QtCore/qdeadlinetimer.h>
 
-#include "qplatformdefs.h" // _POSIX_VERSION
-
 #if defined(Q_OS_UNIX)
 #  include <semaphore.h>
 #endif

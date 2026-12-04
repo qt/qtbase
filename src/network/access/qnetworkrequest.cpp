@@ -4,7 +4,6 @@
 
 #include "qnetworkrequest.h"
 #include "qnetworkrequest_p.h"
-#include "qplatformdefs.h"
 #include "qnetworkcookie.h"
 #include "qsslconfiguration.h"
 #include "qhttpheadershelper_p.h"

@@ -18,8 +18,6 @@
 
 #include <QtNetwork/private/qbytedatabuffer_p.h>
 
-#include <qplatformdefs.h>
-
 #include <QtNetwork/qtcpsocket.h>
 // it's safe to include these even if SSL support is not enabled
 #include <QtNetwork/qsslsocket.h>

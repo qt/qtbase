@@ -13,10 +13,12 @@
 #include <qguiapplication.h>
 #include <qdatetime.h>
 #include <qfileinfo.h>
-#include <qplatformdefs.h>
 #include <qsocketnotifier.h>
 #include <X11/SM/SMlib.h>
 #include <errno.h> // ERANGE
+#include <pwd.h>
+#include <sys/time.h>
+#include <unistd.h>
 
 #include <cerrno> // ERANGE
 

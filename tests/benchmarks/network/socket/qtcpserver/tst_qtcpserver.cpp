@@ -9,7 +9,6 @@
 #include <qtcpserver.h>
 #include <qhostaddress.h>
 #include <qstringlist.h>
-#include <qplatformdefs.h>
 #include <qhostinfo.h>
 
 #include <QNetworkProxy>

@@ -5,7 +5,6 @@
 #include "qtenvironmentvariables.h"
 #include "qtenvironmentvariables_p.h"
 
-#include <qplatformdefs.h>
 #include <QtCore/qbytearray.h>
 #include <QtCore/qmutex.h>
 #include <QtCore/qstring.h>
@@ -13,6 +12,10 @@
 
 #include <QtCore/private/qlocale_p.h>
 #include <QtCore/private/qlocking_p.h>
+
+#ifdef Q_OS_UNIX
+#  include <unistd.h> // _POSIX_VERSION, _POSIX_THREAD_SAFE_FUNCTIONS
+#endif
 
 QT_BEGIN_NAMESPACE
 

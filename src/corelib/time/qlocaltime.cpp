@@ -3,7 +3,6 @@
 // Qt-Security score:significant reason:default
 
 #include "qlocaltime_p.h"
-#include "qplatformdefs.h"
 
 #include "private/qcalendarmath_p.h"
 #if QT_CONFIG(datetimeparser)
@@ -21,6 +20,8 @@
 #include <time.h>
 #ifdef Q_OS_WIN
 #  include <qt_windows.h>
+#elif defined(Q_OS_UNIX)
+#  include <unistd.h> // _POSIX_THREAD_SAFE_FUNCTIONS
 #endif
 
 #ifdef __GLIBC__ // Extends struct tm with some extra fields:

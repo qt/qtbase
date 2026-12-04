@@ -28,7 +28,6 @@
 # include <qprocess.h>
 #endif
 #include <qstringlist.h>
-#include <qplatformdefs.h>
 #include <qhostinfo.h>
 #include <qnetworkinterface.h>
 

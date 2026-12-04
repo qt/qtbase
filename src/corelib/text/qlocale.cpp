@@ -22,8 +22,6 @@ QT_WARNING_DISABLE_GCC("-Wfree-nonheap-object") // false positive tracking
 #   include <CoreFoundation/CoreFoundation.h>
 #endif
 
-#include "qplatformdefs.h"
-
 #include "qcalendar.h"
 #include "qdatastream.h"
 #include "qdebug.h"

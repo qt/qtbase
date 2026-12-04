@@ -17,7 +17,6 @@
 //
 
 #include <QtCore/private/qglobal_p.h>
-#include "qplatformdefs.h"
 #include "QtCore/qatomic.h"
 #include "QtCore/qcalendar.h"
 #include "QtCore/qcoreapplication.h"

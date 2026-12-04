@@ -9,7 +9,6 @@
 #include <qdatetime.h>
 #include <qfileinfo.h>
 #include <qbuffer.h>
-#include <qplatformdefs.h>
 #if defined(Q_OS_UNIX)
 # include <unistd.h>
 #else

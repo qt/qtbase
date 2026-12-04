@@ -5,7 +5,6 @@
 #include "qfilesystemiterator_p.h"
 #include "qfilesystemengine_p.h"
 #include "qoperatingsystemversion.h"
-#include "qplatformdefs.h"
 
 #include <QtCore/qt_windows.h>
 #include <QtCore/private/wcharhelpers_win_p.h>

@@ -8,7 +8,6 @@
 #include "qatomic.h"
 #include "qdeadlinetimer.h"
 #include "qmutex.h"
-#include "qplatformdefs.h"
 #include "qreadwritelock.h"
 #include "qstring.h"
 

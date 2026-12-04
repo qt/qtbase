@@ -423,7 +423,6 @@
 
 #include "qurl.h"
 #include "qurl_p.h"
-#include "qplatformdefs.h"
 #include "qstring.h"
 #include "qstringlist.h"
 #include "qdebug.h"

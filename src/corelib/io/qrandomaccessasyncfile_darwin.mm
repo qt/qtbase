@@ -6,7 +6,6 @@
 
 #include "qiooperation_p.h"
 #include "qiooperation_p_p.h"
-#include "qplatformdefs.h"
 
 #include <QtCore/qdir.h>
 #include <QtCore/qfile.h>

@@ -4,8 +4,6 @@
 #include "qvxkeyboardhandler_p.h"
 #include "qoutputmapping_p.h"
 
-#include <qplatformdefs.h>
-
 #include <QFile>
 #include <QSocketNotifier>
 #include <QStringList>

@@ -5,7 +5,6 @@
 // Qt-Security score:significant reason:default
 
 #include "global/qglobal.h"
-#include "qplatformdefs.h"
 #include "qmutex.h"
 #include <qdebug.h>
 #include "qatomic.h"
