@@ -10,7 +10,7 @@ qt_internal_add_plugin(QAndroidStylePlugin
     PLUGIN_TYPE styles
     SOURCES
         main.cpp
-        qandroidstyle.cpp qandroidstyle_p.h
+        qandroidstyle.cpp qandroidstyle.h
     LIBRARIES
         Qt::Core
         Qt::Gui
