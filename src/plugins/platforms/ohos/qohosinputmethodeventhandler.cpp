@@ -350,10 +350,14 @@ void QOhosInputMethodEventHandler::onKeyEvent(const QOhosKeyEvent &keyEvent, QWi
     }
     const auto count = m_autoRepeatCountMap.value(qOhosQtKeyEvent.keyCode, 1);
 
+    auto *const keyTargetWindow = targetWindow
+        ? static_cast<QWindowPrivate *>(QObjectPrivate::get(targetWindow))->eventReceiver()
+        : nullptr;
+
     QWindowSystemInterface::handleExtendedKeyEvent(
         !m_currentKeyboardGrabbingWindow.isNull()
             ? m_currentKeyboardGrabbingWindow.data()
-            : targetWindow,
+            : keyTargetWindow,
         qOhosQtKeyEvent.keyAction, qOhosQtKeyEvent.keyCode,
         qOhosQtKeyEvent.guiApplicationKeyboardModifiers, nativeScanCode,
         qOhosQtKeyEvent.nativeKeyCode, nativeModifiers, qOhosQtKeyEvent.keyText, count > 1, count);
