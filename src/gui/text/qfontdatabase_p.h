@@ -260,6 +260,7 @@ public:
     QStringList applicationFallbackFontFamilies(ExtendedScript script);
     bool removeApplicationFallbackFontFamily(ExtendedScript script, const QString &familyName);
     void addApplicationFallbackFontFamily(ExtendedScript script, const QString &familyName);
+    void applicationFallbackFontFamiliesChanged();
 
     static QFontDatabasePrivate *instance();
 

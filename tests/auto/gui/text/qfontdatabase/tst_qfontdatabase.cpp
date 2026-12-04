@@ -72,6 +72,7 @@ private slots:
 #endif
 
     void addApplicationFontFallback();
+    void applicationFallbackFontFamiliesChangedSignal();
     void addApplicationEmojiFontFamily();
 
     void propertiesForStyleName();
@@ -624,6 +625,26 @@ void tst_QFontDatabase::variableFont()
 
         QCOMPARE(extraBoldFm.horizontalAdvance(QLatin1Char('1')), regularFm.horizontalAdvance(QLatin1Char('1')));
     }
+}
+
+void tst_QFontDatabase::applicationFallbackFontFamiliesChangedSignal()
+{
+    QSignalSpy spy(qGuiApp, &QGuiApplication::fontDatabaseChanged);
+
+    QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Hebrew, u"QtBidiTestFont"_s);
+    QCOMPARE(spy.size(), 1);
+
+    QVERIFY(QFontDatabase::removeApplicationFallbackFontFamily(QChar::Script_Hebrew, u"QtBidiTestFont"_s));
+    QCOMPARE(spy.size(), 2);
+
+    QVERIFY(!QFontDatabase::removeApplicationFallbackFontFamily(QChar::Script_Hebrew, u"QtBidiTestFont"_s));
+    QCOMPARE(spy.size(), 2);
+
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hebrew, QStringList(u"QtBidiTestFont"_s));
+    QCOMPARE(spy.size(), 3);
+
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Hebrew, QStringList{});
+    QCOMPARE(spy.size(), 4);
 }
 
 void tst_QFontDatabase::addApplicationFontFallback()

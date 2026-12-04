@@ -2262,12 +2262,19 @@ bool QFontDatabasePrivate::isApplicationFont(const QString &fileName)
     return false;
 }
 
+void QFontDatabasePrivate::applicationFallbackFontFamiliesChanged()
+{
+    QFontCache::instance()->clear();
+    fallbacksCache.clear();
+
+    if (qGuiApp)
+        emit qGuiApp->fontDatabaseChanged();
+}
+
 void QFontDatabasePrivate::setApplicationFallbackFontFamilies(ExtendedScript script, const QStringList &familyNames)
 {
     applicationFallbackFontFamiliesHash[script] = familyNames;
-
-    QFontCache::instance()->clear();
-    fallbacksCache.clear();
+    applicationFallbackFontFamiliesChanged();
 }
 
 QStringList QFontDatabasePrivate::applicationFallbackFontFamilies(ExtendedScript script)
@@ -2282,8 +2289,7 @@ bool QFontDatabasePrivate::removeApplicationFallbackFontFamily(ExtendedScript sc
         if (it->removeAll(familyName) > 0) {
             if (it->isEmpty())
                 it = applicationFallbackFontFamiliesHash.erase(it);
-            QFontCache::instance()->clear();
-            fallbacksCache.clear();
+            applicationFallbackFontFamiliesChanged();
             return true;
         }
     }
@@ -2298,9 +2304,7 @@ void QFontDatabasePrivate::addApplicationFallbackFontFamily(ExtendedScript scrip
         it = applicationFallbackFontFamiliesHash.insert(script, QStringList{});
 
     it->prepend(familyName);
-
-    QFontCache::instance()->clear();
-    fallbacksCache.clear();
+    applicationFallbackFontFamiliesChanged();
 }
 
 

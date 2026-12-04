@@ -4555,13 +4555,17 @@ QInputMethod *QGuiApplication::inputMethod()
 
     This signal is emitted when the available fonts have changed.
 
-    This can happen when application fonts are added or removed, or when the
-    system fonts change.
+    This can happen when application fonts are added or removed, when the
+    application-defined fallback fonts are changed, or when the system fonts
+    change.
 
     \sa QFontDatabase::addApplicationFont(),
     QFontDatabase::addApplicationFontFromData(),
     QFontDatabase::removeAllApplicationFonts(),
-    QFontDatabase::removeApplicationFont()
+    QFontDatabase::removeApplicationFont(),
+    QFontDatabase::addApplicationFallbackFontFamily(),
+    QFontDatabase::removeApplicationFallbackFontFamily(),
+    QFontDatabase::setApplicationFallbackFontFamilies()
 */
 
 QPixmap QGuiApplicationPrivate::getPixmapCursor(Qt::CursorShape cshape)
