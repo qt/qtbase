@@ -168,13 +168,11 @@ void QCommonStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt, Q
         }
         break;
     case PE_IndicatorRadioButton: {
-        QRect ir = opt->rect;
         p->setPen(opt->palette.dark().color());
         p->drawArc(opt->rect, 0, 5760);
         if (opt->state & (State_Sunken | State_On)) {
-            ir.adjust(2, 2, -2, -2);
             p->setBrush(opt->palette.windowText());
-            p->drawEllipse(ir);
+            p->drawEllipse(opt->rect.marginsRemoved(QMargins(2, 2, 2, 2)));
         }
         break; }
     case PE_FrameFocusRect:
@@ -404,7 +402,7 @@ void QCommonStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt, Q
     case PE_FrameGroupBox:
         if (const QStyleOptionFrame *frame = qstyleoption_cast<const QStyleOptionFrame *>(opt)) {
             if (frame->features & QStyleOptionFrame::Flat) {
-                QRect fr = frame->rect;
+                const QRect &fr = frame->rect;
                 QPoint p1(fr.x(), fr.y() + 1);
                 QPoint p2(fr.x() + fr.width(), p1.y());
                 qDrawShadeLine(p, p1, p2, frame->palette, true,
@@ -470,7 +468,7 @@ void QCommonStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt, Q
 #if QT_CONFIG(spinbox)
     case PE_IndicatorSpinPlus:
     case PE_IndicatorSpinMinus: {
-        QRect r = opt->rect;
+        const QRect &r = opt->rect;
         int fw = proxy()->pixelMetric(PM_DefaultFrameWidth, opt, widget);
         QRect br = r.adjusted(fw, fw, -fw, -fw);
         int x = br.x();
@@ -507,7 +505,7 @@ void QCommonStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt, Q
         break; }
     case PE_IndicatorSpinUp:
     case PE_IndicatorSpinDown: {
-        QRect r = opt->rect;
+        const QRect &r = opt->rect;
         int fw = proxy()->pixelMetric(PM_DefaultFrameWidth, opt, widget);
         // QRect br = r.adjusted(fw, fw, -fw, -fw);
         int x = r.x();
@@ -662,8 +660,8 @@ void QCommonStyle::drawPrimitive(PrimitiveElement pe, const QStyleOption *opt, Q
     break; }
 #endif //QT_CONFIG(columnview)
     case PE_IndicatorItemViewItemDrop: {
-        QRect rect = opt->rect;
-        if (opt->rect.height() == 0)
+        const QRect &rect = opt->rect;
+        if (rect.height() == 0)
             p->drawLine(rect.topLeft(), rect.topRight());
         else
             p->drawRect(rect);
