@@ -1150,6 +1150,10 @@ bail:
                 antialias = fc_antialias;
         }
 
+        FcBool scalable;
+        if (FcPatternGetBool(match, FC_SCALABLE, 0, &scalable) != FcResultMatch || scalable)
+            engine->isSmoothlyScalable = true;
+
         if (antialias) {
             QFontEngine::SubpixelAntialiasingType subpixelType = QFontEngine::Subpixel_None;
             if (!(fontDef.styleStrategy & QFont::NoSubpixelAntialias))

@@ -289,6 +289,9 @@ QWindowsFontEngineDirectWrite::QWindowsFontEngineDirectWrite(IDWriteFontFace *di
     fontDef.pixelSize = pixelSize;
     collectMetrics();
     cache_cost = m_xHeight.toInt() * m_xHeight.toInt() * 2000;
+
+    // Always default to smoothly scalable, since DirectWrite does not support anything else
+    isSmoothlyScalable = true;
 }
 
 QWindowsFontEngineDirectWrite::~QWindowsFontEngineDirectWrite()
