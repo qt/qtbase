@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
-#ifndef ANDROIDPLATFORMDESKTOPSERVICE_H
-#define ANDROIDPLATFORMDESKTOPSERVICE_H
+#pragma once
 
 #include <qpa/qplatformservices.h>
 #include "androidjnimain.h"
@@ -46,5 +45,3 @@ private:
 };
 
 QT_END_NAMESPACE
-
-#endif // ANDROIDPLATFORMDESKTOPSERVICE_H

@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
-#ifndef QANDROIDPLATFORMFONTDATABASE_H
-#define QANDROIDPLATFORMFONTDATABASE_H
+#pragma once
 
 #include <QtGui/private/qfreetypefontdatabase_p.h>
 
@@ -22,5 +21,3 @@ public:
 };
 
 QT_END_NAMESPACE
-
-#endif // QANDROIDPLATFORMFONTDATABASE_H

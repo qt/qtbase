@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:significant reason:default
 
-#ifndef QANDROIDPLATFORMMENU_H
-#define QANDROIDPLATFORMMENU_H
+#pragma once
 
 #include <qhash.h>
 #include <qpa/qplatformmenu.h>
@@ -58,5 +57,3 @@ private:
 };
 
 QT_END_NAMESPACE
-
-#endif // QANDROIDPLATFORMMENU_H
