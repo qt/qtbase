@@ -150,6 +150,77 @@ struct LocalFrameWithReturn : LocalFrame<Args...>
         }
     }
 };
+
+class UniqueLocalRefBase
+{
+    JNIEnv *env = nullptr;
+    jobject ref = {};
+    Q_DISABLE_COPY(UniqueLocalRefBase)
+protected:
+    UniqueLocalRefBase() = default;
+    explicit UniqueLocalRefBase(JNIEnv *env, jobject ref)
+        : env{env}, ref{ref}
+    { if (ref) Q_PRE(env); }
+    explicit UniqueLocalRefBase(JNIEnv *env) // for later reset(jobject)
+        : env{env}
+    {}
+    UniqueLocalRefBase(UniqueLocalRefBase &&other) noexcept
+        : env{other.env},
+          ref{std::exchange(other.ref, {})}
+    {}
+    ~UniqueLocalRefBase()
+    {
+        if (ref) {
+            Q_ASSERT(env);
+            env->DeleteLocalRef(ref);
+        }
+    }
+    QT_MOVE_ASSIGNMENT_OPERATOR_IMPL_VIA_MOVE_AND_SWAP(UniqueLocalRefBase)
+    void swap(UniqueLocalRefBase &other) noexcept
+    {
+        qt_ptr_swap(env, other.env);
+        std::swap(ref, other.ref);
+    }
+
+    jobject get() const noexcept { return ref; }
+    [[nodiscard]] jobject release() noexcept
+    {
+        return std::exchange(ref, {});
+    }
+
+    void reset(jobject other)            { *this = UniqueLocalRefBase{env, other}; }
+    void reset(JNIEnv *e, jobject other) { *this = UniqueLocalRefBase{e, other}; }
+
+    explicit operator bool() const noexcept { return ref; }
+};
+
+template <typename T>
+class UniqueLocalRef : private UniqueLocalRefBase
+{
+    using Base = UniqueLocalRefBase;
+    static T cast(jobject o) { return static_cast<T>(o); }
+    Q_DISABLE_COPY(UniqueLocalRef)
+public:
+    Q_NODISCARD_CTOR UniqueLocalRef() = default;
+    Q_NODISCARD_CTOR explicit UniqueLocalRef(JNIEnv *env, T ref)
+        : Base{env, ref} {}
+    Q_NODISCARD_CTOR explicit UniqueLocalRef(JNIEnv *env) // to reset(T) afterwards
+        : Base{env} {}
+    Q_NODISCARD_CTOR UniqueLocalRef(UniqueLocalRef &&) = default;
+    ~UniqueLocalRef() = default;
+    UniqueLocalRef &operator=(UniqueLocalRef &&) = default;
+
+    void swap(UniqueLocalRef &other) noexcept { Base::swap(other); }
+
+    T get() const noexcept { return cast(Base::get()); }
+    [[nodiscard]] T release() noexcept { return cast(Base::release()); }
+
+    void reset(T other = {})            { Base::reset(other); }
+    void reset(JNIEnv *e, T other = {}) { Base::reset(e, other); }
+
+    using Base::operator bool;
+};
+
 } // namespace Detail
 } // namespace QtJniTypes
 

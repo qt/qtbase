@@ -877,17 +877,14 @@ auto QJniArrayBase::makeArray(List &&list, NewFn &&newArray, SetFn &&setRegion)
 {
     const size_type length = q26::saturating_cast<size_type>(std::size(list));
     JNIEnv *env = QJniEnvironment::getJniEnv();
-    auto localArray = (env->*newArray)(length);
-    if (env->ExceptionCheck()) {
-        if (localArray)
-            env->DeleteLocalRef(localArray);
+    auto localArray = QtJniTypes::Detail::UniqueLocalRef{env, (env->*newArray)(length)};
+    if (env->ExceptionCheck())
         return QJniArray<ElementType>();
-    }
 
     if (length) {
         // can't use static_cast here because we have signed/unsigned mismatches
         if constexpr (isContiguousContainer<List>) {
-            (env->*setRegion)(localArray, 0, length,
+            (env->*setRegion)(localArray.get(), 0, length,
                             reinterpret_cast<const ElementType *>(std::data(std::as_const(list))));
         } else {
             size_type i = 0;
@@ -896,11 +893,11 @@ auto QJniArrayBase::makeArray(List &&list, NewFn &&newArray, SetFn &&setRegion)
                     if (i == (std::numeric_limits<size_type>::max)()) // more items than Java can handle
                         break; // truncate, as the qWarning() in fromContainer() promised
                 }
-                (env->*setRegion)(localArray, i++, 1, reinterpret_cast<const ElementType *>(&e));
+                (env->*setRegion)(localArray.get(), i++, 1, reinterpret_cast<const ElementType *>(&e));
             }
         }
     }
-    return QJniArray<ElementType>(QJniObject::fromLocalRef(localArray));
+    return QJniArray<ElementType>(QJniObject::fromLocalRef(localArray.release()));
 };
 
 template <typename List>
@@ -918,11 +915,7 @@ auto QJniArrayBase::makeObjectArray(List &&list)
 
     // this assumes that all objects in the list have the same class
     jclass elementClass = nullptr;
-    bool ownsElementClass = false;
-    const auto releaseElementClass = qScopeGuard([&] {
-        if (ownsElementClass)
-            env->DeleteLocalRef(elementClass);
-    });
+    QtJniTypes::Detail::UniqueLocalRef<jclass> owner{env};
     if constexpr (std::disjunction_v<std::is_same<ElementType, QJniObject>,
                                      std::is_base_of<QtJniTypes::JObjectBase, ElementType>>) {
         elementClass = std::begin(list)->objectClass();
@@ -930,19 +923,12 @@ auto QJniArrayBase::makeObjectArray(List &&list)
         elementClass = QtAndroidPrivate::findClass("java/lang/String", env);
     } else {
         // unlike the cases above, this is a new local reference
-        elementClass = env->GetObjectClass(*std::begin(list));
-        ownsElementClass = true;
+        owner.reset(env->GetObjectClass(*std::begin(list)));
+        elementClass = owner.get();
     }
-    auto localArray = env->NewObjectArray(length, elementClass, nullptr);
-    if (env->ExceptionCheck()) {
-        if (localArray)
-            env->DeleteLocalRef(localArray);
+    auto localArray = QtJniTypes::Detail::UniqueLocalRef{env, env->NewObjectArray(length, elementClass, nullptr)};
+    if (env->ExceptionCheck())
         return ResultType();
-    }
-    // take ownership right away, so that the early returns below don't leak the local ref;
-    // fromLocalRef() deletes it, so continue with the (global) reference held by the QJniObject
-    QJniObject arrayObject = QJniObject::fromLocalRef(localArray);
-    localArray = arrayObject.object<jobjectArray>();
 
     // explicitly manage the frame for local references in chunks of 100
     constexpr jint frameCapacity = 100;
@@ -959,12 +945,12 @@ auto QJniArrayBase::makeObjectArray(List &&list)
                 return ResultType{};
         }
         jobject object = QtJniTypes::Traits<ElementType>::convertToJni(env, element);
-        env->SetObjectArrayElement(localArray, i, object);
+        env->SetObjectArrayElement(localArray.get(), i, object);
         ++i;
     }
     if (i)
         env->PopLocalFrame(nullptr);
-    return ResultType(std::move(arrayObject));
+    return ResultType(QJniObject::fromLocalRef(localArray.release()));
 }
 
 namespace QtJniTypes
