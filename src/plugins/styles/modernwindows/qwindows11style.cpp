@@ -2518,13 +2518,6 @@ QSize QWindows11Style::sizeFromContents(ContentsType type, const QStyleOption *o
             contentSize.setHeight(qMax(size.height(), height + 2 * contentItemHMargin));
         }
         break;
-
-        // the indicator needs 2px more in width when there is no text, not needed when
-        // the style draws the text
-        contentSize = QWindowsVistaStyle::sizeFromContents(type, option, size, widget);
-        if (size.width() == 0)
-            contentSize.rwidth() += 2;
-        break;
     case CT_PushButton: {
         contentSize = QWindowsVistaStyle::sizeFromContents(type, option, size, widget);
         // we want our own horizontal spacing
