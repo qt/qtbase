@@ -3,6 +3,7 @@
 
 #include "private/qohosplatformtheme_p.h"
 #include "qohosiconengine.h"
+#include "qohospixelmapconversions.h"
 #include "qohosplatformtheme.h"
 #include "qohosplatformscreen.h"
 #include "qohosplatformdialoghelper.h"
@@ -13,9 +14,12 @@
 #include <QtCore/private/qohoslogger_p.h>
 #include <QtGui/private/qguiapplication_p.h>
 #include <QtGui/private/qhighdpiscaling_p.h>
+#include <QtGui/private/qohosimageconversions_p.h>
 #include <QtGui/private/qabstractfileiconengine_p.h>
 #include <initializer_list>
 #include <memory>
+#include <multimedia/image_framework/image/image_source_native.h>
+#include <qarkui/qarkuiutils.h>
 #include <qohosjsmain.h>
 #include <qohosjsutils.h>
 #include <qohosqpaenums.h>
@@ -996,6 +1000,92 @@ QOhosSupplier<OhosThemeConfig> makeOhosThemeConfigDataSource(
         std::move(valueChangedHandler));
 }
 
+std::shared_ptr<::OH_ImageSourceNative> tryConvertEncodedImageToImageSource(
+    QNapi::TypedArrayOf<std::uint8_t> encodedImage)
+{
+    ::OH_ImageSourceNative *imageSource = nullptr;
+    const auto errorCode = QArkUi::callArkUi(
+        Q_OHOS_NAMED_FUNC(::OH_ImageSourceNative_CreateFromData),
+        encodedImage.Data(), encodedImage.ByteLength(), &imageSource);
+    if (errorCode != ::IMAGE_SUCCESS) {
+        qOhosPrintfWarning(
+            "%s: cannot create image source from %zu bytes: %d", Q_FUNC_INFO,
+            encodedImage.ByteLength(), errorCode);
+        return nullptr;
+    }
+
+    return std::shared_ptr<::OH_ImageSourceNative>(
+        imageSource,
+        [](::OH_ImageSourceNative *imageSource) {
+            const auto errorCode = QArkUi::callArkUi(
+                Q_OHOS_NAMED_FUNC(::OH_ImageSourceNative_Release), imageSource);
+            if (errorCode != ::IMAGE_SUCCESS) {
+                qOhosPrintfError(
+                    "%s: cannot release image source %p: %d", Q_FUNC_INFO, imageSource,
+                    errorCode);
+            }
+        });
+}
+
+std::shared_ptr<::OH_DecodingOptions> makeDecodingOptions()
+{
+    ::OH_DecodingOptions *decodingOptions = nullptr;
+    QArkUi::callArkUiOrFailOnErrorResult(
+        Q_OHOS_NAMED_FUNC(::OH_DecodingOptions_Create), &decodingOptions);
+
+    return std::shared_ptr<::OH_DecodingOptions>(
+        decodingOptions,
+        [](::OH_DecodingOptions *decodingOptions) {
+            const auto errorCode = QArkUi::callArkUi(
+                Q_OHOS_NAMED_FUNC(::OH_DecodingOptions_Release), decodingOptions);
+            if (errorCode != ::IMAGE_SUCCESS) {
+                qOhosPrintfError(
+                    "%s: cannot release decoding options %p: %d", Q_FUNC_INFO, decodingOptions,
+                    errorCode);
+            }
+        });
+}
+
+std::shared_ptr<::OH_PixelmapNative> tryConvertImageSourceToPixelMap(
+    ::OH_ImageSourceNative *imageSource, ::OH_DecodingOptions *decodingOptions)
+{
+    ::OH_PixelmapNative *pixelMap = nullptr;
+    const auto errorCode = QArkUi::callArkUi(
+        Q_OHOS_NAMED_FUNC(::OH_ImageSourceNative_CreatePixelmap),
+        imageSource, decodingOptions, &pixelMap);
+    if (errorCode != ::IMAGE_SUCCESS) {
+        qOhosPrintfWarning("%s: cannot decode image: %d", Q_FUNC_INFO, errorCode);
+        return nullptr;
+    }
+
+    return wrapOhosNativePixelMapPtr(pixelMap);
+}
+
+std::optional<QImage> tryDecodeFileIconContent(
+    QOhosJsState &, QNapi::TypedArrayOf<std::uint8_t> fileIconContent)
+{
+    auto imageSource = tryConvertEncodedImageToImageSource(fileIconContent);
+    if (!imageSource)
+        return std::nullopt;
+
+    auto decodingOptions = makeDecodingOptions();
+    QArkUi::callArkUiOrFailOnErrorResult(
+        Q_OHOS_NAMED_FUNC(::OH_DecodingOptions_SetPixelFormat),
+        decodingOptions.get(), ::PIXEL_FORMAT_RGBA_8888);
+
+    auto pixelMap = tryConvertImageSourceToPixelMap(imageSource.get(), decodingOptions.get());
+    if (!pixelMap)
+        return std::nullopt;
+
+    auto image = createQImageFromNativePixelMap(pixelMap.get());
+    const auto alphaType = getPixelMapAlphaType(pixelMap.get());
+    const bool presumedPremultiplied = image.format() == QImage::Format_RGBA8888
+        && alphaType == ::PIXELMAP_ALPHA_TYPE::PIXELMAP_ALPHA_TYPE_UNKNOWN;
+    if (presumedPremultiplied)
+        image.reinterpretAsFormat(QImage::Format_RGBA8888_Premultiplied);
+    return image;
+}
+
 std::optional<QPixmap> tryGetFilePixmapByResourceObject(QOhosJsState &jsState, QNapi::Object resource)
 {
     std::string undocumentedParamsPropertyName("params");
@@ -1035,16 +1125,10 @@ std::optional<QPixmap> tryGetFilePixmapByResourceObject(QOhosJsState &jsState, Q
     auto resourceContentBuffer = jsState.eval<QNapi::TypedArrayOf<std::uint8_t>>(
         "@ohos.resourceManager.getSysResourceManager().getMediaByNameSync(*)", {simpleName});
 
-    QPixmap pixmap;
-    bool pixmapLoadResult = pixmap.loadFromData(
-        static_cast<const uchar *>(resourceContentBuffer.Data()), resourceContentBuffer.ByteLength());
-
-    if (pixmapLoadResult) {
-        return pixmap;
-    } else {
-        qOhosPrintfWarning("%s: cannot load pixmap", Q_FUNC_INFO);
-        return std::nullopt;
-    }
+    auto optImage = tryDecodeFileIconContent(jsState, resourceContentBuffer);
+    return optImage
+        ? std::optional(QPixmap::fromImage(*optImage))
+        : std::nullopt;
 }
 
 std::optional<QPixmap> tryGetFilePixmapByFilenameExtension(
