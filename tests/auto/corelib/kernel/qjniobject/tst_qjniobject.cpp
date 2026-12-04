@@ -2983,8 +2983,8 @@ void tst_QJniObject::cachedFieldIdKeyIgnoresKind()
     QCOMPARE(QJniObject::getStaticField<jint>(fieldItemClassName, "id"), 9);
 }
 
-QTEST_MAIN(tst_QJniObject)
-
 QT_END_NAMESPACE
+
+QTEST_MAIN(tst_QJniObject)
 
 #include "tst_qjniobject.moc"

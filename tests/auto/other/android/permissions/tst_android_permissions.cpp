@@ -7,6 +7,8 @@
 #include <QString>
 #include <QTest>
 
+QT_BEGIN_NAMESPACE
+
 constexpr int GET_PERMISSIONS(0x00001000);
 
 using namespace QNativeInterface;
@@ -74,6 +76,8 @@ void tst_android_permissions::checkNonDefaultPermissions()
 
     QVERIFY(hasNonDefaultPermissions);
 }
+
+QT_END_NAMESPACE
 
 QTEST_MAIN(tst_android_permissions);
 
