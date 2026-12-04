@@ -150,8 +150,8 @@ struct LocalFrameWithReturn : LocalFrame<Args...>
         }
     }
 };
-}
-}
+} // namespace Detail
+} // namespace QtJniTypes
 
 class Q_CORE_EXPORT QJniObject
 {
