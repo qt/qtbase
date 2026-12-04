@@ -124,6 +124,7 @@ FILES="
    jmemnobs.c
    jmemsys.h
    jmorecfg.h
+   jpeg_nbits.c
    jpeg_nbits.h
    jquant1.c
    jquant2.c
