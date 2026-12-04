@@ -4,17 +4,6 @@
 
 #pragma once
 
-//
-//  W A R N I N G
-//  -------------
-//
-// This file is not part of the Qt API.  It exists for the convenience
-// of qstylefactory.cpp.  This header may change from version to version
-// without notice, or even be removed.
-//
-// We mean it.
-//
-
 #include <QtWidgets/private/qtwidgetsglobal_p.h>
 #include <QtWidgets/private/qfusionstyle_p.h>
 #include <QtCore/QList>
