@@ -98,14 +98,8 @@ private slots:
     void validConstructs();
     void trackedTwice_data();
     void trackedTwice();
-#if 0
-    void invalidConstructs_data();
-    void invalidConstructs();
-#endif
     void ownerComparisons();
 
-    // let invalidConstructs be the last test, because it's the slowest;
-    // add new tests above this block
 public slots:
     void cleanup() { safetyCheck(); }
 
@@ -2358,73 +2352,6 @@ static_assert(!std::is_assignable_v<QSharedPointer<Data> &, QSharedPointer<const
 static_assert(!qxp::is_detected_v<PlusResult, QSharedPointer<int>, QSharedPointer<Data>>);
 static_assert(!qxp::is_detected_v<PlusResult, QSharedPointer<Data>, int>);
 } // namespace InvalidConstructs
-
-#if 0
-typedef bool (QTest::QExternalTest:: * TestFunction)(const QByteArray &body);
-Q_DECLARE_METATYPE(TestFunction)
-void tst_QSharedPointer::invalidConstructs_data()
-{
-    QTest::addColumn<TestFunction>("testFunction");
-    QTest::addColumn<QString>("code");
-    QTest::newRow("sanity-checking") << &QTest::QExternalTest::tryCompile << "";
-}
-
-void tst_QSharedPointer::invalidConstructs()
-{
-#ifdef Q_CC_MINGW
-    QSKIP("The maintainer of QSharedPointer: 'We don't know what the problem is so skip the tests.'");
-#endif
-#ifdef QTEST_CROSS_COMPILED
-    QSKIP("This test does not work on cross compiled systems");
-#endif
-
-    QTest::QExternalTest test;
-    test.setQtModules(QTest::QExternalTest::QtCore);
-    test.setProgramHeader(
-        "#define QT_SHAREDPOINTER_TRACK_POINTERS\n"
-        "#define QT_DEBUG\n"
-        "#include <QtCore/qsharedpointer.h>\n"
-        "#include <QtCore/qcoreapplication.h>\n"
-        "\n"
-        "struct Data { int i; };\n"
-        "struct DerivedData: public Data { int j; };\n"
-        "\n"
-        "class ForwardDeclared;\n"
-        );
-
-    QFETCH(QString, code);
-    static bool sane = true;
-    if (code.isEmpty()) {
-        if (!test.tryRun("")
-            || !test.tryRunFail("exit(1);")
-            || !test.tryRun("QSharedPointer<Data> baseptr; QSharedPointer<DerivedData> ptr;")) {
-            sane = false;
-            qWarning("Sanity checking failed\nCode:\n%s\n",
-                     qPrintable(test.errorReport()));
-        }
-    }
-    if (!sane)
-        QFAIL("External testing failed sanity checking, cannot proceed");
-
-    QFETCH(TestFunction, testFunction);
-
-    QByteArray body = code.toLatin1();
-
-    bool result = (test.*testFunction)(body);
-    if (!result || qgetenv("QTEST_EXTERNAL_DEBUG").toInt() > 0) {
-        qDebug("External test output:");
-#ifdef Q_CC_MSVC
-        // MSVC prints errors to stdout
-        printf("%s\n", test.standardOutput().constData());
-#endif
-        printf("%s\n", test.standardError().constData());
-    }
-    if (!result) {
-        qWarning("External code testing failed\nCode:\n%s\n", body.constData());
-        QFAIL("Fail");
-    }
-}
-#endif // #if 0
 
 void tst_QSharedPointer::qvariantCast()
 {
