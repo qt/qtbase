@@ -186,7 +186,16 @@ bool QCocoaDrag::maybeDragMultipleItems()
     Q_ASSERT(dragImage);
 
     NSMutableArray<NSDraggingItem *> *dragItems = [[[NSMutableArray alloc] init] autorelease];
-    const NSPoint itemLocation = m_drag->hotSpot().toCGPoint();
+
+    // The dragging frame is where the image is when the drag starts, in the
+    // (flipped) coordinate system of the source view. If we knew the rect of the
+    // source item we could use that, and AppKit would keep the image's offset
+    // from the cursor, or animate it to the cursor as the drag leaves the window.
+    // QDrag doesn't give us that, so place the image under the cursor, respecting
+    // the hotspot.
+    const NSPoint cursorLocation = [sourceView convertPoint:m_lastEvent.locationInWindow fromView:nil];
+    const NSPoint itemLocation = NSMakePoint(cursorLocation.x - hotSpot.x(), cursorLocation.y - hotSpot.y());
+
     // 0. We start from URLs, which can be actually in a list (thus technically
     // only ONE item in the pasteboard. The fact it's only one does not help, we are
     // still getting an exception because of the number of items/images mismatch ...
