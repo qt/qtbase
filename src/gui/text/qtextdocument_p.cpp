@@ -192,7 +192,9 @@ void QTextDocumentPrivate::init()
     bool undoState = undoEnabled;
     undoEnabled = false;
     initialBlockCharFormatIndex = formats.indexForFormat(QTextCharFormat());
-    insertBlock(0, formats.indexForFormat(QTextBlockFormat()), formats.indexForFormat(QTextCharFormat()));
+    // Keep the cursors of a cleared document at position 0
+    insertBlock(0, formats.indexForFormat(QTextBlockFormat()), formats.indexForFormat(QTextCharFormat()),
+                QTextUndoCommand::KeepCursor);
     undoEnabled = undoState;
     modified = false;
     modifiedState = 0;
@@ -205,57 +207,54 @@ void QTextDocumentPrivate::clear()
     Q_Q(QTextDocument);
 
     QVarLengthArray<QTextCursor, 4> changedCursors;
-    for (QTextCursorPrivate *curs : std::as_const(cursors)) {
-        if (!editBlock && curs->position != 0)
-            changedCursors.append(QTextCursor(curs));
-        curs->setPosition(0);
-        curs->currentCharFormat = -1;
-        curs->anchor = 0;
-        curs->adjusted_anchor = 0;
-    }
-
-    QSet<QTextCursorPrivate *> oldCursors = cursors;
-    QT_TRY{
-        cursors.clear();
-
-        QMap<int, QTextObject *>::Iterator objectIt = objects.begin();
-        while (objectIt != objects.end()) {
-            if (*objectIt != rtFrame) {
-                delete *objectIt;
-                objectIt = objects.erase(objectIt);
-            } else {
-                ++objectIt;
-            }
+    const auto resetCursors = [&] {
+        for (QTextCursorPrivate *curs : std::as_const(cursors)) {
+            if (!editBlock && curs->position != 0)
+                changedCursors.append(QTextCursor(curs));
+            curs->position = 0;
+            curs->currentCharFormat = -1;
+            curs->anchor = 0;
+            curs->adjusted_anchor = 0;
         }
-        // also clear out the remaining root frame pointer
-        // (we're going to delete the object further down)
-        objects.clear();
+    };
+    // Signal handlers called while the document is torn down see the cursors at 0
+    resetCursors();
 
-        title.clear();
-        clearUndoRedoStacks(QTextDocument::UndoAndRedoStacks);
-        text = QString();
-        unreachableCharacterCount = 0;
-        modifiedState = 0;
-        modified = false;
-        formats.clear();
-        int len = fragments.length();
-        fragments.clear();
-        blocks.clear();
-        cachedResources.clear();
-        delete rtFrame;
-        rtFrame = nullptr;
-        init();
-        cursors = oldCursors;
-        {
-            QScopedValueRollback<bool> bg(inContentsChange, true);
-            emit q->contentsChange(0, len, 0);
+    QMap<int, QTextObject *>::Iterator objectIt = objects.begin();
+    while (objectIt != objects.end()) {
+        if (*objectIt != rtFrame) {
+            delete *objectIt;
+            objectIt = objects.erase(objectIt);
+        } else {
+            ++objectIt;
         }
-        if (lout)
-            lout->documentChanged(0, len, 0);
-    } QT_CATCH(...) {
-        cursors = oldCursors; // at least recover the cursors
-        QT_RETHROW;
     }
+    // also clear out the remaining root frame pointer
+    // (we're going to delete the object further down)
+    objects.clear();
+
+    title.clear();
+    clearUndoRedoStacks(QTextDocument::UndoAndRedoStacks);
+    text = QString();
+    unreachableCharacterCount = 0;
+    modifiedState = 0;
+    modified = false;
+    formats.clear();
+    int len = fragments.length();
+    fragments.clear();
+    blocks.clear();
+    cachedResources.clear();
+    delete rtFrame;
+    rtFrame = nullptr;
+    // Signal handlers and destructors above may have created or moved cursors
+    resetCursors();
+    init();
+    {
+        QScopedValueRollback<bool> bg(inContentsChange, true);
+        emit q->contentsChange(0, len, 0);
+    }
+    if (lout)
+        lout->documentChanged(0, len, 0);
 
     for (const QTextCursor &cursor : std::as_const(changedCursors))
         emit q->cursorPositionChanged(cursor);

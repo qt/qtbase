@@ -87,6 +87,8 @@ private slots:
     void cursorPositionChanged();
     void cursorPositionChangedOnSetText();
     void cursorPositionChangedOnClear();
+    void detachCursorInContentsChangeOnClear();
+    void createCursorInDestroyedOnClear();
 
     void textFrameIterator();
 
@@ -2370,6 +2372,48 @@ void tst_QTextDocument::cursorPositionChangedOnClear()
     spy.calls = 0;
     doc->clear();
     QCOMPARE(spy.calls, 0);
+}
+
+void tst_QTextDocument::detachCursorInContentsChangeOnClear()
+{
+    QTextDocument doc;
+    doc.documentLayout(); // contentsChange is only emitted with a layout
+    QTextCursor cursor(&doc);
+    cursor.insertText("Hello");
+    QTextCursor copy = cursor; // shares the cursor data
+
+    bool detached = false;
+    connect(&doc, &QTextDocument::contentsChange, this, [&] {
+        if (!std::exchange(detached, true))
+            cursor.setPosition(0); // detaches cursor from copy
+    });
+    doc.clear();
+    QVERIFY(detached);
+
+    // The document must keep updating the detached cursor
+    QTextCursor(&doc).insertText("abc");
+    QCOMPARE(cursor.position(), 3);
+    QCOMPARE(copy.position(), 3);
+}
+
+void tst_QTextDocument::createCursorInDestroyedOnClear()
+{
+    QTextDocument doc;
+    QTextCursor cursor(&doc);
+    cursor.insertText("Hello");
+    QTextTable *table = cursor.insertTable(1, 1);
+
+    QTextCursor created;
+    connect(table, &QObject::destroyed, this, [&] {
+        created = QTextCursor(&doc);
+        created.setPosition(3);
+    });
+    doc.clear();
+
+    // The cursor created during clear() must not keep its position in the old text
+    QVERIFY(!created.isNull());
+    QCOMPARE(created.position(), 0);
+    QCOMPARE(created.anchor(), 0);
 }
 
 void tst_QTextDocument::textFrameIterator()
