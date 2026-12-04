@@ -12,6 +12,8 @@
 
 #include <qrawfont.h>
 #include <private/qrawfont_p.h>
+#include <private/qfontengine_p.h>
+#include <private/qpaintengine_raster_p.h>
 
 class tst_QRawFont: public QObject
 {
@@ -83,6 +85,9 @@ private slots:
     void qtbug65923_partal_clone();
 
     void zeroEmSquare();
+
+    void scalableFontUsesPathFallbackAtLargeScale_data();
+    void scalableFontUsesPathFallbackAtLargeScale();
 
 private:
     QString testFont;
@@ -1228,6 +1233,57 @@ void tst_QRawFont::zeroEmSquare()
 {
     QRawFont rawFont(testFontNoEmSquare, 12);
     QVERIFY(!rawFont.isValid() || rawFont.unitsPerEm() > 0);
+}
+
+void tst_QRawFont::scalableFontUsesPathFallbackAtLargeScale_data()
+{
+    QTest::addColumn<bool>("loadFromData");
+    QTest::addColumn<bool>("clone");
+
+    QTest::newRow("fromFile") << false << false;
+    QTest::newRow("fromData") << true << false;
+    QTest::newRow("fromData-cloneWithSize") << true << true;
+}
+
+void tst_QRawFont::scalableFontUsesPathFallbackAtLargeScale()
+{
+    QFETCH(bool, loadFromData);
+    QFETCH(bool, clone);
+
+    QRawFont rawFont;
+    if (loadFromData) {
+        QFile file(testFont);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        rawFont.loadFromData(file.readAll(), 20, QFont::PreferDefaultHinting);
+    } else {
+        rawFont.loadFromFile(testFont, 20, QFont::PreferDefaultHinting);
+    }
+    QVERIFY(rawFont.isValid());
+
+    if (clone) {
+        // This will trigger QFontEngine::cloneWithSize
+        rawFont.setPixelSize(21);
+        QVERIFY(rawFont.isValid());
+    }
+
+    QFontEngine *fontEngine = QRawFontPrivate::get(rawFont)->fontEngine;
+    QVERIFY(fontEngine != nullptr);
+
+    // QRawFont does not go via the font database, so the font engine itself
+    // needs to report that the outline font is smoothly scalable (QTBUG-151773)
+    QVERIFY(fontEngine->isSmoothlyScalable);
+
+    QImage image(10, 10, QImage::Format_ARGB32_Premultiplied);
+    QPainter painter(&image);
+    QCOMPARE(painter.paintEngine()->type(), QPaintEngine::Raster);
+    auto *paintEngine = static_cast<QRasterPaintEngine *>(painter.paintEngine());
+
+    // At normal sizes, glyphs should be drawn through the glyph cache
+    QVERIFY(paintEngine->shouldDrawCachedGlyphs(fontEngine, QTransform()));
+
+    // At very large sizes, we should fall back to drawing the outlines
+    // instead of rasterizing huge glyphs into the cache
+    QVERIFY(!paintEngine->shouldDrawCachedGlyphs(fontEngine, QTransform::fromScale(200, 200)));
 }
 
 #endif // QT_NO_RAWFONT

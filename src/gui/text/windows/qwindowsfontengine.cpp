@@ -223,6 +223,7 @@ QWindowsFontEngine::QWindowsFontEngine(const QString &name,
     getCMap();
 
     hasUnreliableOutline = (tm.tmPitchAndFamily & (TMPF_TRUETYPE | TMPF_VECTOR)) == 0;
+    isSmoothlyScalable = !hasUnreliableOutline;
 }
 
 QWindowsFontEngine::~QWindowsFontEngine()

@@ -1004,6 +1004,7 @@ bool QFontEngineFT::init(FaceId faceId, bool antialias, GlyphFormat format,
 
     FT_Face face = lockFace();
 
+    isSmoothlyScalable = FT_IS_SCALABLE(face);
     if (FT_IS_SCALABLE(face)
 #if defined(FT_HAS_COLOR)
         && !FT_HAS_COLOR(face)

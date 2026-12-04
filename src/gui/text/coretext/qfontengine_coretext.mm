@@ -257,6 +257,7 @@ void QCoreTextFontEngine::init()
     cache_cost = (CTFontGetAscent(ctfont) + CTFontGetDescent(ctfont)) * avgCharWidth.toInt() * 2000;
 
     kerningPairsLoaded = false;
+    isSmoothlyScalable = true;
 
     if (QCFType<CFArrayRef> variationAxes = CTFontCopyVariationAxes(ctfont)) {
         CFIndex count = CFArrayGetCount(variationAxes);
