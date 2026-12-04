@@ -1642,7 +1642,7 @@ jboolean QAndroidInputContext::setComposingText(const QString &text, jint newCur
     const int absoluteCursorPos = getAbsoluteCursorPosition(query);
     int absoluteAnchorPos = getBlockPosition(query) + query->value(Qt::ImAnchorPosition).toInt();
 
-    auto setCursorPosition = [=]() {
+    auto setCursorPosition = [this, query] {
             const int cursorPos = query->value(Qt::ImCursorPosition).toInt();
             QInputMethodEvent event({}, { { QInputMethodEvent::Selection, cursorPos, 0 } });
             QGuiApplication::sendEvent(m_focusObject, &event);
