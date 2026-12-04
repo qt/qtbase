@@ -931,6 +931,10 @@ auto QJniArrayBase::makeObjectArray(List &&list)
             env->DeleteLocalRef(localArray);
         return ResultType();
     }
+    // take ownership right away, so that the early returns below don't leak the local ref;
+    // fromLocalRef() deletes it, so continue with the (global) reference held by the QJniObject
+    QJniObject arrayObject = QJniObject::fromLocalRef(localArray);
+    localArray = arrayObject.object<jobjectArray>();
 
     // explicitly manage the frame for local references in chunks of 100
     constexpr jint frameCapacity = 100;
@@ -952,7 +956,7 @@ auto QJniArrayBase::makeObjectArray(List &&list)
     }
     if (i)
         env->PopLocalFrame(nullptr);
-    return ResultType(QJniObject::fromLocalRef(localArray));
+    return ResultType(std::move(arrayObject));
 }
 
 namespace QtJniTypes
