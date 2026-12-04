@@ -10,6 +10,7 @@
 #if defined(Q_QDOC) || defined(Q_OS_ANDROID)
 #include <QtCore/qbytearray.h>
 #include <QtCore/qjniobject.h>
+#include <QtCore/qscopeguard.h>
 
 #include <iterator>
 #include <limits>
@@ -917,13 +918,20 @@ auto QJniArrayBase::makeObjectArray(List &&list)
 
     // this assumes that all objects in the list have the same class
     jclass elementClass = nullptr;
+    bool ownsElementClass = false;
+    const auto releaseElementClass = qScopeGuard([&] {
+        if (ownsElementClass)
+            env->DeleteLocalRef(elementClass);
+    });
     if constexpr (std::disjunction_v<std::is_same<ElementType, QJniObject>,
                                      std::is_base_of<QtJniTypes::JObjectBase, ElementType>>) {
         elementClass = std::begin(list)->objectClass();
     } else if constexpr (std::is_same_v<ElementType, QString>) {
         elementClass = QtAndroidPrivate::findClass("java/lang/String", env);
     } else {
+        // unlike the cases above, this is a new local reference
         elementClass = env->GetObjectClass(*std::begin(list));
+        ownsElementClass = true;
     }
     auto localArray = env->NewObjectArray(length, elementClass, nullptr);
     if (env->ExceptionCheck()) {
