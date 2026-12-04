@@ -188,6 +188,11 @@ QImage createQImageFromNativePixelMap(::OH_PixelmapNative *pixelMap)
     return resultImage;
 }
 
+::PIXELMAP_ALPHA_TYPE getPixelMapAlphaType(::OH_PixelmapNative *pixelMap)
+{
+    return getPixelMapInfo(pixelMap).alphaType;
+}
+
 static double getPrimaryDisplayPixelDensity(QOhosJsState &jsState)
 {
     constexpr auto fallbackDisplayDensity = 1.0;

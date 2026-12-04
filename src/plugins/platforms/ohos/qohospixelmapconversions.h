@@ -12,6 +12,7 @@
 QT_BEGIN_NAMESPACE
 
 QImage createQImageFromNativePixelMap(::OH_PixelmapNative *pixelMap);
+::PIXELMAP_ALPHA_TYPE getPixelMapAlphaType(::OH_PixelmapNative *pixelMap);
 
 QNapi::Object makeDisplayDensityScaledJsPixelMapFromQImage(QOhosJsState &jsState, const QImage &image);
 

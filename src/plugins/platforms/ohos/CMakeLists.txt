@@ -128,6 +128,7 @@ qt_internal_add_plugin(QOhosPlatformIntegrationPlugin
         ace_ndk.z
         hiappevent_ndk.z
         hilog_ndk.z
+        image_source
         native_display_manager
         native_vsync
         native_window
