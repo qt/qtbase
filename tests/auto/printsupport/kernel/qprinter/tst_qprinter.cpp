@@ -53,6 +53,7 @@ private slots:
     void customPageSizeInPrintDialog();
     void testPrintPreviewDialog();
     void previewRecordsStartingPenOnEveryPage();
+    void previewFollowsPrinterColorMode();
     void testMultipleSets_data();
     void testMultipleSets();
     void testPageMargins_data();
@@ -235,6 +236,60 @@ void tst_QPrinter::previewRecordsStartingPenOnEveryPage()
     QCOMPARE(pages.size(), 2);
     QCOMPARE_GT(pixelsDrawnWithoutPlaybackPen(*pages.at(1)), 0);
     QCOMPARE_GT(pixelsDrawnWithoutPlaybackPen(*pages.at(0)), 0);
+}
+
+static QImage renderedPreview(QPrintPreviewWidget *preview)
+{
+    preview->updatePreview();
+    QImage image(preview->size(), QImage::Format_RGB32);
+    preview->render(&image);
+    return image;
+}
+
+static bool isRed(QRgb pixel)
+{
+    return qRed(pixel) > 200 && qGreen(pixel) < 50 && qBlue(pixel) < 50;
+}
+
+static bool isDarkGray(QRgb pixel)
+{
+    return qRed(pixel) == qGreen(pixel) && qGreen(pixel) == qBlue(pixel) && qRed(pixel) < 200;
+}
+
+void tst_QPrinter::previewFollowsPrinterColorMode()
+{
+    QPrinter printer;
+    printer.setOutputFormat(QPrinter::PdfFormat);
+
+    QPrintPreviewWidget preview(&printer);
+    connect(&preview, &QPrintPreviewWidget::paintRequested, &preview, [](QPrinter *target) {
+        QPainter painter(target);
+        painter.fillRect(painter.viewport(), Qt::red);
+    });
+    preview.resize(400, 400);
+    preview.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&preview));
+
+    printer.setColorMode(QPrinter::Color);
+    const QImage inColor = renderedPreview(&preview);
+    printer.setColorMode(QPrinter::GrayScale);
+    const QImage inGrayScale = renderedPreview(&preview);
+    printer.setColorMode(QPrinter::Color);
+    const QImage inColorAgain = renderedPreview(&preview);
+
+    int redPixels = 0;
+    int redPixelsTurnedGray = 0;
+    for (int y = 0; y < inColor.height(); ++y) {
+        for (int x = 0; x < inColor.width(); ++x) {
+            if (isRed(inColor.pixel(x, y))) {
+                ++redPixels;
+                redPixelsTurnedGray += isDarkGray(inGrayScale.pixel(x, y));
+            }
+        }
+    }
+    QCOMPARE_GT(redPixels, 0);
+    QCOMPARE(redPixelsTurnedGray, redPixels);
+    QCOMPARE(inColorAgain, inColor);
 }
 
 void tst_QPrinter::testPageRectAndPaperRect_data()

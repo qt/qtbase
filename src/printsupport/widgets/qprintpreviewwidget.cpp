@@ -7,6 +7,7 @@
 #include <private/qprinter_p.h>
 
 #include <QtCore/qmath.h>
+#include <QtGui/qimage.h>
 #include <QtWidgets/qboxlayout.h>
 #include <QtWidgets/qgraphicsitem.h>
 #include <QtWidgets/qgraphicsview.h>
@@ -19,10 +20,12 @@ namespace QtPrivate {
 class PageItem : public QGraphicsItem
 {
 public:
-    PageItem(int _pageNum, const QPicture* _pagePicture, QSize _paperSize, QRect _pageRect)
+    PageItem(int _pageNum, const QPicture* _pagePicture, QSize _paperSize, QRect _pageRect,
+             QPrinter::ColorMode _colorMode)
         : pageNum(_pageNum), pagePicture(_pagePicture),
-          paperSize(_paperSize), pageRect(_pageRect)
+          paperSize(_paperSize), pageRect(_pageRect), colorMode(_colorMode)
     {
+        setFlag(ItemUsesExtendedStyleOption);
         qreal border = qMax(paperSize.height(), paperSize.width()) / 25;
         brect = QRectF(QPointF(-border, -border),
                        QSizeF(paperSize)+QSizeF(2*border, 2*border));
@@ -37,11 +40,14 @@ public:
     void paint(QPainter *painter, const QStyleOptionGraphicsItem *item, QWidget *widget) override;
 
 private:
+    void drawPageInGrayScale(QPainter *painter, const QRectF &exposedPaper) const;
+
     int pageNum;
     const QPicture* pagePicture;
     QSize paperSize;
     QRect pageRect;
     QRectF brect;
+    QPrinter::ColorMode colorMode;
 };
 
 void PageItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
@@ -81,11 +87,15 @@ void PageItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     cgrad.setColorAt(1.0, QColor(0,0,0,0));
     painter->fillRect(cshadow, QBrush(cgrad));
 
-    painter->setClipRect(paperRect & option->exposedRect);
+    const QRectF exposedPaper = paperRect & option->exposedRect;
+    painter->setClipRect(exposedPaper);
     painter->fillRect(paperRect, Qt::white);
     if (!pagePicture)
         return;
-    painter->drawPicture(pageRect.topLeft(), *pagePicture);
+    if (colorMode == QPrinter::GrayScale)
+        drawPageInGrayScale(painter, exposedPaper);
+    else
+        painter->drawPicture(pageRect.topLeft(), *pagePicture);
 
     // Effect: make anything drawn in the margins look washed out.
     QPainterPath path;
@@ -103,6 +113,28 @@ void PageItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
 #endif
 
     // todo: drawtext "Page N" below paper
+}
+
+void PageItem::drawPageInGrayScale(QPainter *painter, const QRectF &exposedPaper) const
+{
+    const QTransform itemToPixels = painter->deviceTransform();
+    const QRect pixels = itemToPixels.mapRect(exposedPaper).toAlignedRect();
+    if (pixels.isEmpty())
+        return;
+
+    QImage page(pixels.size(), QImage::Format_Grayscale8);
+    // QPicture scales its replay by the logical DPI of the device it is played on.
+    page.setDotsPerMeterX(qRound(painter->device()->logicalDpiX() * 100 / 2.54));
+    page.setDotsPerMeterY(qRound(painter->device()->logicalDpiY() * 100 / 2.54));
+    page.fill(Qt::white);
+
+    QPainter pagePainter(&page);
+    pagePainter.setRenderHints(painter->renderHints());
+    pagePainter.setWorldTransform(itemToPixels * QTransform::fromTranslate(-pixels.x(), -pixels.y()));
+    pagePainter.drawPicture(pageRect.topLeft(), *pagePicture);
+    pagePainter.end();
+
+    painter->drawImage(itemToPixels.inverted().mapRect(QRectF(pixels)), page);
 }
 
 class GraphicsView : public QGraphicsView
@@ -307,9 +339,11 @@ void QPrintPreviewWidgetPrivate::populateScene()
     QSize paperSize = printer->pageLayout().fullRectPixels(printer->resolution()).size();
     QRect pageRect = printer->pageLayout().paintRectPixels(printer->resolution());
 
+    const QPrinter::ColorMode colorMode = printer->colorMode();
+
     int page = 1;
     for (auto *picture : std::as_const(pictures)) {
-        PageItem* item = new PageItem(page++, picture, paperSize, pageRect);
+        PageItem* item = new PageItem(page++, picture, paperSize, pageRect, colorMode);
         scene->addItem(item);
         pages.append(item);
     }
@@ -450,6 +484,10 @@ void QPrintPreviewWidgetPrivate::setZoomFactor(qreal _zoomFactor)
     page in the preview.
 
     \endlist
+
+    The pages are shown in grayscale if the printer's
+    \l{QPrinter::colorMode()}{color mode} is QPrinter::GrayScale when the
+    preview is generated.
 
     \sa QPrinter, QPrintDialog, QPageSetupDialog, QPrintPreviewDialog
 */
