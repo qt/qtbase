@@ -13,7 +13,8 @@ QT_BEGIN_NAMESPACE
 class QAbstractEventDispatcher;
 class QIntegrityFbScreen;
 
-class QIntegrityFbIntegration : public QPlatformIntegration, public QPlatformNativeInterface
+class QIntegrityFbIntegration : public QPlatformNativeInterface,
+                                public QPlatformIntegration
 {
 public:
     QIntegrityFbIntegration(const QStringList &paramList);

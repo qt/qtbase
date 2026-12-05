@@ -37,7 +37,8 @@ class QEvdevKeyboardManager;
 class QVxKeyboardManager;
 #endif
 
-class Q_EGLFS_EXPORT QEglFSIntegration : public QPlatformIntegration, public QPlatformNativeInterface
+class Q_EGLFS_EXPORT QEglFSIntegration : public QPlatformNativeInterface,
+                                         public QPlatformIntegration
 #if QT_CONFIG(evdev)
     , public QNativeInterface::Private::QEvdevKeyMapper
 #elif QT_CONFIG(vxworksevdev)

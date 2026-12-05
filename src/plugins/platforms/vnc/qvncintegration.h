@@ -13,7 +13,8 @@ class QAbstractEventDispatcher;
 class QVncScreen;
 class QVncServer;
 
-class QVncIntegration : public QPlatformIntegration, public QPlatformNativeInterface
+class QVncIntegration : public QPlatformNativeInterface,
+                        public QPlatformIntegration
 {
 public:
     QVncIntegration(const QStringList &paramList);

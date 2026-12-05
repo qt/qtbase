@@ -18,7 +18,8 @@ QT_BEGIN_NAMESPACE
 class QThread;
 class QAbstractEventDispatcher;
 
-class QDirectFbIntegration : public QPlatformIntegration, public QPlatformNativeInterface
+class QDirectFbIntegration : public QPlatformNativeInterface,
+                             public QPlatformIntegration
 {
 public:
     QDirectFbIntegration();
