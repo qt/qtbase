@@ -15,7 +15,8 @@ class QVkKhrDisplayScreen;
 class QVkKhrDisplayVulkanInstance;
 class QFbVtHandler;
 
-class QVkKhrDisplayIntegration : public QPlatformIntegration, public QPlatformNativeInterface
+class QVkKhrDisplayIntegration : public QPlatformNativeInterface,
+                                 public QPlatformIntegration
 {
 public:
     explicit QVkKhrDisplayIntegration(const QStringList &parameters);

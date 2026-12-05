@@ -14,7 +14,8 @@ class QAbstractEventDispatcher;
 class QBsdFbScreen;
 class QFbVtHandler;
 
-class QBsdFbIntegration : public QPlatformIntegration, public QPlatformNativeInterface
+class QBsdFbIntegration : public QPlatformNativeInterface,
+                          public QPlatformIntegration
 {
 public:
     explicit QBsdFbIntegration(const QStringList &paramList);

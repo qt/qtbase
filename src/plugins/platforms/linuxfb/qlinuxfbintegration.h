@@ -16,7 +16,8 @@ class QFbScreen;
 class QFbVtHandler;
 class QEvdevKeyboardManager;
 
-class QLinuxFbIntegration : public QPlatformIntegration, public QPlatformNativeInterface
+class QLinuxFbIntegration : public QPlatformNativeInterface,
+                            public QPlatformIntegration
 #if QT_CONFIG(evdev)
     , public QNativeInterface::Private::QEvdevKeyMapper
 #endif
