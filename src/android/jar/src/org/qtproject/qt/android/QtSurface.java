@@ -7,6 +7,7 @@ package org.qtproject.qt.android;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.graphics.Canvas;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.opengl.EGL14;
@@ -171,13 +172,30 @@ class QtSurface extends SurfaceView implements SurfaceHolder.Callback2
         }
     }
 
-    // Fill one buffer with colorBackground to avoid a black flash. lockCanvas()
-    // would leave a producer connected and break Qt's eglCreateWindowSurface().
+    // Fill one buffer with colorBackground to avoid a black flash. On a shared
+    // producer, lockCanvas() would stay connected and break Qt's EGL surface.
     private boolean paintBackgroundColor(Surface surface)
     {
         if (surface == null || !surface.isValid()) {
             Log.w(QtNative.QtTAG, "Cannot prime an invalid background Surface");
             return false;
+        }
+
+        // Qt renders to its own Surface here, so this holder can take a cheap
+        // CPU frame without EGL setup on the UI thread.
+        if (m_renderSurface != null) {
+            try {
+                final Canvas canvas = surface.lockCanvas(null);
+                try {
+                    canvas.drawColor(resolveBackgroundColor());
+                } finally {
+                    surface.unlockCanvasAndPost(canvas);
+                }
+                return true;
+            } catch (IllegalArgumentException | Surface.OutOfResourcesException failure) {
+                Log.w(QtNative.QtTAG, "Cannot post the background canvas buffer", failure);
+                return false;
+            }
         }
 
         final EGLDisplay display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
