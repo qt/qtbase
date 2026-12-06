@@ -840,34 +840,43 @@ void QWindows11Style::drawPrimitive(PrimitiveElement element, const QStyleOption
     const State state = option->state;
     QPainterStateGuard psg(painter);
     painter->setRenderHint(QPainter::Antialiasing);
-    if (d->transitionsEnabled() && option->styleObject && (element == PE_IndicatorCheckBox || element == PE_IndicatorRadioButton)) {
-        QObject *styleObject = option->styleObject; // Can be widget or qquickitem
-        int oldState = styleObject->property("_q_stylestate").toInt();
-        styleObject->setProperty("_q_stylestate", int(option->state));
+    if (d->transitionsEnabled() && option->styleObject
+        && (element == PE_IndicatorCheckBox || element == PE_IndicatorRadioButton)) {
+        QObject *styleObject = option->styleObject;
+        const State oldState = styleObject->property("_q_stylestate").value<State>();
+        styleObject->setProperty("_q_stylestate", QVariant::fromValue(option->state));
         styleObject->setProperty("_q_stylerect", option->rect);
-        bool doTransition = (((state & State_Sunken) != (oldState & State_Sunken)
-                             || ((state & State_MouseOver) != (oldState & State_MouseOver))
-                             || (state & State_On) != (oldState & State_On))
-                             && state & State_Enabled);
-        if (doTransition) {
-            if (element == PE_IndicatorRadioButton) {
-                QNumberStyleAnimation *t = new QNumberStyleAnimation(styleObject);
-                t->setStartValue(styleObject->property("_q_inner_radius").toFloat());
-                t->setEndValue(radioButtonInnerRadius(state));
-                styleObject->setProperty("_q_end_radius", t->endValue());
-                t->setStartTime(d->animationTime());
-                t->setDuration(150);
-                d->startAnimation(t);
-            }
-            else if (element == PE_IndicatorCheckBox) {
-                if ((oldState & State_Off && state & State_On) || (oldState & State_NoChange && state & State_On)) {
+        if (state & State_Enabled) {
+            switch (element) {
+            case PE_IndicatorRadioButton: {
+                const State is = state & (State_Sunken | State_MouseOver | State_On);
+                const State was = oldState & (State_Sunken | State_MouseOver | State_On);
+                if (is != was) {
                     QNumberStyleAnimation *t = new QNumberStyleAnimation(styleObject);
-                    t->setStartValue(0.0f);
-                    t->setEndValue(1.0f);
+                    t->setStartValue(styleObject->property("_q_inner_radius").toFloat());
+                    t->setEndValue(radioButtonInnerRadius(state));
+                    styleObject->setProperty("_q_end_radius", t->endValue());
                     t->setStartTime(d->animationTime());
                     t->setDuration(150);
                     d->startAnimation(t);
                 }
+                break;
+            }
+            case PE_IndicatorCheckBox: {
+                const State is = state & (State_Off | State_On);
+                const State was = oldState & (State_Off | State_On);
+                if (is != was) {
+                    QNumberStyleAnimation *t = new QNumberStyleAnimation(styleObject);
+                    t->setStartValue(0);
+                    t->setEndValue(1);
+                    t->setStartTime(d->animationTime());
+                    t->setDuration(150);
+                    d->startAnimation(t);
+                }
+                break;
+            }
+            default:
+                Q_UNREACHABLE();
             }
         }
     }
@@ -2499,23 +2508,29 @@ QSize QWindows11Style::sizeFromContents(ContentsType type, const QStyleOption *o
     case CT_RadioButton:
     case CT_CheckBox:
         if (const auto *buttonOpt = qstyleoption_cast<const QStyleOptionButton *>(option)) {
-            const auto p = proxy();
-            const bool isRadio = (type == CT_RadioButton);
+            const auto ctButton = [&](PixelMetric pmWidth, PixelMetric pmHeight,
+                                      PixelMetric pmSpacing) {
+                const auto prx = proxy();
+                const int width = prx->pixelMetric(pmWidth, buttonOpt, widget);
+                const int height = prx->pixelMetric(pmHeight, buttonOpt, widget);
+                int margins = 2 * contentItemHMargin;
+                if (!buttonOpt->icon.isNull() || !buttonOpt->text.isEmpty())
+                    margins = 4 + prx->pixelMetric(pmSpacing, buttonOpt, widget);
 
-            const int width = p->pixelMetric(
-                    isRadio ? PM_ExclusiveIndicatorWidth : PM_IndicatorWidth, option, widget);
-            const int height = p->pixelMetric(
-                    isRadio ? PM_ExclusiveIndicatorHeight : PM_IndicatorHeight, option, widget);
-
-            int margins = 2 * contentItemHMargin;
-            if (!buttonOpt->icon.isNull() || !buttonOpt->text.isEmpty()) {
-                margins += p->pixelMetric(isRadio ? PM_RadioButtonLabelSpacing
-                                                  : PM_CheckBoxLabelSpacing,
-                                          option, widget);
+                contentSize += QSize(width + margins, 4);
+                contentSize.setHeight(qMax(size.height(), height + 2 * contentItemHMargin));
+            };
+            switch (type) {
+            case CT_RadioButton:
+                ctButton(PM_ExclusiveIndicatorWidth, PM_ExclusiveIndicatorHeight,
+                         PM_RadioButtonLabelSpacing);
+                break;
+            case CT_CheckBox:
+                ctButton(PM_IndicatorWidth, PM_IndicatorHeight, PM_CheckBoxLabelSpacing);
+                break;
+            default:
+                Q_UNREACHABLE();
             }
-
-            contentSize += QSize(width + margins, 4);
-            contentSize.setHeight(qMax(size.height(), height + 2 * contentItemHMargin));
         }
         break;
     case CT_PushButton: {
