@@ -90,6 +90,19 @@ void QWaylandInputContext::update(Qt::InputMethodQueries queries)
     if ((m_focusObject != QGuiApplication::focusObject()) || !inputInterface)
         return;
 
+    if (queries & Qt::ImEnabled) {
+        if (inputMethodAccepted() && !mCurrentWindow) {
+            mCurrentWindow = QGuiApplication::focusWindow();
+            if (auto currentSurface = surfaceForWindow(mCurrentWindow)) {
+                inputInterface->enableSurface(currentSurface);
+            }
+        } else if (!inputMethodAccepted() && mCurrentWindow) {
+            if (auto currentSurface = surfaceForWindow(mCurrentWindow))
+                inputInterface->disableSurface(currentSurface);
+            mCurrentWindow.clear();
+        }
+    }
+
     inputInterface->updateState(queries, QWaylandTextInputInterface::update_state_change);
 }
 
