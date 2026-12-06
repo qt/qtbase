@@ -1388,21 +1388,32 @@ void QCommonStyle::drawControl(ControlElement element, const QStyleOption *opt,
     case CE_RadioButton:
     case CE_CheckBox:
         if (const QStyleOptionButton *btn = qstyleoption_cast<const QStyleOptionButton *>(opt)) {
-            bool isRadio = (element == CE_RadioButton);
-            QStyleOptionButton subopt = *btn;
-            subopt.rect = subElementRect(isRadio ? SE_RadioButtonIndicator
-                                                 : SE_CheckBoxIndicator, btn, widget);
-            proxy()->drawPrimitive(isRadio ? PE_IndicatorRadioButton : PE_IndicatorCheckBox,
-                          &subopt, p, widget);
-            subopt.rect = subElementRect(isRadio ? SE_RadioButtonContents
-                                                 : SE_CheckBoxContents, btn, widget);
-            proxy()->drawControl(isRadio ? CE_RadioButtonLabel : CE_CheckBoxLabel, &subopt, p, widget);
-            if (btn->state & State_HasFocus) {
-                QStyleOptionFocusRect fropt;
-                fropt.QStyleOption::operator=(*btn);
-                fropt.rect = subElementRect(isRadio ? SE_RadioButtonFocusRect
-                                                    : SE_CheckBoxFocusRect, btn, widget);
-                proxy()->drawPrimitive(PE_FrameFocusRect, &fropt, p, widget);
+            auto ceButton = [&](SubElement seButtonElement, SubElement seContentsElement,
+                                SubElement seFocusElement, PrimitiveElement peIndicatorElement,
+                                ControlElement ceLabelElement) {
+                QStyleOptionButton subopt = *btn;
+                subopt.rect = subElementRect(seButtonElement, btn, widget);
+                proxy()->drawPrimitive(peIndicatorElement, &subopt, p, widget);
+                subopt.rect = subElementRect(seContentsElement, btn, widget);
+                proxy()->drawControl(ceLabelElement, &subopt, p, widget);
+                if (btn->state & State_HasFocus) {
+                    QStyleOptionFocusRect fropt;
+                    fropt.QStyleOption::operator=(*btn);
+                    fropt.rect = subElementRect(seFocusElement, btn, widget);
+                    proxy()->drawPrimitive(PE_FrameFocusRect, &fropt, p, widget);
+                }
+            };
+            switch (element) {
+            case CE_RadioButton:
+                ceButton(SE_RadioButtonIndicator, SE_RadioButtonContents, SE_RadioButtonFocusRect,
+                         PE_IndicatorRadioButton, CE_RadioButtonLabel);
+                break;
+            case CE_CheckBox:
+                ceButton(SE_CheckBoxIndicator, SE_CheckBoxContents, SE_CheckBoxFocusRect,
+                         PE_IndicatorCheckBox, CE_CheckBoxLabel);
+                break;
+            default:
+                Q_UNREACHABLE();
             }
         }
         break;
@@ -2441,102 +2452,87 @@ QRect QCommonStyle::subElementRect(SubElement sr, const QStyleOption *opt,
         }
         break;
     case SE_CheckBoxIndicator:
-        {
-            int h = proxy()->pixelMetric(PM_IndicatorHeight, opt, widget);
+    case SE_RadioButtonIndicator: {
+        const auto buttonIndicator = [&](PixelMetric pmHeight, PixelMetric pmWidth) {
+            int h = proxy()->pixelMetric(pmHeight, opt, widget);
             r.setRect(opt->rect.x(), opt->rect.y() + ((opt->rect.height() - h) / 2),
-                      proxy()->pixelMetric(PM_IndicatorWidth, opt, widget), h);
+                      proxy()->pixelMetric(pmWidth, opt, widget), h);
             r = visualRect(opt->direction, opt->rect, r);
-        }
-        break;
-
-    case SE_CheckBoxContents:
-        {
-            // Deal with the logical first, then convert it back to screen coords.
-            QRect ir = visualRect(opt->direction, opt->rect,
-                                  subElementRect(SE_CheckBoxIndicator, opt, widget));
-            int spacing = proxy()->pixelMetric(PM_CheckBoxLabelSpacing, opt, widget);
-            r.setRect(ir.right() + spacing, opt->rect.y(), opt->rect.width() - ir.width() - spacing,
-                      opt->rect.height());
-            r = visualRect(opt->direction, opt->rect, r);
-        }
-        break;
-
-    case SE_CheckBoxFocusRect:
-        if (const QStyleOptionButton *btn = qstyleoption_cast<const QStyleOptionButton *>(opt)) {
-            if (btn->icon.isNull() && btn->text.isEmpty()) {
-                r = subElementRect(SE_CheckBoxIndicator, opt, widget);
-                r.adjust(1, 1, -1, -1);
-                break;
-            }
-            // As above, deal with the logical first, then convert it back to screen coords.
-            QRect cr = visualRect(btn->direction, btn->rect,
-                                  subElementRect(SE_CheckBoxContents, btn, widget));
-
-            QRect iconRect, textRect;
-            if (!btn->text.isEmpty()) {
-                textRect = itemTextRect(opt->fontMetrics, cr, Qt::AlignAbsolute | Qt::AlignLeft
-                                        | Qt::AlignVCenter | Qt::TextShowMnemonic,
-                                        btn->state & State_Enabled, btn->text);
-            }
-            if (!btn->icon.isNull()) {
-                iconRect = itemPixmapRect(cr, Qt::AlignAbsolute | Qt::AlignLeft | Qt::AlignVCenter
-                                        | Qt::TextShowMnemonic,
-                                   btn->icon.pixmap(btn->iconSize, QStyleHelper::getDpr(widget), QIcon::Normal));
-                if (!textRect.isEmpty())
-                    textRect.translate(iconRect.right() + 4, 0);
-            }
-            r = iconRect | textRect;
-            r.adjust(-3, -2, 3, 2);
-            r = r.intersected(btn->rect);
-            r = visualRect(btn->direction, btn->rect, r);
-        }
-        break;
-
-    case SE_RadioButtonIndicator:
-        {
-            int h = proxy()->pixelMetric(PM_ExclusiveIndicatorHeight, opt, widget);
-            r.setRect(opt->rect.x(), opt->rect.y() + ((opt->rect.height() - h) / 2),
-                    proxy()->pixelMetric(PM_ExclusiveIndicatorWidth, opt, widget), h);
-            r = visualRect(opt->direction, opt->rect, r);
-        }
-        break;
-
-    case SE_RadioButtonContents:
-        {
-            QRect ir = visualRect(opt->direction, opt->rect,
-                                  subElementRect(SE_RadioButtonIndicator, opt, widget));
-            int spacing = proxy()->pixelMetric(PM_RadioButtonLabelSpacing, opt, widget);
-            r.setRect(ir.right() + spacing, opt->rect.y(), opt->rect.width() - ir.width() - spacing,
-                      opt->rect.height());
-            r = visualRect(opt->direction, opt->rect, r);
+        };
+        switch (sr) {
+        case SE_CheckBoxIndicator:
+            buttonIndicator(PM_IndicatorHeight, PM_IndicatorWidth);
             break;
+        case SE_RadioButtonIndicator:
+            buttonIndicator(PM_ExclusiveIndicatorHeight, PM_ExclusiveIndicatorWidth);
+            break;
+        default:
+            Q_UNREACHABLE();
         }
-
+        break;
+    }
+    case SE_CheckBoxContents:
+    case SE_RadioButtonContents: {
+        const auto buttonContents = [&](SubElement seIndicator, PixelMetric pmSpacing) {
+            QRect ir = visualRect(opt->direction, opt->rect, subElementRect(seIndicator, opt, widget));
+            int spacing = proxy()->pixelMetric(pmSpacing, opt, widget);
+            r.setRect(ir.right() + spacing, opt->rect.y(), opt->rect.width() - ir.width() - spacing,
+                      opt->rect.height());
+            r = visualRect(opt->direction, opt->rect, r);
+        };
+        switch (sr) {
+        case SE_CheckBoxContents:
+            buttonContents(SE_CheckBoxIndicator, PM_CheckBoxLabelSpacing);
+            break;
+        case SE_RadioButtonContents:
+            buttonContents(SE_RadioButtonIndicator, PM_RadioButtonLabelSpacing);
+            break;
+        default:
+            Q_UNREACHABLE();
+        }
+        break;
+    }
+    case SE_CheckBoxFocusRect:
     case SE_RadioButtonFocusRect:
         if (const QStyleOptionButton *btn = qstyleoption_cast<const QStyleOptionButton *>(opt)) {
-            if (btn->icon.isNull() && btn->text.isEmpty()) {
-                r = subElementRect(SE_RadioButtonIndicator, opt, widget);
-                r.adjust(1, 1, -1, -1);
-                break;
-            }
-            QRect cr = visualRect(btn->direction, btn->rect,
-                                  subElementRect(SE_RadioButtonContents, opt, widget));
+            const auto buttonFocusRect = [&](SubElement seButtonElement, SubElement seContentsElement) {
+                if (btn->icon.isNull() && btn->text.isEmpty()) {
+                    r = subElementRect(seButtonElement, opt, widget);
+                    r.adjust(1, 1, -1, -1);
+                    return;
+                }
+                QRect cr = visualRect(btn->direction, btn->rect,
+                                      subElementRect(seContentsElement, opt, widget));
 
-            QRect iconRect, textRect;
-            if (!btn->text.isEmpty()){
-                textRect = itemTextRect(opt->fontMetrics, cr, Qt::AlignAbsolute | Qt::AlignLeft | Qt::AlignVCenter
-                                 | Qt::TextShowMnemonic, btn->state & State_Enabled, btn->text);
+                constexpr auto alignment =
+                        Qt::AlignAbsolute | Qt::AlignLeft | Qt::AlignVCenter | Qt::TextShowMnemonic;
+                QRect iconRect, textRect;
+                if (!btn->text.isEmpty()) {
+                    textRect = itemTextRect(opt->fontMetrics, cr, alignment,
+                                            btn->state & State_Enabled, btn->text);
+                }
+                if (!btn->icon.isNull()) {
+                    const auto pm = btn->icon.pixmap(btn->iconSize, QStyleHelper::getDpr(widget),
+                                                     QIcon::Normal);
+                    iconRect = itemPixmapRect(cr, alignment, pm);
+                    if (!textRect.isEmpty())
+                        textRect.translate(iconRect.right() + 4, 0);
+                }
+                r = iconRect | textRect;
+                r.adjust(-3, -2, 3, 2);
+                r = r.intersected(btn->rect);
+                r = visualRect(btn->direction, btn->rect, r);
+            };
+            switch (sr) {
+            case SE_RadioButtonFocusRect:
+                buttonFocusRect(SE_RadioButtonIndicator, SE_RadioButtonContents);
+                break;
+            case SE_CheckBoxFocusRect:
+                buttonFocusRect(SE_CheckBoxIndicator, SE_CheckBoxContents);
+                break;
+            default:
+                Q_UNREACHABLE();
             }
-            if (!btn->icon.isNull()) {
-                iconRect = itemPixmapRect(cr, Qt::AlignAbsolute | Qt::AlignLeft | Qt::AlignVCenter | Qt::TextShowMnemonic,
-                                   btn->icon.pixmap(btn->iconSize, QStyleHelper::getDpr(widget), QIcon::Normal));
-                if (!textRect.isEmpty())
-                    textRect.translate(iconRect.right() + 4, 0);
-            }
-            r = iconRect | textRect;
-            r.adjust(-3, -2, 3, 2);
-            r = r.intersected(btn->rect);
-            r = visualRect(btn->direction, btn->rect, r);
         }
         break;
 #if QT_CONFIG(slider)
@@ -4853,23 +4849,31 @@ QSize QCommonStyle::sizeFromContents(ContentsType contentsType, const QStyleOpti
     case CT_RadioButton:
     case CT_CheckBox:
         if (const auto *buttonOpt = qstyleoption_cast<const QStyleOptionButton *>(opt)) {
-            const bool isRadio = (contentsType == CT_RadioButton);
+            const auto ctButton = [&](PixelMetric pmWidth, PixelMetric pmHeight,
+                                      PixelMetric pmSpacing) {
+                const auto prx = proxy();
+                const int width = prx->pixelMetric(pmWidth, buttonOpt, widget);
+                const int height = prx->pixelMetric(pmHeight, buttonOpt, widget);
+                int margins = 0;
+                // we add 4 pixels for label margins
+                if (!buttonOpt->icon.isNull() || !buttonOpt->text.isEmpty())
+                    margins = 4 + prx->pixelMetric(pmSpacing, buttonOpt, widget);
 
-            const int width = proxy()->pixelMetric(isRadio ? PM_ExclusiveIndicatorWidth
-                                        : PM_IndicatorWidth, buttonOpt, widget);
-            const int height = proxy()->pixelMetric(isRadio ? PM_ExclusiveIndicatorHeight
-                                        : PM_IndicatorHeight, buttonOpt, widget);
+                size += QSize(width + margins, 4);
+                size.setHeight(qMax(size.height(), height));
 
-            int margins = 0;
-
-            // we add 4 pixels for label margins
-            if (!buttonOpt->icon.isNull() || !buttonOpt->text.isEmpty()) {
-                margins = 4 + proxy()->pixelMetric(isRadio ? PM_RadioButtonLabelSpacing
-                                                  : PM_CheckBoxLabelSpacing, opt, widget);
+            };
+            switch (contentsType) {
+            case CT_RadioButton:
+                ctButton(PM_ExclusiveIndicatorWidth, PM_ExclusiveIndicatorHeight,
+                         PM_RadioButtonLabelSpacing);
+                break;
+            case CT_CheckBox:
+                ctButton(PM_IndicatorWidth, PM_IndicatorHeight, PM_CheckBoxLabelSpacing);
+                break;
+            default:
+                Q_UNREACHABLE();
             }
-
-            size += QSize(width + margins, 4);
-            size.setHeight(qMax(size.height(), height));
         }
         break;
 #if QT_CONFIG(menu)
