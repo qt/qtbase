@@ -12,7 +12,7 @@
 #include <QtCore/private/qcore_mac_p.h>
 
 
-Q_FORWARD_DECLARE_OBJC_CLASS(NSView);
+Q_FORWARD_DECLARE_OBJC_CLASS(QT_MANGLE_NAMESPACE(QNSView));
 Q_FORWARD_DECLARE_OBJC_CLASS(NSEvent);
 Q_FORWARD_DECLARE_OBJC_CLASS(NSPasteboard);
 
@@ -38,14 +38,14 @@ public:
     * to meet NSView dragImage:at guarantees, we need to record the original
     * event and view when handling an event in QNSView
     */
-    void setLastInputEvent(NSEvent *event, NSView *view);
+    void setLastInputEvent(NSEvent *event, QT_MANGLE_NAMESPACE(QNSView) *view);
 
     void setAcceptedAction(Qt::DropAction act);
     void exitDragLoop();
 private:
     QDrag *m_drag;
     NSEvent *m_lastEvent;
-    QObjCWeakPointer<NSView> m_lastView;
+    QObjCWeakPointer<QT_MANGLE_NAMESPACE(QNSView)> m_lastView;
     Qt::DropAction m_executed_drop_action;
     QEventLoop *m_internalDragLoop = nullptr;
 
