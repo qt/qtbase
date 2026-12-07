@@ -1816,35 +1816,10 @@ public:
         if (empty())
             return 0;
 
-        // Evaluate the predicate once for each row, in order, before modifying
-        // the range.
-        std::vector<bool> matches;
-        matches.reserve(size_t(size()));
-        const range_type &rows = range();
-        for (auto it = QRangeModelDetails::adl_begin(rows);
-             it != QRangeModelDetails::adl_end(rows); ++it) {
-            matches.push_back(bool(pred(*it)));
-        }
-
-        // Remove each contiguous run of matching rows with a single call,
-        // starting at the end so that the indices of the remaining runs stay
-        // valid.
-        size_type removed = 0;
-        int last = int(matches.size());
-        while (last > 0) {
-            while (last > 0 && !matches[last - 1])
-                --last;
-            int first = last;
-            while (first > 0 && matches[first - 1])
-                --first;
-            if (first < last) {
-                if (!storage->removeRows(first, last - first, storage.root()))
-                    break;
-                removed += last - first;
-            }
-            last = first;
-        }
-        return removed;
+        // The implementation evaluates the predicate once for each row, in
+        // order, and then removes each contiguous block of matching rows,
+        // starting at the end.
+        return storage.implementation()->removeRowsIf(storage.root(), std::move(pred));
     }
 
     template <typename AT = value_type, typename I = Impl, if_canRemoveRows<I> = true>

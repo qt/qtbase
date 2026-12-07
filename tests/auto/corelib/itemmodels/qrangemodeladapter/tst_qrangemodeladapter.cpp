@@ -1837,6 +1837,25 @@ void tst_QRangeModelAdapter::removeIf()
         QCOMPARE(adapter.removeIf([](int) { return true; }), 0);
     }
 
+    { // range without random access
+        std::list<int> data = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+        QRangeModelAdapter adapter(std::ref(data));
+        QSignalSpy removedSpy(adapter.model(), &QAbstractItemModel::rowsRemoved);
+
+        const auto removed = adapter.removeIf([](int value) {
+            return value == 0 || value == 3 || value == 4 || value == 8;
+        });
+        QCOMPARE(removed, 4);
+        QCOMPARE(data, (std::list<int>{1, 2, 5, 6, 7}));
+        QCOMPARE(removedSpy.size(), 3);
+        QCOMPARE(removedSpy.at(0).at(1).toInt(), 8);
+        QCOMPARE(removedSpy.at(0).at(2).toInt(), 8);
+        QCOMPARE(removedSpy.at(1).at(1).toInt(), 3);
+        QCOMPARE(removedSpy.at(1).at(2).toInt(), 4);
+        QCOMPARE(removedSpy.at(2).at(1).toInt(), 0);
+        QCOMPARE(removedSpy.at(2).at(2).toInt(), 0);
+    }
+
     { // table; the predicate gets the row
         auto data = m_data->vectorOfFixedColumns;
         const auto oldSize = data.size();
