@@ -22,6 +22,7 @@ execute_process(
     COMMAND "${CMAKE_COMMAND}" -E env "TESTARGS=\"-functions\"" --unset=QT_MESSAGE_PATTERN --
                             "${CMAKE_COMMAND}" -P "${TEST_SCRIPT}"
     WORKING_DIRECTORY "${WORKING_DIRECTORY}"
+    RESULT_VARIABLE functions_result
     OUTPUT_FILE "${functions_stdout_file}"
     ERROR_FILE "${functions_stderr_file}"
 )
@@ -97,7 +98,10 @@ set_tests_properties(@test_target_name@
 endforeach()
 
 if(NOT ${any_tests_added})
-    message(FATAL_ERROR "No testcases were detected.")
+    file(READ "${functions_stderr_file}" functions_stderr)
+    message(FATAL_ERROR "No testcases were detected for ${TEST_NAME}.\n"
+        "Running '-functions' via ${TEST_SCRIPT} exited with: ${functions_result}\n"
+        "stderr:\n${functions_stderr}")
 endif()
 
 file(CONFIGURE
