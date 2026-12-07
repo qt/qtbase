@@ -40,6 +40,10 @@ Q_FORWARD_DECLARE_OBJC_CLASS(NSColorSpace);
 @property (nonatomic, readonly) NSColorSpace *colorSpace;
 @end
 
+@interface QNSView (Dragging) <NSDraggingSource>
+- (void)registerDragTypes;
+@end
+
 @interface QNSView (QtExtras)
 @property (nonatomic, readonly) QCocoaWindow *platformWindow;
 @end

@@ -5,6 +5,7 @@
 #include <AppKit/AppKit.h>
 
 #include "qcocoadrag.h"
+#include "qnsview.h"
 #include "qmacclipboard.h"
 #include "qcocoahelpers.h"
 
@@ -84,7 +85,7 @@ QCocoaDrag::~QCocoaDrag()
     [m_lastEvent release];
 }
 
-void QCocoaDrag::setLastInputEvent(NSEvent *event, NSView *view)
+void QCocoaDrag::setLastInputEvent(NSEvent *event, QNSView *view)
 {
     [m_lastEvent release];
     m_lastEvent = [event copy];
@@ -198,11 +199,7 @@ bool QCocoaDrag::maybeDragMultipleItems()
 
     const QMacAutoReleasePool pool;
 
-    NSView *view = m_lastView ? static_cast<NSView*>(m_lastView) : m_lastEvent.window.contentView;
-    if (![view respondsToSelector:@selector(draggingSession:sourceOperationMaskForDraggingContext:)])
-        return false;
-
-    auto *sourceView = static_cast<NSView<NSDraggingSource>*>(view);
+    QNSView *sourceView = m_lastView;
 
     if (m_drag->mimeData()->urls().size() <= 1) {
         // Good old -dragImage: works perfectly for this ...
