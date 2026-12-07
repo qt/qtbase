@@ -4304,6 +4304,35 @@ protected:
 
 QT_END_NAMESPACE
 
+#else // Q_QDOC
+
+#include <QtCore/qabstractitemmodel.h>
+
+#include <type_traits>
+
+QT_BEGIN_NAMESPACE
+
+// Minimal declarations for documentation purposes
+namespace QRangeModelDetails
+{
+    template <typename Range>
+    struct DefaultTreeProtocol {};
+
+    template <typename Range>
+    struct is_table_range;
+
+    template <typename Range, typename Protocol>
+    struct is_tree_range;
+
+    template <typename Range>
+    using if_table_range = std::enable_if_t<is_table_range<Range>::value, bool>;
+
+    template <typename Range, typename Protocol = DefaultTreeProtocol<Range>>
+    using if_tree_range = std::enable_if_t<is_tree_range<Range, Protocol>::value, bool>;
+}
+
+QT_END_NAMESPACE
+
 #endif // Q_QDOC
 
 #endif // QRANGEMODEL_IMPL_H
