@@ -327,7 +327,7 @@ private:
 
     bool openFd(QFile &file, QIODevice::OpenMode mode, QFile::FileHandleFlags handleFlags)
     {
-        int fdMode = QT_OPEN_LARGEFILE | QT_OPEN_BINARY;
+        int fdMode = QT_OPEN_BINARY;
 
         // File will be truncated if in Write mode.
         if (mode & QIODevice::WriteOnly)

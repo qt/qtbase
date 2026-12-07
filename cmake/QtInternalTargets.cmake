@@ -211,7 +211,7 @@ if(WIN32)
 endif()
 if(FEATURE_largefile AND UNIX)
     target_compile_definitions(PlatformCommonInternal
-                               INTERFACE "_LARGEFILE64_SOURCE;_LARGEFILE_SOURCE")
+                               INTERFACE "_LARGEFILE64_SOURCE;_LARGEFILE_SOURCE;_FILE_OFFSET_BITS=64")
 endif()
 
 if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang" AND CMAKE_SYSTEM_NAME STREQUAL "Windows")

@@ -387,8 +387,7 @@ void tst_LargeFile::fdPositioning()
 
     if (!QFile::exists("qt_largefile.tmp"))
         QSKIP("Needs the file created by the preceding test functions");
-    fd_ = QT_OPEN("qt_largefile.tmp",
-            QT_OPEN_RDONLY | QT_OPEN_LARGEFILE);
+    fd_ = QT_OPEN("qt_largefile.tmp", QT_OPEN_RDONLY);
     QVERIFY( -1 != fd_ );
 
     QFile file;

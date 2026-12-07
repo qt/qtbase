@@ -241,10 +241,6 @@ public:
 
         if (mode & QIODevice::NewOnly)
             oflags |= O_EXCL;
-
-#  ifdef QT_LARGEFILE_SUPPORT
-        oflags |= QT_OPEN_LARGEFILE;
-#  endif
         return oflags;
     }
 #endif // Q_OS_UNIX

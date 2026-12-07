@@ -211,8 +211,7 @@ static bool createFileFromTemplate(NativeFileHandle &file, QTemporaryFileName &t
         }
 #else // POSIX
         Q_UNUSED(flags);
-        file = QT_OPEN(path.constData(), O_CREAT | O_EXCL | O_RDWR | QT_OPEN_LARGEFILE,
-                       static_cast<mode_t>(mode));
+        file = QT_OPEN(path.constData(), O_CREAT | O_EXCL | O_RDWR, static_cast<mode_t>(mode));
 
         if (file != -1)
             return true;
@@ -252,7 +251,7 @@ createUnnamedFile(NativeFileHandle &file, QTemporaryFileName &tfn, quint32 mode,
         p = tfn.path.data();
     }
 
-    file = QT_OPEN(p, O_TMPFILE | O_RDWR | QT_OPEN_LARGEFILE, static_cast<mode_t>(mode));
+    file = QT_OPEN(p, O_TMPFILE | O_RDWR, static_cast<mode_t>(mode));
     if (file != -1)
         return CreateUnnamedFileStatus::Success;
 
