@@ -1761,8 +1761,8 @@ public:
         std::stringstream buffer;
         buffer << "#ifndef QT_" << moduleUpper << "_MODULE_H\n"
                << "#define QT_" << moduleUpper << "_MODULE_H\n"
-               << "#include <" << m_commandLineArgs->moduleName() << "/"
-               << m_commandLineArgs->moduleName() << "Depends>\n";
+               << "#include <" << m_commandLineArgs->moduleIncludeName() << "/"
+               << m_commandLineArgs->moduleIncludeName() << "Depends>\n";
         for (const auto &headerContents : m_masterHeaderContents) {
             if (!headerContents.second.empty()) {
                 buffer << "#if QT_CONFIG(" << headerContents.second << ")\n"
