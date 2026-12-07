@@ -210,15 +210,6 @@ public:
         --that()->size;
     }
 
-    void assign(T *b, T *e, parameter_type t) noexcept
-    {
-        Q_ASSERT(b <= e);
-        Q_ASSERT(b >= that()->begin() && e <= that()->end());
-
-        while (b != e)
-            ::memcpy(static_cast<void *>(b++), static_cast<const void *>(&t), sizeof(T));
-    }
-
     void reallocate(qsizetype alloc, QArrayData::AllocationOption option)
     {
         auto pair = Data::reallocateUnaligned(that()->d, that()->ptr, alloc, option);
@@ -577,16 +568,6 @@ public:
         (that()->end() - 1)->~T();
         --that()->size;
     }
-
-
-    void assign(T *b, T *e, parameter_type t)
-    {
-        Q_ASSERT(b <= e);
-        Q_ASSERT(b >= that()->begin() && e <= that()->end());
-
-        while (b != e)
-            *b++ = t;
-    }
 };
 
 template <class T>
@@ -900,8 +881,6 @@ public:
             std::uninitialized_default_construct(b, e);
         that()->size = newSize;
     }
-
-    using Base::assign;
 
     template <typename InputIterator, typename Projection = q20::identity>
     void assign(InputIterator first, InputIterator last, Projection proj = {})
