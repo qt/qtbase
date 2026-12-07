@@ -3,7 +3,6 @@
 // Qt-Security score:significant reason:default
 
 #include <AppKit/AppKit.h>
-#include <UniformTypeIdentifiers/UTCoreTypes.h>
 
 #include "qcocoadrag.h"
 #include "qmacclipboard.h"
@@ -17,9 +16,55 @@
 #include <QtGui/private/qdnd_p.h>
 
 #include <QtCore/qeventloop.h>
+#include <QtCore/qscopeguard.h>
 #include <QtCore/private/qcore_mac_p.h>
 
-#include <vector>
+QT_USE_NAMESPACE
+
+/*
+    Provides the data of a pasteboard item in a dragging session by
+    forwarding to the corresponding item on the pasteboard that
+    QMacPasteboard has filled.
+
+    The dragging session writes its items to the drag pasteboard
+    itself, and refuses items that already belong to a pasteboard,
+    so we can't hand it QMacPasteboard's items directly. Forwarding
+    keeps QMacPasteboard's lazy promises intact.
+
+    FIXME: Remove once QMacPasteboard can produce pasteboard items
+    with data providers itself.
+*/
+@interface QT_MANGLE_NAMESPACE(QCocoaDragDataProvider) : NSObject <NSPasteboardItemDataProvider>
+- (instancetype)initWithSourceItem:(NSPasteboardItem *)sourceItem;
+@end
+
+QT_NAMESPACE_ALIAS_OBJC_CLASS(QCocoaDragDataProvider);
+
+@implementation QCocoaDragDataProvider {
+    NSPasteboardItem *m_sourceItem;
+}
+
+- (instancetype)initWithSourceItem:(NSPasteboardItem *)sourceItem
+{
+    if ((self = [super init]))
+        m_sourceItem = [sourceItem retain];
+    return self;
+}
+
+- (void)dealloc
+{
+    [m_sourceItem release];
+    [super dealloc];
+}
+
+- (void)pasteboard:(NSPasteboard *)pasteboard item:(NSPasteboardItem *)item
+    provideDataForType:(NSPasteboardType)type
+{
+    Q_UNUSED(pasteboard);
+    if (NSData *data = [m_sourceItem dataForType:type])
+        [item setData:data forType:type];
+}
+@end
 
 QT_BEGIN_NAMESPACE
 
@@ -112,12 +157,13 @@ Qt::DropAction QCocoaDrag::drag(QDrag *o)
     }
 
     m_drag = o;
-    QMacPasteboard dragBoard(CFStringRef(NSPasteboardNameDrag), QUtiMimeConverter::HandlerScopeFlag::DnD);
-    m_drag->mimeData()->setData("application/x-qt-mime-type-name"_L1, QByteArray("dummy"));
-    dragBoard.setMimeData(m_drag->mimeData(), QMacPasteboard::LazyRequest);
 
     if (maybeDragMultipleItems())
         return m_executed_drop_action;
+
+    QMacPasteboard dragBoard(CFStringRef(NSPasteboardNameDrag), QUtiMimeConverter::HandlerScopeFlag::DnD);
+    m_drag->mimeData()->setData("application/x-qt-mime-type-name"_L1, QByteArray("dummy"));
+    dragBoard.setMimeData(m_drag->mimeData(), QMacPasteboard::LazyRequest);
 
     QPoint hotSpot = m_drag->hotSpot();
     QPixmap pm = dragPixmap(m_drag, hotSpot);
@@ -158,27 +204,23 @@ bool QCocoaDrag::maybeDragMultipleItems()
 
     auto *sourceView = static_cast<NSView<NSDraggingSource>*>(view);
 
-    const auto &qtUrls = m_drag->mimeData()->urls();
-    NSPasteboard *dragBoard = [NSPasteboard pasteboardWithName:NSPasteboardNameDrag];
-
-    if (qtUrls.size() <= 1) {
+    if (m_drag->mimeData()->urls().size() <= 1) {
         // Good old -dragImage: works perfectly for this ...
         return false;
     }
 
-    std::vector<NSPasteboardItem *> nonUrls;
-    for (NSPasteboardItem *item in dragBoard.pasteboardItems) {
-        bool isUrl = false;
-        for (NSPasteboardType type in item.types) {
-            if ([type isEqualToString:UTTypeURL.identifier]) {
-                isUrl = true;
-                break;
-            }
-        }
+    // Let QMacPasteboard fill a private pasteboard, and build the dragging
+    // items from that, as the dragging session writes the items to the drag
+    // pasteboard itself. The private pasteboard and the QMacPasteboard need
+    // to live for the duration of the drag, to keep the lazy promises.
+    NSPasteboard *sourceBoard = [NSPasteboard pasteboardWithUniqueName];
+    auto releaseSourceBoard = qScopeGuard([sourceBoard]{
+        [sourceBoard releaseGlobally];
+    });
 
-        if (!isUrl)
-            nonUrls.push_back(item);
-    }
+    QMacPasteboard qtSourceBoard(CFStringRef(sourceBoard.name), QUtiMimeConverter::HandlerScopeFlag::DnD);
+    m_drag->mimeData()->setData("application/x-qt-mime-type-name"_L1, QByteArray("dummy"));
+    qtSourceBoard.setMimeData(m_drag->mimeData(), QMacPasteboard::LazyRequest);
 
     QPoint hotSpot = m_drag->hotSpot();
     const auto pixmap = dragPixmap(m_drag, hotSpot);
@@ -195,44 +237,31 @@ bool QCocoaDrag::maybeDragMultipleItems()
     // the hotspot.
     const NSPoint cursorLocation = [sourceView convertPoint:m_lastEvent.locationInWindow fromView:nil];
     const NSPoint itemLocation = NSMakePoint(cursorLocation.x - hotSpot.x(), cursorLocation.y - hotSpot.y());
+    const NSRect itemFrame = NSMakeRect(itemLocation.x, itemLocation.y,
+                                        dragImage.size.width, dragImage.size.height);
 
-    // 0. We start from URLs, which can be actually in a list (thus technically
-    // only ONE item in the pasteboard. The fact it's only one does not help, we are
-    // still getting an exception because of the number of items/images mismatch ...
-    // We only set the image for the first item and nil for the rest, the image already
-    // contains a combined picture for all urls we drag.
-    auto imageOrNil = dragImage;
-    for (const auto &qtUrl : qtUrls) {
-        if (!qtUrl.isValid())
-            continue;
+    // One dragging item per item on the source pasteboard, so that the data
+    // is grouped the same way QMacPasteboard grouped it. The image already
+    // shows all the dragged data, so we only set it on the first item.
+    NSImage *imageOrNil = dragImage;
+    for (NSPasteboardItem *sourceItem in sourceBoard.pasteboardItems) {
+        auto *dataProvider = [[[QCocoaDragDataProvider alloc] initWithSourceItem:sourceItem] autorelease];
+        auto *pasteboardItem = [[[NSPasteboardItem alloc] init] autorelease];
+        [pasteboardItem setDataProvider:dataProvider forTypes:sourceItem.types];
 
-        if (qtUrl.isRelative()) // NSPasteboardWriting rejects such items.
-            continue;
-
-        NSURL *nsUrl = qtUrl.toNSURL();
-        auto *newItem = [[[NSDraggingItem alloc] initWithPasteboardWriter:nsUrl] autorelease];
-        const NSRect itemFrame = NSMakeRect(itemLocation.x, itemLocation.y,
-                                            dragImage.size.width,
-                                            dragImage.size.height);
-
-        [newItem setDraggingFrame:itemFrame contents:imageOrNil];
+        auto *dragItem = [[[NSDraggingItem alloc] initWithPasteboardWriter:pasteboardItem] autorelease];
+        [dragItem setDraggingFrame:itemFrame contents:imageOrNil];
         imageOrNil = nil;
-        [dragItems addObject:newItem];
-    }
-    // 1. Repeat for non-url items, if any:
-    for (auto *pbItem : nonUrls) {
-        auto *newItem = [[[NSDraggingItem alloc] initWithPasteboardWriter:pbItem] autorelease];
-        const NSRect itemFrame = NSMakeRect(itemLocation.x, itemLocation.y,
-                                            dragImage.size.width,
-                                            dragImage.size.height);
-        [newItem setDraggingFrame:itemFrame contents:imageOrNil];
-        [dragItems addObject:newItem];
+        [dragItems addObject:dragItem];
     }
 
-    [sourceView beginDraggingSessionWithItems:dragItems event:m_lastEvent source:sourceView];
-    QEventLoop eventLoop;
-    QScopedValueRollback updateGuard(m_internalDragLoop, &eventLoop);
-    eventLoop.exec();
+    if (dragItems.count) {
+        [sourceView beginDraggingSessionWithItems:dragItems event:m_lastEvent source:sourceView];
+        QEventLoop eventLoop;
+        QScopedValueRollback updateGuard(m_internalDragLoop, &eventLoop);
+        eventLoop.exec();
+    }
+
     return true;
 }
 
