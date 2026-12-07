@@ -275,6 +275,13 @@ void QMacPasteboard::setMimeData(QMimeData *mime_src, DataRequestType dataReques
                 formats.append(dummyMimeType);
         }
         for (const auto &mimeType : formats) {
+            // For "text/uri-list" we represent each URI as its own pasteboard item,
+            // but not every converter can represent every URI, e.g. public.file-url
+            // only applies to local files. As a workaround for not having a general
+            // mechanism to solve this problem we special case URI lists by passing the
+            // URI through the converter to check the conversion before adding it below.
+            const QList<QUrl> urls = mimeType == "text/uri-list"_L1 ? mime_src->urls() : QList<QUrl>();
+
             for (const auto *c : availableConverters) {
                 // Hack: The Rtf handler converts incoming Rtf to Html. We do
                 // not want to convert outgoing Html to Rtf but instead keep
@@ -286,6 +293,10 @@ void QMacPasteboard::setMimeData(QMimeData *mime_src, DataRequestType dataReques
 
                     const int numItems = c->count(mime_src);
                     for (int item = 0; item < numItems; ++item) {
+                        // Special-case for "text/uri-list" (see above)
+                        if (!urls.isEmpty() && c->convertFromMime(mimeType, QVariantList{ urls.value(item) }, uti).value(0).isEmpty())
+                            continue;
+
                         const NSInteger itemID = item + 1; //id starts at 1
                         //QMacPasteboard::Promise promise = (dataRequestType == QMacPasteboard::EagerRequest) ?
                         //    QMacPasteboard::Promise::eagerPromise(itemID, c, mimeType, mimeData, item) :

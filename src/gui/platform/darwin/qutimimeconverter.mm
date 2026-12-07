@@ -590,6 +590,21 @@ QMacMimeFileUri::convertToMime(const QString &mime,
     return QVariant(ret);
 }
 
+/*
+    Returns the URL in the form we write to the pasteboard
+*/
+static QUrl pasteboardUrl(QUrl url)
+{
+    if (url.scheme().isEmpty())
+        url.setScheme("file"_L1);
+    if (url.scheme() == "file"_L1) {
+        if (url.host().isEmpty())
+            url.setHost("localhost"_L1);
+        url.setPath(url.path().normalized(QString::NormalizationForm_D));
+    }
+    return url;
+}
+
 QList<QByteArray>
 QMacMimeFileUri::convertFromMime(const QString &mime,
                                  const QVariant &data, const QString &uti) const
@@ -597,18 +612,14 @@ QMacMimeFileUri::convertFromMime(const QString &mime,
     QList<QByteArray> ret;
     if (!canConvert(mime, uti))
         return ret;
-    QList<QVariant> urls = data.toList();
-    for (int i = 0; i < urls.size(); ++i) {
-        QUrl url = urls.at(i).toUrl();
-        if (url.scheme().isEmpty())
-            url.setScheme("file"_L1);
-        if (url.scheme() == "file"_L1) {
-            if (url.host().isEmpty())
-                url.setHost("localhost"_L1);
-            url.setPath(url.path().normalized(QString::NormalizationForm_D));
-        }
-        if (url.isLocalFile())
-            ret.append(url.toEncoded());
+
+    // The public.file-url of item i is entry i of the returned list, so we
+    // keep the list aligned with the URLs. URLs that are not local files get
+    // an empty entry, which QMacPasteboard then skips for the specific item.
+    const QList<QVariant> urls = data.toList();
+    for (const QVariant &variant : urls) {
+        const QUrl url = pasteboardUrl(variant.toUrl());
+        ret.append(url.isLocalFile() ? url.toEncoded() : QByteArray());
     }
     return ret;
 }
@@ -668,18 +679,9 @@ QList<QByteArray> QMacMimeUrl::convertFromMime(const QString &mime,
     if (!canConvert(mime, uti))
         return ret;
 
-    QList<QVariant> urls = data.toList();
-    for (int i=0; i<urls.size(); ++i) {
-        QUrl url = urls.at(i).toUrl();
-        if (url.scheme().isEmpty())
-            url.setScheme("file"_L1);
-        if (url.scheme() == "file"_L1) {
-            if (url.host().isEmpty())
-                url.setHost("localhost"_L1);
-            url.setPath(url.path().normalized(QString::NormalizationForm_D));
-        }
-        ret.append(url.toEncoded());
-    }
+    const QList<QVariant> urls = data.toList();
+    for (const QVariant &url : urls)
+        ret.append(pasteboardUrl(url.toUrl()).toEncoded());
     return ret;
 }
 

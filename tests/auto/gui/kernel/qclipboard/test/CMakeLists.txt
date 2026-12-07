@@ -5,6 +5,11 @@
 ## tst_qclipboard Test:
 #####################################################################
 
+if(MACOS)
+    enable_language(OBJCXX)
+    set_source_files_properties(../tst_qclipboard.cpp PROPERTIES LANGUAGE OBJCXX)
+endif()
+
 qt_internal_add_test(tst_qclipboard
     OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/../"
     SOURCES
