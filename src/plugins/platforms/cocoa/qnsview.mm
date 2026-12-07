@@ -72,10 +72,6 @@ QT_NAMESPACE_ALIAS_OBJC_CLASS(QNSViewMouseMoveHelper);
 @interface QNSView (Gestures)
 @end
 
-@interface QNSView (Dragging)
--(void)registerDragTypes;
-@end
-
 @interface QNSView (Keys)
 @end
 
