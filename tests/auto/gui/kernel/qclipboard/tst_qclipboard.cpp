@@ -27,6 +27,13 @@
 #  include <QtCore/qnativeinterface.h>
 #endif
 
+#ifdef Q_OS_MACOS
+#  include <QtGui/private/qmacmimeregistry_p.h>
+#  include <QtGui/qutimimeconverter.h>
+#  include <AppKit/AppKit.h>
+#  include <algorithm>
+#endif
+
 #ifdef Q_OS_WIN
 #  include <QtGui/private/qguiapplication_p.h>
 #  include <QtGui/qwindowsmimeconverter.h>
@@ -61,6 +68,10 @@ private slots:
 #ifdef Q_OS_MACOS
     void copyUrls_data();
     void copyUrls();
+    void fileUrlConversion_data();
+    void fileUrlConversion();
+    void pasteboardItems_data();
+    void pasteboardItems();
 #endif
     void capabilityFunctions();
     void modes();
@@ -357,7 +368,7 @@ void tst_QClipboard::copyImage()
 }
 
 #ifdef Q_OS_MACOS
-void tst_QClipboard::copyUrls_data()
+static void addUrlRows()
 {
     QTest::addColumn<QList<QUrl>>("urls");
 
@@ -366,9 +377,19 @@ void tst_QClipboard::copyUrls_data()
     const QUrl remote1(u"https://www.qt.io/"_s);
     const QUrl remote2(u"https://doc.qt.io/"_s);
 
+    QTest::newRow("local file") << QList<QUrl>{ localFile1 };
+    QTest::newRow("remote url") << QList<QUrl>{ remote1 };
     QTest::newRow("local files") << QList<QUrl>{ localFile1, localFile2 };
     QTest::newRow("remote urls") << QList<QUrl>{ remote1, remote2 };
     QTest::newRow("local file and remote url") << QList<QUrl>{ localFile1, remote1 };
+    QTest::newRow("remote url and local file") << QList<QUrl>{ remote1, localFile1 };
+    QTest::newRow("remote urls before local files")
+            << QList<QUrl>{ remote1, localFile1, remote2, localFile2 };
+}
+
+void tst_QClipboard::copyUrls_data()
+{
+    addUrlRows();
 }
 
 // Test that all URLs survive a round trip through the native clipboard,
@@ -397,6 +418,103 @@ void tst_QClipboard::copyUrls()
     QVERIFY2(runHelper(QStringLiteral("paster/paster"), arguments, &errorMessage),
              errorMessage.constData());
 #endif // QT_CONFIG(process)
+}
+
+void tst_QClipboard::fileUrlConversion_data()
+{
+    addUrlRows();
+}
+
+// Test that the public.file-url converter produces one entry per URL. The
+// public.file-url of item i is entry i of the list, so URLs that are not
+// local files must get an empty entry instead of being skipped, or the
+// following items would get the wrong file URLs.
+void tst_QClipboard::fileUrlConversion()
+{
+    QFETCH(QList<QUrl>, urls);
+
+    const auto converters = QMacMimeRegistry::all(QUtiMimeConverter::HandlerScopeFlag::Clipboard);
+    const auto it = std::find_if(converters.cbegin(), converters.cend(), [](const auto *converter) {
+        return converter->utiForMime(u"text/uri-list"_s) == "public.file-url"_L1;
+    });
+    if (it == converters.cend())
+        QSKIP("No converter for public.file-url registered on this platform");
+    const QUtiMimeConverter *converter = *it;
+
+    QMimeData mimeData;
+    mimeData.setUrls(urls);
+    QCOMPARE(converter->count(&mimeData), urls.size());
+
+    QVariantList urlVariants;
+    for (const QUrl &url : std::as_const(urls))
+        urlVariants.append(url);
+    const QList<QByteArray> fileUrls = converter->convertFromMime(
+            u"text/uri-list"_s, urlVariants, u"public.file-url"_s);
+    QCOMPARE(fileUrls.size(), urls.size());
+
+    for (qsizetype i = 0; i < urls.size(); ++i) {
+        if (urls.at(i).isLocalFile()) {
+            const QUrl fileUrl = QUrl::fromEncoded(fileUrls.at(i));
+            QVERIFY(fileUrl.isLocalFile());
+            QCOMPARE(fileUrl.path(), urls.at(i).path());
+        } else {
+            QVERIFY(fileUrls.at(i).isEmpty());
+        }
+    }
+}
+
+// Returns the types of each item on the general pasteboard, without
+// resolving any of the promised data.
+static QList<QStringList> pasteboardItemTypes()
+{
+    QList<QStringList> items;
+    @autoreleasepool {
+        for (NSPasteboardItem *item in NSPasteboard.generalPasteboard.pasteboardItems) {
+            QStringList types;
+            for (NSPasteboardType type in item.types)
+                types << QString::fromNSString(type);
+            items << types;
+        }
+    }
+    return items;
+}
+
+void tst_QClipboard::pasteboardItems_data()
+{
+    addUrlRows();
+}
+
+// Test that each URL is written as its own pasteboard item with a public.url,
+// and that only the items for local files promise a public.file-url, as we
+// can't deliver one for the other URLs.
+void tst_QClipboard::pasteboardItems()
+{
+    if (!PlatformClipboard::isAvailable())
+        QSKIP("Native clipboard not working in this setup");
+    if (QGuiApplication::platformName().startsWith(QLatin1String("offscreen"), Qt::CaseInsensitive))
+        QSKIP("Offscreen platform does not use the native pasteboard");
+
+    QFETCH(QList<QUrl>, urls);
+
+    NSPasteboard *pasteboard = NSPasteboard.generalPasteboard;
+    const NSInteger changeCountBefore = pasteboard.changeCount;
+
+    auto *mimeData = new QMimeData;
+    mimeData->setUrls(urls);
+    QGuiApplication::clipboard()->setMimeData(mimeData);
+
+    // The pasteboard server may not have seen our write yet, in which
+    // case we would read back the contents from before the write.
+    QTRY_VERIFY(pasteboard.changeCount != changeCountBefore);
+
+    const QList<QStringList> items = pasteboardItemTypes();
+    QCOMPARE(items.size(), urls.size());
+    for (qsizetype i = 0; i < urls.size(); ++i) {
+        const QStringList &types = items.at(i);
+        QVERIFY2(types.contains(u"public.url"_s),
+                 qPrintable(u"Item %1 has types %2"_s.arg(i).arg(types.join(u", "))));
+        QCOMPARE(types.contains(u"public.file-url"_s), urls.at(i).isLocalFile());
+    }
 }
 #endif // Q_OS_MACOS
 

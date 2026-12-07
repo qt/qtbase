@@ -170,7 +170,7 @@ bool QCocoaDrag::maybeDragMultipleItems()
     for (NSPasteboardItem *item in dragBoard.pasteboardItems) {
         bool isUrl = false;
         for (NSPasteboardType type in item.types) {
-            if ([type isEqualToString:UTTypeFileURL.identifier]) {
+            if ([type isEqualToString:UTTypeURL.identifier]) {
                 isUrl = true;
                 break;
             }
