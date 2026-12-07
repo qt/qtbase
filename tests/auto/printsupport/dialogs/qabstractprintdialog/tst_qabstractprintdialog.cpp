@@ -149,6 +149,7 @@ void tst_QAbstractPrintDialog::hideNativeByDestruction()
     // Make it application modal so that we don't end up with a sheet on macOS
     dialog->setWindowModality(Qt::ApplicationModal);
     window.show();
+    window.activateWindow();
     QVERIFY(QTest::qWaitForWindowActive(&window));
     dialog->open();
 
