@@ -1101,6 +1101,8 @@ int QRhiMetal::resourceLimit(QRhi::ResourceLimit limit) const
     case QRhi::MaxStorageBufferBindings:
     case QRhi::MaxStorageImageBindings:
         return INT_MAX; // binding numbers are mapped to native slots
+    case QRhi::MaxCombinedStorageBuffers:
+        return INT_MAX;
     case QRhi::ShadingRateImageTileSize:
         return 0;
     default:

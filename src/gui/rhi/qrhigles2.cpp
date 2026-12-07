@@ -479,6 +479,10 @@ QT_BEGIN_NAMESPACE
 #define GL_MAX_FRAGMENT_SHADER_STORAGE_BLOCKS 0x90DA
 #endif
 
+#ifndef GL_MAX_COMBINED_SHADER_STORAGE_BLOCKS
+#define GL_MAX_COMBINED_SHADER_STORAGE_BLOCKS 0x90DC
+#endif
+
 #ifndef GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS
 #define GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS 0x90DD
 #endif
@@ -1141,6 +1145,7 @@ bool QRhiGles2::create(QRhi::Flags flags)
         caps.maxFragmentStorageBuffers = qMin(blocks, ssboBindings);
         caps.maxStorageBufferBindings = ssboBindings;
         f->glGetIntegerv(GL_MAX_IMAGE_UNITS, &caps.maxStorageImageBindings);
+        f->glGetIntegerv(GL_MAX_COMBINED_SHADER_STORAGE_BLOCKS, &caps.maxCombinedStorageBuffers);
         f->glGetIntegerv(GL_MAX_COMPUTE_WORK_GROUP_INVOCATIONS, &caps.maxThreadsPerThreadGroup);
         GLint tgPerDim[3];
         f->glGetIntegeri_v(GL_MAX_COMPUTE_WORK_GROUP_COUNT, 0, &tgPerDim[0]);
@@ -2068,6 +2073,8 @@ int QRhiGles2::resourceLimit(QRhi::ResourceLimit limit) const
         return caps.maxStorageBufferBindings;
     case QRhi::MaxStorageImageBindings:
         return caps.maxStorageImageBindings;
+    case QRhi::MaxCombinedStorageBuffers:
+        return caps.maxCombinedStorageBuffers;
     case QRhi::ShadingRateImageTileSize:
         return 0;
     default:
