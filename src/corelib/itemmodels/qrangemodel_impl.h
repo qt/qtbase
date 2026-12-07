@@ -2665,6 +2665,52 @@ public:
         return false;
     }
 
+    // Removes the count rows in [begin, end), starting at row, from children,
+    // and returns the iterator to the row following the removed rows.
+    template <typename It>
+    auto doRemoveRows(range_type *children, const QModelIndex &parent, int row, int count,
+                      It begin, It end)
+    {
+        const int prevRowCount = rowCount(parent);
+
+        if constexpr (itemsAreQObjects || rowsAreQObjects) {
+            if (m_data.context && this->autoConnectPolicy() == AutoConnectPolicy::OnRead) {
+                int rowIndex = row;
+                for (auto it = begin; it != end; ++it, ++rowIndex)
+                    clearConnectionInRow(*it, rowIndex, parent);
+            }
+        }
+
+        this->beginRemoveRows(parent, row, row + count - 1);
+        [[maybe_unused]] bool callEndRemoveColumns = false;
+        if constexpr (dynamicColumns()) {
+            // if we remove the last row in a dynamic model, then we no longer
+            // know how many columns we should have, so they will be reported as 0.
+            if (prevRowCount == count) {
+                if (const int columns = columnCount(parent)) {
+                    callEndRemoveColumns = true;
+                    this->beginRemoveColumns(parent, 0, columns - 1);
+                }
+            }
+        }
+        Q_ASSERT_X(rowCount(parent) == prevRowCount, "QRangeModel",
+                   "The range must not be modified while rows are being removed");
+        that().deleteRemovedRows(begin, end);
+        auto next = children->erase(begin, end);
+        // fix the parent in all children of the modified row, as the
+        // references back to the parent might have become invalid.
+        that().resetParentInChildren(children);
+
+        if constexpr (dynamicColumns()) {
+            if (callEndRemoveColumns) {
+                Q_ASSERT(columnCount(parent) == 0);
+                this->endRemoveColumns();
+            }
+        }
+        this->endRemoveRows();
+        return next;
+    }
+
     template <typename InsertFn>
     bool doInsertRows(int row, int count, const QModelIndex &parent, InsertFn &&insertFn)
     {
@@ -2727,56 +2773,88 @@ public:
     bool removeRows(int row, int count, const QModelIndex &parent = {})
     {
         if constexpr (canRemoveRows()) {
-            const int prevRowCount = rowCount(parent);
-            if (row < 0 || row + count > prevRowCount)
+            if (row < 0 || row + count > rowCount(parent))
                 return false;
 
             range_type *children = childRange(parent);
             if (!children)
                 return false;
 
-            if constexpr (itemsAreQObjects || rowsAreQObjects) {
-                if (m_data.context && this->autoConnectPolicy() == AutoConnectPolicy::OnRead) {
-                    const auto begin = QRangeModelDetails::pos(children, row);
-                    const auto end = std::next(begin, count);
-                    int rowIndex = row;
-                    for (auto it = begin; it != end; ++it, ++rowIndex)
-                        clearConnectionInRow(*it, rowIndex, parent);
-                }
-            }
-
-            this->beginRemoveRows(parent, row, row + count - 1);
-            [[maybe_unused]] bool callEndRemoveColumns = false;
-            if constexpr (dynamicColumns()) {
-                // if we remove the last row in a dynamic model, then we no longer
-                // know how many columns we should have, so they will be reported as 0.
-                if (prevRowCount == count) {
-                    if (const int columns = columnCount(parent)) {
-                        callEndRemoveColumns = true;
-                        this->beginRemoveColumns(parent, 0, columns - 1);
-                    }
-                }
-            }
-            { // erase invalidates iterators
-                const auto begin = QRangeModelDetails::pos(children, row);
-                const auto end = std::next(begin, count);
-                that().deleteRemovedRows(begin, end);
-                children->erase(begin, end);
-            }
-            // fix the parent in all children of the modified row, as the
-            // references back to the parent might have become invalid.
-            that().resetParentInChildren(children);
-
-            if constexpr (dynamicColumns()) {
-                if (callEndRemoveColumns) {
-                    Q_ASSERT(columnCount(parent) == 0);
-                    this->endRemoveColumns();
-                }
-            }
-            this->endRemoveRows();
+            const auto begin = QRangeModelDetails::pos(children, row);
+            doRemoveRows(children, parent, row, count, begin, std::next(begin, count));
             return true;
         } else {
             return false;
+        }
+    }
+
+    // Removes all rows under parent for which pred returns true, with one
+    // removal for each contiguous block of matching rows, starting at the end
+    // so that the row numbers of the remaining blocks stay valid.
+    template <typename Predicate>
+    int removeRowsIf(const QModelIndex &parent, Predicate &&pred)
+    {
+        if constexpr (canRemoveRows()) {
+            range_type *children = childRange(parent);
+            if (!children)
+                return 0;
+
+            // Evaluate the predicate once for each row, in order, before
+            // modifying the range.
+            struct Block { int first; int last; }; // [first, last)
+            QVarLengthArray<Block, 16> blocks;
+            {
+                const range_type &rows = *children;
+                int row = 0;
+                for (auto it = QRangeModelDetails::adl_begin(rows);
+                     it != QRangeModelDetails::adl_end(rows); ++it, ++row) {
+                    if (!pred(*it))
+                        continue;
+                    if (!blocks.isEmpty() && blocks.back().last == row)
+                        ++blocks.back().last;
+                    else
+                        blocks.append({row, row + 1});
+                }
+            }
+            if (blocks.isEmpty())
+                return 0;
+
+            using It = typename range_features::iterator;
+            constexpr bool is_bidirectional = std::is_base_of_v<std::bidirectional_iterator_tag,
+                                                typename std::iterator_traits<It>::iterator_category>;
+            // Walk backwards from the position of the last removal if we can,
+            // so that we traverse a range without random access only once.
+            const auto retreat = [children](It from, int fromRow, int toRow) {
+                if constexpr (is_bidirectional) {
+                    Q_UNUSED(children);
+                    return std::prev(from, fromRow - toRow);
+                } else {
+                    Q_UNUSED(from);
+                    Q_UNUSED(fromRow);
+                    return QRangeModelDetails::pos(children, toRow);
+                }
+            };
+
+            int removed = 0;
+            [[maybe_unused]] int expectedRowCount = rowCount(parent);
+            It it = QRangeModelDetails::pos(children, blocks.back().last);
+            int itRow = blocks.back().last;
+            for (auto block = blocks.crbegin(); block != blocks.crend(); ++block) {
+                const int count = block->last - block->first;
+                It end = retreat(it, itRow, block->last);
+                It begin = retreat(end, block->last, block->first);
+                it = doRemoveRows(children, parent, block->first, count, begin, end);
+                itRow = block->first;
+                removed += count;
+                expectedRowCount -= count;
+                Q_ASSERT_X(rowCount(parent) == expectedRowCount, "QRangeModelAdapter::removeIf",
+                           "The range must not be modified while rows are being removed");
+            }
+            return removed;
+        } else {
+            Q_UNUSED(parent);
+            Q_UNUSED(pred);
+            return 0;
         }
     }
 
