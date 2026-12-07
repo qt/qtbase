@@ -12,6 +12,7 @@ if(NOT QT_BUILD_STANDALONE_TESTS AND NOT QT_BUILDING_QT)
 endif()
 
 qt_internal_add_test(tst_qradiobutton
+    RUN_SERIAL
     SOURCES
         tst_qradiobutton.cpp
     LIBRARIES
