@@ -155,6 +155,7 @@ int QRhiNull::resourceLimit(QRhi::ResourceLimit limit) const
         return 32;
     case QRhi::MaxStorageBufferBindings:
     case QRhi::MaxStorageImageBindings:
+    case QRhi::MaxCombinedStorageBuffers:
         return INT_MAX;
     case QRhi::ShadingRateImageTileSize:
         return 0;

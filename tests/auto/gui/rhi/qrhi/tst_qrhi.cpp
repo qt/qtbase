@@ -649,6 +649,7 @@ void tst_QRhi::create()
         const int maxFragmentStorageBuffers = rhi->resourceLimit(QRhi::MaxFragmentStorageBuffers);
         const int maxStorageBufferBindings = rhi->resourceLimit(QRhi::MaxStorageBufferBindings);
         const int maxStorageImageBindings = rhi->resourceLimit(QRhi::MaxStorageImageBindings);
+        const int maxCombinedStorageBuffers = rhi->resourceLimit(QRhi::MaxCombinedStorageBuffers);
         const int maxThreadGroupsPerDim = rhi->resourceLimit(QRhi::MaxThreadGroupsPerDimension);
         const int maxThreadsPerThreadGroup = rhi->resourceLimit(QRhi::MaxThreadsPerThreadGroup);
 
@@ -669,9 +670,14 @@ void tst_QRhi::create()
             // spec minimums with OpenGL ES 3.1: 4 buffer binding points, 4 image units
             QCOMPARE_GE(maxStorageBufferBindings, 4);
             QCOMPARE_GE(maxStorageImageBindings, 4);
+            if (rhi->backend() == QRhi::OpenGLES2)
+                QCOMPARE_GE(maxCombinedStorageBuffers, 4);
+            else
+                QCOMPARE(maxCombinedStorageBuffers, INT_MAX);
         } else {
             QCOMPARE_GE(maxStorageBufferBindings, 0);
             QCOMPARE_GE(maxStorageImageBindings, 0);
+            QCOMPARE(maxCombinedStorageBuffers, 0);
         }
         // The Null backend reports 0 for the compute limits. Drivers may
         // report UINT32_MAX for some, which must not come out negative.

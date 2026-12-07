@@ -795,6 +795,8 @@ int QRhiD3D11::resourceLimit(QRhi::ResourceLimit limit) const
     case QRhi::MaxStorageBufferBindings:
     case QRhi::MaxStorageImageBindings:
         return INT_MAX; // binding numbers are mapped to native slots
+    case QRhi::MaxCombinedStorageBuffers:
+        return isFeatureSupported(QRhi::Compute) ? INT_MAX : 0;
     case QRhi::ShadingRateImageTileSize:
         return 0;
     default:

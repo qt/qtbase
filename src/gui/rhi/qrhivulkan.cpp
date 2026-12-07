@@ -6211,6 +6211,8 @@ int QRhiVulkan::resourceLimit(QRhi::ResourceLimit limit) const
     case QRhi::MaxStorageBufferBindings:
     case QRhi::MaxStorageImageBindings:
         return INT_MAX; // descriptor set layouts do not limit binding numbers
+    case QRhi::MaxCombinedStorageBuffers:
+        return caps.compute ? INT_MAX : 0;
     case QRhi::ShadingRateImageTileSize:
         return caps.imageBasedShadingRateTileSize;
     default:

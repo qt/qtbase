@@ -1489,6 +1489,13 @@ Q_CONSTINIT QRhiDebugHooks qrhiDebugHooks;
     4.3). Other backends map binding numbers to native slots or do not
     limit them, and report \c INT_MAX. With OpenGL the value is 0 when
     QRhi::Compute is not supported.
+
+    \value [since 6.14] MaxCombinedStorageBuffers The maximum sum of active
+    storage blocks across all shader stages of a program. A block used by
+    both the vertex and fragment shaders counts twice. OpenGL reports
+    \c GL_MAX_COMBINED_SHADER_STORAGE_BLOCKS. Other backends report
+    \c INT_MAX because this OpenGL aggregate limit does not apply.
+    The value is 0 when \l{QRhi::Compute}{Compute} is unsupported.
  */
 
 /*!

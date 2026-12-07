@@ -2162,7 +2162,8 @@ public:
         MaxFragmentStorageBuffers,
         MaxPushConstantsSize,
         MaxStorageBufferBindings,
-        MaxStorageImageBindings
+        MaxStorageImageBindings,
+        MaxCombinedStorageBuffers
     };
 
     ~QRhi();

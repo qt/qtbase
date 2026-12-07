@@ -1155,6 +1155,7 @@ public:
               maxFragmentStorageBuffers(0),
               maxStorageBufferBindings(0),
               maxStorageImageBindings(0),
+              maxCombinedStorageBuffers(0),
               msaaRenderBuffer(false),
               multisampledTexture(false),
               multisampledTextureStorage(false),
@@ -1232,6 +1233,7 @@ public:
         int maxFragmentStorageBuffers;
         int maxStorageBufferBindings;
         int maxStorageImageBindings;
+        int maxCombinedStorageBuffers;
         // Multisample fb and blit are supported (GLES 3.0 or OpenGL 3.x). Not
         // the same as multisample textures!
         uint msaaRenderBuffer : 1;
