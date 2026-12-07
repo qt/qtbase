@@ -25,6 +25,7 @@ set(tst_qguiapplication_resource_files
 
 qt_internal_add_test(tst_qguiapplication
     VERSION ${target_version}
+    RUN_SERIAL
     SOURCES
         ../../../corelib/kernel/qcoreapplication/tst_qcoreapplication.cpp ../../../corelib/kernel/qcoreapplication/tst_qcoreapplication.h
         tst_qguiapplication.cpp
