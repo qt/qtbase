@@ -295,7 +295,6 @@ QThreadPrivate::~QThreadPrivate()
     the name given to your thread will be the class name of the runtime
     type of your thread object (for example, \c "RenderThread" in the case of the
     \l{Mandelbrot} example, as that is the name of the QThread subclass).
-    Note that this is currently not available with release builds on Windows.
 
     \sa {Multi-threading in Qt}, QThreadStorage, {Synchronizing Threads},
         Mandelbrot, {Producer and Consumer using Semaphores},
