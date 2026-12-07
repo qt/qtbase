@@ -20,6 +20,13 @@ public:
     static void nativeClassMethod(JNIEnv *, jclass, int);
     Q_DECLARE_JNI_NATIVE_METHOD_IN_CURRENT_SCOPE(nativeClassMethod);
 
+    // Same name as the signal below, the macro must still resolve this overload
+    static void nativeOverloaded(JNIEnv *, jobject, bool);
+    Q_DECLARE_JNI_NATIVE_METHOD_IN_CURRENT_SCOPE(nativeOverloaded)
+
+signals:
+    void nativeOverloaded(bool);
+
 private slots:
     void initTestCase();
     void nativeMethod();
@@ -248,6 +255,8 @@ static_assert(std::is_same_v<QtJniMethods::Detail::JNITypeForReturn<jobject>, jo
 static_assert(std::is_same_v<QtJniMethods::Detail::JNITypeForReturn<jint>, jint>);
 static_assert(std::is_same_v<QtJniMethods::Detail::JNITypeForReturn<void>, void>);
 
+void tst_QJniTypes::nativeOverloaded(JNIEnv *, jobject, bool) { }
+
 void tst_QJniTypes::nativeMethod()
 {
     using namespace QtJniMethods;
@@ -266,6 +275,12 @@ void tst_QJniTypes::nativeMethod()
     {
         const auto method = Q_JNI_NATIVE_SCOPED_METHOD(nativeClassMethod, tst_QJniTypes);
         QVERIFY(method.fnPtr == &(nativeClassMethod_QtJniMethod::call<void, jclass, int>));
+    }
+
+    {
+        const auto method = Q_JNI_NATIVE_SCOPED_METHOD(nativeOverloaded, tst_QJniTypes);
+        QVERIFY(method.fnPtr == &(nativeOverloaded_QtJniMethod::call<void, jobject, bool>));
+        QCOMPARE(method.signature, "(Z)V");
     }
 }
 
