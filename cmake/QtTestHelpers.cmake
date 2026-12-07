@@ -130,21 +130,20 @@ macro(qt_internal_skip_docker_compose)
     set(QT_SKIP_DOCKER_COMPOSE ON CACHE BOOL "Skip setting docker on Linux." FORCE)
 endmacro()
 
-# This function will configure the fixture for the network tests that require docker network services
-# qmake counterpart: qtbase/mkspecs/features/unsupported/testserver.prf
-function(qt_internal_setup_docker_test_fixture name)
-    # Only Linux is provisioned with docker at this time
-    if (NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-      return()
-    endif()
-
+# This function detects if we can and will use docker.
+# Separate from the function setting up docker for a test so that we can
+# have the result earlier.
+function(qt_internal_detect_docker_available)
     option(QT_SKIP_DOCKER_COMPOSE "Skip setting up docker on Linux." OFF)
     if(QT_SKIP_DOCKER_COMPOSE)
       return()
     endif()
 
-    set(QT_TEST_SERVER_LIST ${ARGN})
-    set(DNSDOMAIN test-net.qt.local)
+    # Only Linux is provisioned with docker at this time
+    if (NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+        qt_internal_skip_docker_compose()
+      return()
+    endif()
 
     find_program(QT_DOCKER_COMPOSE docker-compose)
     if (NOT QT_DOCKER_COMPOSE)
@@ -176,6 +175,22 @@ function(qt_internal_setup_docker_test_fixture name)
         endif()
         set(QT_DOCKER_TEST_SERVER "ON" CACHE BOOL "docker qt-test-server-* present")
     endif()
+endfunction()
+
+# This function will configure the fixture for the network tests that require docker network services
+# qmake counterpart: qtbase/mkspecs/features/unsupported/testserver.prf
+function(qt_internal_setup_docker_test_fixture name)
+    if(QT_SKIP_DOCKER_COMPOSE)
+        message(FATAL_ERROR "This should not be called, the feature was decided to be skipped.")
+    endif()
+
+    if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND QT_TESTSERVER_BACKEND STREQUAL "container")
+        qt_internal_setup_container_test_fixture(${name} ${ARGN})
+        return()
+    endif()
+
+    set(QT_TEST_SERVER_LIST ${ARGN})
+    set(DNSDOMAIN test-net.qt.local)
 
     target_compile_definitions("${name}"
         PRIVATE
@@ -1018,8 +1033,11 @@ function(qt_internal_add_test name)
     if(arg_CATCH)
         set(arg_DISABLE_TESTCASE_DISCOVERY ON)
     endif()
+    if(arg_QT_TEST_SERVER_LIST)
+        qt_internal_detect_docker_available()
+    endif()
     if(CMAKE_CROSSCOMPILING OR CMAKE_GENERATOR STREQUAL "Xcode"
-        OR (arg_QT_TEST_SERVER_LIST AND (CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")))
+        OR (arg_QT_TEST_SERVER_LIST AND NOT QT_SKIP_DOCKER_COMPOSE))
         # Docker-backed tests still attach fixtures to the aggregate CTest test name.
         # And we don't support crosscompiling yet: we execute the test at build-time which is
         # hard to do when we need to deploy tests.
@@ -1117,7 +1135,7 @@ function(qt_internal_add_test name)
             )
         endif()
 
-        if(arg_QT_TEST_SERVER_LIST AND NOT ANDROID AND NOT OHOS)
+        if(arg_QT_TEST_SERVER_LIST AND NOT QT_SKIP_DOCKER_COMPOSE AND NOT ANDROID AND NOT OHOS)
             qt_internal_setup_docker_test_fixture(${testname} ${arg_QT_TEST_SERVER_LIST})
         endif()
 
