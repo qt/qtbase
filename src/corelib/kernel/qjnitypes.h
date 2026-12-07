@@ -206,7 +206,10 @@ JNICALL static                                                                  
 QtJniMethods::Detail::JNITypeForReturn<Ret> call(JNIEnv *env, JType thiz,                   \
                                 QtJniMethods::Detail::JNITypeForArg<Args> ...args)          \
 {                                                                                           \
-    return QtJniMethods::Detail::callAndConvert<Ret>(env, Method, thiz,                     \
+    return QtJniMethods::Detail::callAndConvert<Ret>(env,                                   \
+                  [](auto &&...a) -> decltype(auto) {                                       \
+                      return Method(std::forward<decltype(a)>(a)...); },                    \
+                  thiz,                                                                     \
                   QtJniMethods::Detail::JNITypeForArgImpl<                                  \
                                                 std::decay_t<Args>>::fromVarArg(args)...    \
                  );                                                                         \
