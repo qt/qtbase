@@ -213,6 +213,8 @@ public:
 
     const std::string &moduleName() const { return m_moduleName; }
 
+    const std::string &moduleIncludeName() const { return m_moduleIncludeName; }
+
     const std::string &moduleVersion() const { return m_moduleVersion; }
     int moduleVersionMajor() const { return m_moduleVersionMajor; }
     int moduleVersionMinor() const { return m_moduleVersionMinor; }
@@ -287,6 +289,7 @@ public:
                      " -spiIncludeDir <dir>"
                      " -stagingDir <dir> <-headers <header list>|-all> [-debug]"
                      " [-moduleVersion <version>]" // TODO: Make it required in Qt 6.13
+                     " [-moduleIncludeName <name>]"
                      " [-versionScript <path>] [-qpaHeadersFilter <regex>] [-rhiHeadersFilter <regex>]"
                      " [-spiHeadersFilter <regex>]"
                      " [-knownModules <module1> <module2>... <moduleN>]"
@@ -344,6 +347,9 @@ public:
                      "                                  are treated as public symbols.\n"
                      "  -moduleVersion                  Specify the module's version.\n"
                      "                                  Defaults to the Qt version.\n"
+                     "  -moduleIncludeName              Name of the module's include directory,\n"
+                     "                                  as used in <name/header.h> includes.\n"
+                     "                                  Defaults to the module name.\n"
                      "  -versionScript                  Generate linker version script by\n"
                      "                                  provided path.\n"
                      "  -debug                          Enable debug output.\n"
@@ -404,6 +410,7 @@ private:
             { "-publicNamespaceFilter", { &publicNamespaceFilter, true } },
             { "-moduleMapFile", { &m_moduleMapFile, true } },
             { "-moduleVersion", { &m_moduleVersion, true } },
+            { "-moduleIncludeName", { &m_moduleIncludeName, true } },
         };
 
         const std::unordered_map<std::string, CommandLineOption<std::set<std::string>>>
@@ -546,6 +553,9 @@ private:
             m_moduleVersion = QT_VERSION_STR;
         }
 
+        if (m_moduleIncludeName.empty())
+            m_moduleIncludeName = m_moduleName;
+
         const utils::VersionParseResult version = utils::parseVersion(m_moduleVersion);
         if (!version.ok()) {
             std::cerr << "Failed to parse module version '" << m_moduleVersion << "': "
@@ -597,6 +607,7 @@ private:
     }
 
     std::string m_moduleName;
+    std::string m_moduleIncludeName;
     std::string m_moduleVersion;
     int m_moduleVersionMajor;
     int m_moduleVersionMinor;
@@ -1006,7 +1017,7 @@ public:
 
     [[nodiscard]] std::string currentFileIncludePath() const
     {
-        std::string includePath = m_commandLineArgs->moduleName() + '/';
+        std::string includePath = m_commandLineArgs->moduleIncludeName() + '/';
         const std::string outputDir = currentFileOutputDir();
         if (outputDir != m_commandLineArgs->includeDir())
             includePath += std::filesystem::path(outputDir).filename().generic_string() + '/';
@@ -1755,11 +1766,11 @@ public:
         for (const auto &headerContents : m_masterHeaderContents) {
             if (!headerContents.second.empty()) {
                 buffer << "#if QT_CONFIG(" << headerContents.second << ")\n"
-                       << "#include <" << m_commandLineArgs->moduleName() << "/"
+                       << "#include <" << m_commandLineArgs->moduleIncludeName() << "/"
                        << headerContents.first << ">\n"
                        << "#endif\n";
             } else {
-                buffer << "#include <" << m_commandLineArgs->moduleName() << "/"
+                buffer << "#include <" << m_commandLineArgs->moduleIncludeName() << "/"
                        << headerContents.first << ">\n";
             }
         }
@@ -1977,7 +1988,7 @@ bool SyncScanner::generateForwardingHeader(const std::string &outputFilePath,
     }
 
     const std::string include = "<"
-        + m_commandLineArgs->moduleName() + "/" + aliasedFilePath
+        + m_commandLineArgs->moduleIncludeName() + "/" + aliasedFilePath
         + ">";
 
     std::string buffer;
@@ -2037,7 +2048,7 @@ bool SyncScanner::generateAliasedHeaderFileIfTimestampChanged(const std::string 
 
     ofs << "#include ";
     if (aliasIsInsideIncludeDir)
-        ofs << "<" << m_commandLineArgs->moduleName() + "/" << relativePath << ">";
+        ofs << "<" << m_commandLineArgs->moduleIncludeName() + "/" << relativePath << ">";
     else
         ofs << "\"" << aliasedFilePath << "\"";
     ofs << " // IWYU pragma: export\n";
