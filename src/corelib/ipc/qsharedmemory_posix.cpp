@@ -81,7 +81,7 @@ bool QSharedMemoryPosix::create(QSharedMemoryPrivate *self, qsizetype size)
 
     // the size may only be set once
     int ret;
-    QT_EINTR_LOOP(ret, QT_FTRUNCATE(fd, size));
+    QT_EINTR_LOOP(ret, ::ftruncate(fd, size));
     if (ret == -1) {
         self->setUnixErrorString("QSharedMemory::create (ftruncate)"_L1);
         qt_safe_close(fd);
@@ -117,8 +117,8 @@ bool QSharedMemoryPosix::attach(QSharedMemoryPrivate *self, QSharedMemory::Acces
     }
 
     // grab the size
-    QT_STATBUF st;
-    if (QT_FSTAT(hand, &st) == -1) {
+    struct stat st;
+    if (::fstat(hand, &st) == -1) {
         self->setUnixErrorString("QSharedMemory::attach (fstat)"_L1);
         cleanHandle(self);
         return false;
@@ -127,7 +127,7 @@ bool QSharedMemoryPosix::attach(QSharedMemoryPrivate *self, QSharedMemory::Acces
 
     // grab the memory
     const int mprot = (mode == QSharedMemory::ReadOnly ? PROT_READ : PROT_READ | PROT_WRITE);
-    self->memory = QT_MMAP(0, size_t(self->size), mprot, MAP_SHARED, hand, 0);
+    self->memory = ::mmap(nullptr, size_t(self->size), mprot, MAP_SHARED, hand, 0);
     if (self->memory == MAP_FAILED || !self->memory) {
         self->setUnixErrorString("QSharedMemory::attach (mmap)"_L1);
         cleanHandle(self);
@@ -164,8 +164,8 @@ bool QSharedMemoryPosix::detach(QSharedMemoryPrivate *self)
 
     // get the number of current attachments
     int shm_nattch = 0;
-    QT_STATBUF st;
-    if (QT_FSTAT(hand, &st) == 0) {
+    struct stat st;
+    if (::fstat(hand, &st) == 0) {
         // subtract 2 from linkcount: one for our own open and one for the dir entry
         shm_nattch = st.st_nlink - 2;
     }

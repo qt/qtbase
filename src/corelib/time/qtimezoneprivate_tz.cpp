@@ -1408,7 +1408,7 @@ private:
         static constexpr unsigned long bad = ~0ul;
         unsigned long m_dev, m_ino;
         constexpr StatIdent() : m_dev(bad), m_ino(bad) {}
-        StatIdent(const QT_STATBUF &data) : m_dev(data.st_dev), m_ino(data.st_ino) {}
+        StatIdent(const struct stat &data) : m_dev(data.st_dev), m_ino(data.st_ino) {}
         bool isValid() { return m_dev != bad || m_ino != bad; }
         friend constexpr bool operator==(StatIdent lhs, StatIdent rhs)
         { return lhs.m_dev == rhs.m_dev && lhs.m_ino == rhs.m_ino; }
@@ -1417,8 +1417,8 @@ private:
 
     static StatIdent identify(const char *path)
     {
-        QT_STATBUF data;
-        return QT_STAT(path, &data) == -1 ? StatIdent() : StatIdent(data);
+        struct stat data;
+        return ::stat(path, &data) == -1 ? StatIdent() : StatIdent(data);
     }
 
     static QByteArray etcLocalTime()

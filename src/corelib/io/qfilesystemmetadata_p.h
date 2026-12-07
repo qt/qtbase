@@ -203,8 +203,8 @@ public:
 
 #ifdef Q_OS_UNIX
     void fillFromStatxBuf(const struct statx &statBuffer);
-    void fillFromStatBuf(const QT_STATBUF &statBuffer);
-    void fillFromDirEnt(const QT_DIRENT &statBuffer);
+    void fillFromStatBuf(const struct stat &statBuffer);
+    void fillFromDirEnt(const struct dirent &statBuffer);
 #endif
 
 #if defined(Q_OS_WIN)

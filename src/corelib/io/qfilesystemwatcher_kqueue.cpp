@@ -81,8 +81,8 @@ QStringList QKqueueFileSystemWatcherEngine::addPaths(const QStringList &paths,
             }
         }
 
-        QT_STATBUF st;
-        if (QT_FSTAT(fd, &st) == -1) {
+        struct stat st;
+        if (::fstat(fd, &st) == -1) {
             perror("QKqueueFileSystemWatcherEngine::addPaths: fstat");
             ::close(fd);
             continue;

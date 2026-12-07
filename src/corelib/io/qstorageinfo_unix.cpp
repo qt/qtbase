@@ -51,17 +51,9 @@
 #  if !defined(_STATFS_F_FLAGS) && !defined(Q_OS_NETBSD)
 #    define _STATFS_F_FLAGS 1
 #  endif
-#elif defined(Q_OS_HAIKU) || defined(Q_OS_CYGWIN)
+#else
 #  define QT_STATFSBUF struct statvfs
 #  define QT_STATFS    ::statvfs
-#else
-#  if defined(QT_LARGEFILE_SUPPORT)
-#    define QT_STATFSBUF struct statvfs64
-#    define QT_STATFS    ::statvfs64
-#  else
-#    define QT_STATFSBUF struct statvfs
-#    define QT_STATFS    ::statvfs
-#  endif // QT_LARGEFILE_SUPPORT
 #endif // Q_OS_BSD4
 
 #if __has_include(<paths.h>)

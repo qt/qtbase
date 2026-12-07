@@ -214,19 +214,19 @@ qint64 time_t_toMsecs(time_t t)
 }
 
 // fallback set
-[[maybe_unused]] qint64 atime(const QT_STATBUF &statBuffer, ulong)
+[[maybe_unused]] qint64 atime(const struct stat &statBuffer, ulong)
 {
     return time_t_toMsecs(statBuffer.st_atime);
 }
-[[maybe_unused]] qint64 birthtime(const QT_STATBUF &, ulong)
+[[maybe_unused]] qint64 birthtime(const struct stat &, ulong)
 {
     return Q_INT64_C(0);
 }
-[[maybe_unused]] qint64 ctime(const QT_STATBUF &statBuffer, ulong)
+[[maybe_unused]] qint64 ctime(const struct stat &statBuffer, ulong)
 {
     return time_t_toMsecs(statBuffer.st_ctime);
 }
-[[maybe_unused]] qint64 mtime(const QT_STATBUF &statBuffer, ulong)
+[[maybe_unused]] qint64 mtime(const struct stat &statBuffer, ulong)
 {
     return time_t_toMsecs(statBuffer.st_mtime);
 }
@@ -310,7 +310,7 @@ mtime(const T &statBuffer, int)
 } // namespace GetFileTimes
 } // unnamed namespace
 
-// converts QT_STATBUF::st_mode to QFSMD
+// converts struct stat::st_mode to QFSMD
 // the \a attributes parameter is OS-specific
 static QFileSystemMetaData::MetaDataFlags
 flagsFromStMode(mode_t mode, [[maybe_unused]] quint64 attributes)
@@ -451,7 +451,7 @@ bool QFileSystemEngine::fillMetaData(int fd, QFileSystemMetaData &data)
         // see Linux-compat implementation in
         // http://fxr.watson.org/fxr/source/compat/linux/linux_ioctl.c?v=FREEBSD-13-STABLE#L282
         // S_IFCHR is correct: FreeBSD doesn't have block devices any more
-        if (QT_OFF_T sz; (st_mode & S_IFMT) == S_IFCHR && ioctl(fd, DIOCGMEDIASIZE, &sz) == 0)
+        if (off_t sz; (st_mode & S_IFMT) == S_IFCHR && ioctl(fd, DIOCGMEDIASIZE, &sz) == 0)
             data.size_ = sz;        // returns byte count
 #else
         Q_UNUSED(st_mode);
@@ -472,9 +472,9 @@ bool QFileSystemEngine::fillMetaData(int fd, QFileSystemMetaData &data)
         return false;
     }
 
-    QT_STATBUF statBuffer;
+    struct stat statBuffer;
 
-    if (QT_FSTAT(fd, &statBuffer) == 0) {
+    if (::fstat(fd, &statBuffer) == 0) {
         data.fillFromStatBuf(statBuffer);
         getSizeForBlockDev(statBuffer.st_mode);
         return true;
@@ -483,26 +483,7 @@ bool QFileSystemEngine::fillMetaData(int fd, QFileSystemMetaData &data)
     return false;
 }
 
-#if defined(_DEXTRA_FIRST)
-static void fillStat64fromStat32(struct stat64 *statBuf64, const struct stat &statBuf32)
-{
-    statBuf64->st_mode = statBuf32.st_mode;
-    statBuf64->st_size = statBuf32.st_size;
-#if _POSIX_VERSION >= 200809L
-    statBuf64->st_ctim = statBuf32.st_ctim;
-    statBuf64->st_mtim = statBuf32.st_mtim;
-    statBuf64->st_atim = statBuf32.st_atim;
-#else
-    statBuf64->st_ctime = statBuf32.st_ctime;
-    statBuf64->st_mtime = statBuf32.st_mtime;
-    statBuf64->st_atime = statBuf32.st_atime;
-#endif
-    statBuf64->st_uid = statBuf32.st_uid;
-    statBuf64->st_gid = statBuf32.st_gid;
-}
-#endif
-
-void QFileSystemMetaData::fillFromStatBuf(const QT_STATBUF &statBuffer)
+void QFileSystemMetaData::fillFromStatBuf(const struct stat &statBuffer)
 {
     quint64 attributes = 0;
 #if defined(UF_SETTABLE)        // BSDs (incl. Darwin)
@@ -530,7 +511,7 @@ void QFileSystemMetaData::fillFromStatBuf(const QT_STATBUF &statBuffer)
     groupId_ = statBuffer.st_gid;
 }
 
-void QFileSystemMetaData::fillFromDirEnt(const QT_DIRENT &entry)
+void QFileSystemMetaData::fillFromDirEnt(const struct dirent &entry)
 {
 #if defined(_DEXTRA_FIRST)
     knownFlagsMask = {};
@@ -557,15 +538,7 @@ void QFileSystemMetaData::fillFromDirEnt(const QT_DIRENT &entry)
             if (S_ISLNK(extra_stat->d_stat.st_mode) && extra->d_type == _DTYPE_LSTAT)
                 continue;
 
-#if defined(QT_USE_XOPEN_LFS_EXTENSIONS) && defined(QT_LARGEFILE_SUPPORT)
-            // Even with large file support, d_stat is always of type struct stat, not struct stat64,
-            // so it needs to be converted
-            struct stat64 statBuf;
-            fillStat64fromStat32(&statBuf, extra_stat->d_stat);
-            fillFromStatBuf(statBuf);
-#else
             fillFromStatBuf(extra_stat->d_stat);
-#endif
             knownFlagsMask |= QFileSystemMetaData::PosixStatFlags;
             if (!S_ISLNK(extra_stat->d_stat.st_mode)) {
                 knownFlagsMask |= QFileSystemMetaData::ExistsAttribute;
@@ -857,7 +830,7 @@ QByteArray QFileSystemNativeId::toByteArray() const
     return buffer;
 }
 
-static QFileSystemNativeId nativeIdFromStatBuf(const QT_STATBUF &statResult)
+static QFileSystemNativeId nativeIdFromStatBuf(const struct stat &statResult)
 {
     QFileSystemNativeId id;
     id.volumeId = quint64(statResult.st_dev);
@@ -870,8 +843,8 @@ QFileSystemNativeId QFileSystemEngine::nativeId(const QFileSystemEntry &entry)
 {
     Q_CHECK_FILE_NAME(entry, QFileSystemNativeId());
 
-    QT_STATBUF statResult;
-    if (QT_STAT(entry.nativeFilePath().constData(), &statResult) != 0)
+    struct stat statResult;
+    if (::stat(entry.nativeFilePath().constData(), &statResult) != 0)
         return {};
     return nativeIdFromStatBuf(statResult);
 }
@@ -879,8 +852,8 @@ QFileSystemNativeId QFileSystemEngine::nativeId(const QFileSystemEntry &entry)
 //static
 QFileSystemNativeId QFileSystemEngine::nativeId(int fd)
 {
-    QT_STATBUF statResult;
-    if (QT_FSTAT(fd, &statResult) != 0) {
+    struct stat statResult;
+    if (::fstat(fd, &statResult) != 0) {
         qErrnoWarning("fstat() failed for fd %d", fd);
         return {};
     }
@@ -1024,7 +997,7 @@ bool QFileSystemEngine::fillMetaData(const QFileSystemEntry &entry, QFileSystemM
     //    as well conclude it doesn't exist; EFAULT can't happen and EOVERFLOW
     //    shouldn't happen because we build in _LARGEFILE64.
     union {
-        QT_STATBUF statBuffer;
+        struct stat statBuffer;
         struct statx statxBuffer;
     };
     int statResult = -1;
@@ -1033,7 +1006,7 @@ bool QFileSystemEngine::fillMetaData(const QFileSystemEntry &entry, QFileSystemM
         statResult = qt_lstatx(nativeFilePath, &statxBuffer);
         if (statResult == -ENOSYS) {
             // use lstat(2)
-            statResult = QT_LSTAT(nativeFilePath, &statBuffer);
+            statResult = ::lstat(nativeFilePath, &statBuffer);
             if (statResult == 0)
                 mode = statBuffer.st_mode;
         } else if (statResult == 0) {
@@ -1078,7 +1051,7 @@ bool QFileSystemEngine::fillMetaData(const QFileSystemEntry &entry, QFileSystemM
             statResult = qt_statx(nativeFilePath, &statxBuffer);
             if (statResult == -ENOSYS) {
                 // use stat(2)
-                statResult = QT_STAT(nativeFilePath, &statBuffer);
+                statResult = ::stat(nativeFilePath, &statBuffer);
                 if (statResult == 0)
                     data.fillFromStatBuf(statBuffer);
             } else if (statResult == 0) {
@@ -1126,7 +1099,7 @@ bool QFileSystemEngine::fillMetaData(const QFileSystemEntry &entry, QFileSystemM
         else {
               //on VxWorks hostfs, used for debugging, failes on statfs and falsely reports
               //WasDeleted
-              statResult = QT_STAT(nativeFilePath, &statBuffer);
+              statResult = ::stat(nativeFilePath, &statBuffer);
               if (statResult == 0) {
                   data.entryFlags |= QFileSystemMetaData::UserReadPermission |
                                      QFileSystemMetaData::ExistsAttribute;
@@ -1222,7 +1195,7 @@ bool QFileSystemEngine::fillMetaData(const QFileSystemEntry &entry, QFileSystemM
 // static
 auto QFileSystemEngine::cloneFile(int srcfd, int dstfd, const QFileSystemMetaData &knownData) -> TriStateResult
 {
-    QT_STATBUF statBuffer;
+    struct stat statBuffer;
     if (knownData.hasFlags(QFileSystemMetaData::PosixStatFlags) &&
             knownData.isFile()) {
         statBuffer.st_mode = S_IFREG;
@@ -1230,7 +1203,7 @@ auto QFileSystemEngine::cloneFile(int srcfd, int dstfd, const QFileSystemMetaDat
                knownData.isDirectory()) {
         errno = EISDIR;
         return TriStateResult::Failed;   // fcopyfile(3) returns success on directories
-    } else if (QT_FSTAT(srcfd, &statBuffer) == -1) {
+    } else if (::fstat(srcfd, &statBuffer) == -1) {
         // errno was set
         return TriStateResult::Failed;
     } else if (!S_ISREG((statBuffer.st_mode))) {
@@ -1239,8 +1212,8 @@ auto QFileSystemEngine::cloneFile(int srcfd, int dstfd, const QFileSystemMetaDat
     }
 
     [[maybe_unused]] auto destinationIsEmpty = [dstfd]() {
-        QT_STATBUF statBuffer;
-        return QT_FSTAT(dstfd, &statBuffer) == 0 && statBuffer.st_size == 0;
+        struct stat statBuffer;
+        return ::fstat(dstfd, &statBuffer) == 0 && statBuffer.st_size == 0;
     };
     Q_ASSERT(destinationIsEmpty());
 
@@ -1264,7 +1237,7 @@ auto QFileSystemEngine::cloneFile(int srcfd, int dstfd, const QFileSystemMetaDat
     // Second, try copy_file_range. Tested on Linux & FreeBSD: FreeBSD can copy
     // across mountpoints, Linux currently (6.12) can only if the source and
     // destination mountpoints are the same filesystem type.
-    QT_OFF_T srcoffset = 0;
+    off_t srcoffset = 0;
     ssize_t copied;
     do {
         copied = ::copy_file_range(srcfd, &srcoffset, dstfd, nullptr, SSIZE_MAX, 0);
@@ -1346,8 +1319,8 @@ static QSystemError createDirectoryWithParents(const QByteArray &path, mode_t mo
         if (errno == EEXIST || errno == EROFS) {
             // ::mkdir() can fail if the dir already exists (it may have been
             // created by another thread or another process)
-            QT_STATBUF st;
-            if (QT_STAT(path.constData(), &st) != 0)
+            struct stat st;
+            if (::stat(path.constData(), &st) != 0)
                 return QSystemError::stdError(errno);
             const bool isDir = (st.st_mode & S_IFMT) == S_IFDIR;
             return isDir ? QSystemError{} : QSystemError::stdError(EEXIST);
@@ -1565,7 +1538,7 @@ struct FreeDesktopTrashOperation
     getRelativeFilePathResolvingSymlinks(const QFileSystemEntry &source, const QString &volumeRoot)
     {
         // Walk the directory's ancestors from the shortest to the longest,
-        // following symlinks (as QT_STAT does), until we reach the volume's
+        // following symlinks (as ::stat does), until we reach the volume's
         // device. The shallowest ancestor already on that device is the point
         // at which we cross onto the volume; everything below it is kept
         // verbatim.
@@ -1577,8 +1550,8 @@ struct FreeDesktopTrashOperation
 
         QByteArray result;
         QByteArray nativeVolumeRoot = QFile::encodeName(volumeRoot);
-        QT_STATBUF st;
-        if (QT_STAT(nativeVolumeRoot.constData(), &st) != 0)
+        struct stat st;
+        if (::stat(nativeVolumeRoot.constData(), &st) != 0)
             return result;
         const auto volumeDevice = st.st_dev;
 
@@ -1592,7 +1565,7 @@ struct FreeDesktopTrashOperation
 
             // temporarily terminate the string at this ancestor and stat() it
             QScopedValueRollback null(nativeDir[pos], '\0');
-            if (QT_STAT(nativeDir, &st) == 0 && st.st_dev == volumeDevice) {
+            if (::stat(nativeDir, &st) == 0 && st.st_dev == volumeDevice) {
                 crossingLength = pos;
                 break;
             }
@@ -1659,7 +1632,7 @@ struct FreeDesktopTrashOperation
             return QSystemError::stdError(errno);
 
         // check if it is ours (even if we've just mkdirat'ed it)
-        if (QT_STATBUF st; QT_FSTAT(trashfd, &st) < 0)
+        if (struct stat st; ::fstat(trashfd, &st) < 0)
             return QSystemError::stdError(errno);
         else if (st.st_uid != getuid())
             return QSystemError::stdError(errno);
@@ -1721,10 +1694,10 @@ struct FreeDesktopTrashOperation
 
         // we MUST check that the sticky bit is set, and that it is not a symlink
         int genericTrashFd = openDirFd(AT_FDCWD, dotTrashDir.nativeFilePath(), O_NOFOLLOW);
-        QT_STATBUF st = {};
+        struct stat st = {};
         if (genericTrashFd < 0 && errno != ENOENT && errno != EACCES) {
             // O_DIRECTORY + O_NOFOLLOW produces ENOTDIR on Linux
-            if (QT_LSTAT(dotTrashDir.nativeFilePath(), &st) == 0 && S_ISLNK(st.st_mode)) {
+            if (::lstat(dotTrashDir.nativeFilePath(), &st) == 0 && S_ISLNK(st.st_mode)) {
                 // we SHOULD report the failed check to the administrator
                 qCritical("Warning: '%s' is a symlink to '%s'",
                           dotTrashDir.nativeFilePath().constData(),
@@ -1732,7 +1705,7 @@ struct FreeDesktopTrashOperation
                 error = QSystemError(ELOOP, QSystemError::StandardLibraryError);
             }
         } else if (genericTrashFd >= 0) {
-            QT_FSTAT(genericTrashFd, &st);
+            ::fstat(genericTrashFd, &st);
             if ((st.st_mode & S_ISVTX) == 0) {
                 // we SHOULD report the failed check to the administrator
                 qCritical("Warning: '%s' doesn't have sticky bit set!",
@@ -1853,7 +1826,7 @@ bool QFileSystemEngine::moveFileToTrash(const QFileSystemEntry &source,
         // we'll use a counter, starting with the file's inode number to avoid
         // collisions
         qulonglong counter;
-        if (QT_STATBUF st; Q_LIKELY(QT_STAT(source.nativeFilePath(), &st) == 0)) {
+        if (struct stat st; Q_LIKELY(::stat(source.nativeFilePath(), &st) == 0)) {
             counter = st.st_ino;
         } else {
             error = QSystemError(errno, QSystemError::StandardLibraryError);
@@ -1998,7 +1971,7 @@ bool QFileSystemEngine::rmdirRecursively(const QFileSystemEntry &entry, QSystemE
 
     while (!stack.isEmpty()) {
         DirInfo &top = stack.last();
-        if (QT_DIRENT *de = QT_READDIR(top.dir)) {
+        if (struct dirent *de = ::readdir(top.dir)) {
             if (de->d_name[0] == '.') {
                 if (de->d_name[1] == '\0' || (de->d_name[1] == '.' && de->d_name[2] == '\0'))
                     continue;

@@ -29,7 +29,7 @@ QT_BEGIN_NAMESPACE
 // Include hidden entries in both the initial snapshot and subsequent checks.
 static constexpr auto directoryListingFlags = QDirListing::IteratorFlag::IncludeHidden;
 
-static bool isSameTimestampAndMode(const QT_STATBUF &statbuff,
+static bool isSameTimestampAndMode(const struct stat &statbuff,
                                   const QFseventsFileSystemWatcherEngine::Info &info)
 {
     const timespec ts = statbuff.st_ctimespec;
@@ -55,10 +55,10 @@ bool QFseventsFileSystemWatcherEngine::checkDir(DirsByName::iterator &it)
 {
     bool needsRestart = false;
 
-    QT_STATBUF st;
+    struct stat st;
     const QString &name = it.key();
     Info &info = it->dirInfo;
-    const int res = QT_STAT(QFile::encodeName(name), &st);
+    const int res = ::stat(QFile::encodeName(name), &st);
     if (res == -1) {
         needsRestart |= derefPath(info.watchedPath);
         emit emitDirectoryChanged(info.origPath, true);
@@ -73,7 +73,7 @@ bool QFseventsFileSystemWatcherEngine::checkDir(DirsByName::iterator &it)
         InfoByName &entries = it->entries;
         // check known entries:
         for (InfoByName::iterator i = entries.begin(); i != entries.end(); ) {
-            if (QT_STAT(QFile::encodeName(i.key()), &st) == -1) {
+            if (::stat(QFile::encodeName(i.key()), &st) == -1) {
                 // entry disappeared
                 dirChanged = true;
                 i = entries.erase(i);
@@ -94,8 +94,8 @@ bool QFseventsFileSystemWatcherEngine::checkDir(DirsByName::iterator &it)
             QString entryName = dirIt.filePath();
             if (!entries.contains(entryName)) {
                 dirChanged = true;
-                QT_STATBUF st;
-                if (QT_STAT(QFile::encodeName(entryName), &st) == -1)
+                struct stat st;
+                if (::stat(QFile::encodeName(entryName), &st) == -1)
                     continue;
                 entries.insert(entryName, Info(QString(), st.st_ctimespec, st.st_mode, QString()));
 
@@ -129,9 +129,9 @@ bool QFseventsFileSystemWatcherEngine::rescanFiles(InfoByName &filesInPath)
     bool needsRestart = false;
 
     for (InfoByName::iterator it = filesInPath.begin(); it != filesInPath.end(); ) {
-        QT_STATBUF st;
+        struct stat st;
         QString name = it.key();
-        const int res = QT_STAT(QFile::encodeName(name), &st);
+        const int res = ::stat(QFile::encodeName(name), &st);
         if (res == -1) {
             needsRestart |= derefPath(it->watchedPath);
             emit emitFileChanged(it.value().origPath, true);
@@ -331,8 +331,8 @@ QStringList QFseventsFileSystemWatcherEngine::addPaths(const QStringList &paths,
         if (realPath.isEmpty())
             continue;
 
-        QT_STATBUF st;
-        if (QT_STAT(QFile::encodeName(realPath), &st) == -1)
+        struct stat st;
+        if (::stat(QFile::encodeName(realPath), &st) == -1)
             continue;
 
         const bool isDir = S_ISDIR(st.st_mode);
@@ -539,8 +539,8 @@ QFseventsFileSystemWatcherEngine::InfoByName QFseventsFileSystemWatcherEngine::s
     QDirListing listing(path, directoryListingFlags);
     for (auto entry : listing) {
         QString entryName = entry.filePath();
-        QT_STATBUF st;
-        if (QT_STAT(QFile::encodeName(entryName), &st) == -1)
+        struct stat st;
+        if (::stat(QFile::encodeName(entryName), &st) == -1)
             continue;
         entries.insert(entryName, Info(QString(), st.st_ctimespec, st.st_mode, QString()));
     }

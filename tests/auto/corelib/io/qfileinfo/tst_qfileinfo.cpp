@@ -1925,8 +1925,8 @@ void tst_QFileInfo::isHiddenFromFinder()
 {
     auto setHiddenFromFinder = [](const char *filename) {
 #ifdef UF_HIDDEN
-        QT_STATBUF buf;
-        QT_STAT(filename, &buf);
+        struct stat buf;
+        ::stat(filename, &buf);
         lchflags(filename, buf.st_flags | UF_HIDDEN);
 #else
         Q_UNUSED(filename);

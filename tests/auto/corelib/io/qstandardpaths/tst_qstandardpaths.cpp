@@ -660,8 +660,8 @@ void tst_qstandardpaths::testCustomRuntimeDirectory_data()
     });
 
     addRow("environment:wrong-owner", [](QDir &) -> std::optional<QString> {
-        QT_STATBUF st;
-        QT_STAT("/", &st);
+        struct stat st;
+        ::stat("/", &st);
 
         updateRuntimeDir("/");
         QTest::ignoreMessage(QtWarningMsg,

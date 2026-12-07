@@ -84,9 +84,9 @@ bool QFSFileEnginePrivate::nativeOpenImpl(QIODevice::OpenMode openMode, mode_t m
 
         // Seek to the end when in Append mode.
         if (flags & QFile::Append) {
-            QT_OFF_T ret;
+            off_t ret;
             do {
-                ret = QT_LSEEK(fd, 0, SEEK_END);
+                ret = ::lseek(fd, 0, SEEK_END);
             } while (ret == -1 && errno == EINTR);
 
             if (ret == -1) {
@@ -147,11 +147,11 @@ qint64 QFSFileEnginePrivate::nativeRead(char *data, qint64 len)
 
     if (fh && nativeIsSequential()) {
         size_t readBytes = 0;
-        int oldFlags = fcntl(QT_FILENO(fh), F_GETFL);
+        int oldFlags = fcntl(fileno(fh), F_GETFL);
         for (int i = 0; i < 2; ++i) {
             // Unix: Make the underlying file descriptor non-blocking
             if ((oldFlags & O_NONBLOCK) == 0)
-                fcntl(QT_FILENO(fh), F_SETFL, oldFlags | O_NONBLOCK);
+                fcntl(fileno(fh), F_SETFL, oldFlags | O_NONBLOCK);
 
             // Cross platform stdlib read
             size_t read = 0;
@@ -169,7 +169,7 @@ qint64 QFSFileEnginePrivate::nativeRead(char *data, qint64 len)
 
             // Unix: Restore the blocking state of the underlying socket
             if ((oldFlags & O_NONBLOCK) == 0) {
-                fcntl(QT_FILENO(fh), F_SETFL, oldFlags);
+                fcntl(fileno(fh), F_SETFL, oldFlags);
                 if (readBytes == 0) {
                     int readByte = 0;
                     do {
@@ -186,7 +186,7 @@ qint64 QFSFileEnginePrivate::nativeRead(char *data, qint64 len)
         }
         // Unix: Restore the blocking state of the underlying socket
         if ((oldFlags & O_NONBLOCK) == 0) {
-            fcntl(QT_FILENO(fh), F_SETFL, oldFlags);
+            fcntl(fileno(fh), F_SETFL, oldFlags);
         }
         if (readBytes == 0 && !feof(fh)) {
             // if we didn't read anything and we're not at EOF, it must be an error
@@ -283,7 +283,7 @@ bool QFSFileEnginePrivate::doStat(QFileSystemMetaData::MetaDataFlags flags) cons
 
         int localFd = fd;
         if (fh && fileEntry.isEmpty())
-            localFd = QT_FILENO(fh);
+            localFd = fileno(fh);
         if (localFd != -1)
             QFileSystemEngine::fillMetaData(localFd, metaData);
 
@@ -479,11 +479,11 @@ bool QFSFileEngine::setSize(qint64 size)
     Q_D(QFSFileEngine);
     bool ret = false;
     if (d->fd != -1)
-        ret = QT_FTRUNCATE(d->fd, size) == 0;
+        ret = ::ftruncate(d->fd, size) == 0;
     else if (d->fh)
-        ret = QT_FTRUNCATE(QT_FILENO(d->fh), size) == 0;
+        ret = ::ftruncate(fileno(d->fh), size) == 0;
     else
-        ret = QT_TRUNCATE(d->fileEntry.nativeFilePath().constData(), size) == 0;
+        ret = ::truncate(d->fileEntry.nativeFilePath().constData(), size) == 0;
     if (!ret)
         setError(QFile::ResizeError, qt_error_string(errno));
     return ret;
@@ -510,7 +510,7 @@ bool QFSFileEngine::setFileTime(const QDateTime &newDate, QFile::FileTime time)
 
 uchar *QFSFileEnginePrivate::map(qint64 offset, qint64 size, QFile::MemoryMapFlags flags)
 {
-    qint64 maxFileOffset = std::numeric_limits<QT_OFF_T>::max();
+    qint64 maxFileOffset = std::numeric_limits<off_t>::max();
 #if (defined(Q_OS_LINUX) || defined(Q_OS_ANDROID)) && Q_PROCESSOR_WORDSIZE == 4
     // The Linux mmap2 system call on 32-bit takes a page-shifted 32-bit
     // integer so the maximum offset is 1 << (32+12) (the shift is always 12,
@@ -537,7 +537,7 @@ uchar *QFSFileEnginePrivate::map(qint64 offset, qint64 size, QFile::MemoryMapFla
     // If we know the mapping will extend beyond EOF, fail early to avoid
     // undefined behavior. Otherwise, let mmap have its say.
     if (doStat(QFileSystemMetaData::SizeAttribute)
-            && (QT_OFF_T(size) > metaData.size() - QT_OFF_T(offset)))
+            && (off_t(size) > metaData.size() - off_t(offset)))
         qWarning("QFSFileEngine::map: Mapping a file beyond its size is not portable");
 
     int access = 0;
@@ -563,10 +563,10 @@ uchar *QFSFileEnginePrivate::map(qint64 offset, qint64 size, QFile::MemoryMapFla
     }
 
     size_t realSize = (size_t)size + extra;
-    QT_OFF_T realOffset = QT_OFF_T(offset);
-    realOffset &= ~(QT_OFF_T(pageSize - 1));
+    off_t realOffset = off_t(offset);
+    realOffset &= ~(off_t(pageSize - 1));
 
-    void *mapAddress = QT_MMAP((void*)nullptr, realSize,
+    void *mapAddress = ::mmap((void*)nullptr, realSize,
                    access, sharemode, nativeHandle(), realOffset);
     if (MAP_FAILED != mapAddress) {
         uchar *address = extra + static_cast<uchar*>(mapAddress);

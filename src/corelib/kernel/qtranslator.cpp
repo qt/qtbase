@@ -579,7 +579,7 @@ bool QTranslatorData::do_load(const QString &realname, const QString &directory)
         if (fd >= 0) {
             int protection = PROT_READ;                 // read-only memory
             int flags = MAP_FILE | MAP_PRIVATE;         // swap-backed map from file
-            void *ptr = QT_MMAP(nullptr, d->unmapLength,// any address, whole file
+            void *ptr = ::mmap(nullptr, d->unmapLength,// any address, whole file
                                 protection, flags,
                                 fd, 0);                 // from offset 0 of fd
             if (ptr != MAP_FAILED) {

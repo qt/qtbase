@@ -23,7 +23,7 @@ QT_BEGIN_NAMESPACE
 QFileSystemIterator::QFileSystemIterator(const QFileSystemEntry &entry)
     : dirPath(entry.filePath())
 {
-    dir.reset(QT_OPENDIR(entry.nativeFilePath().constData()));
+    dir.reset(::opendir(entry.nativeFilePath().constData()));
     if (!dir) {
         lastError = errno;
     } else {
@@ -78,7 +78,7 @@ std::optional<QDirEntryInfo> QFileSystemIterator::advance()
         // the error. To distinguish end of stream from an error, set errno to zero before
         // calling readdir() and then check the value of errno if NULL is returned.
         errno = 0;
-        dirEntry = QT_READDIR(dir.get());
+        dirEntry = ::readdir(dir.get());
 
         if (dirEntry) {
             // POSIX allows readdir() to return a file name in struct dirent that

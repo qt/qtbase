@@ -417,6 +417,23 @@ int main(void)
 }
 ")
 
+# fstatat
+qt_config_compile_test(fstatat
+    LABEL "fstatat()"
+    CODE
+"#include <fcntl.h>
+#include <sys/stat.h>
+
+int main(void)
+{
+    /* BEGIN TEST: */
+struct stat st;
+fstatat(AT_FDCWD, \"foo\", &st, 0);
+    /* END TEST: */
+    return 0;
+}
+")
+
 # linkat
 qt_config_compile_test(linkat
     LABEL "linkat()"
@@ -880,6 +897,11 @@ qt_feature("system-libb2" PRIVATE SYSTEM_LIBRARY
     CONDITION Libb2_FOUND
     ENABLE INPUT_libb2 STREQUAL 'system'
     DISABLE INPUT_libb2 STREQUAL 'no' OR INPUT_libb2 STREQUAL 'qt'
+)
+qt_feature("fstatat" PRIVATE
+    LABEL "fstatat()"
+    AUTODETECT UNIX
+    CONDITION TEST_fstatat
 )
 # Currently only used by QTemporaryFile; linkat() exists on Android, but hardlink creation fails due to security rules
 qt_feature("linkat" PRIVATE

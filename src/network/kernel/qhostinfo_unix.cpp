@@ -65,9 +65,9 @@ static void maybeRefreshResolver()
     // OSes known or thought to reach here: AIX, NetBSD, Solaris,
     // Linux with MUSL (though res_init() does nothing and is unnecessary)
 
-    Q_CONSTINIT static QT_STATBUF lastStat = {};
+    Q_CONSTINIT static struct stat lastStat = {};
     Q_CONSTINIT static QBasicMutex mutex = {};
-    if (QT_STATBUF st; QT_STAT(_PATH_RESCONF, &st) == 0) {
+    if (struct stat st; ::stat(_PATH_RESCONF, &st) == 0) {
         QMutexLocker locker(&mutex);
         bool refresh = false;
         if ((_res.options & RES_INIT) == 0)

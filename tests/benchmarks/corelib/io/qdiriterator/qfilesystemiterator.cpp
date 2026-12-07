@@ -315,8 +315,8 @@ bool QFileSystemIteratorPrivate::advanceHelper()
     QByteArray ba = m_dirPaths.top();
     ba += '/';
     ba += name;
-    QT_STATBUF st;
-    QT_LSTAT(ba.constData(), &st);
+    struct stat st;
+    ::lstat(ba.constData(), &st);
 
     if (S_ISDIR(st.st_mode)) {
         pushSubDirectory(ba);

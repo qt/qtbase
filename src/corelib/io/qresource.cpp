@@ -1213,7 +1213,7 @@ uchar *QDynamicFileResourceRoot::map_sys(QFile &file, qint64 offset, qsizetype s
 #if defined(QT_USE_MMAP)
     int protection = PROT_READ;                 // read-only memory
     int flags = MAP_FILE | MAP_PRIVATE;         // swap-backed map from file
-    ptr = QT_MMAP(nullptr, size, protection, flags, fd, offset);
+    ptr = ::mmap(nullptr, size, protection, flags, fd, offset);
     if (ptr == MAP_FAILED)
         ptr = nullptr;
 #elif defined(Q_OS_WIN)

@@ -503,8 +503,8 @@ QMimeType QMimeDatabasePrivate::mimeTypeForFile(const QString &fileName,
         // If this is a local file, we'll want to do a stat() ourselves so we can
         // detect additional inode types. In addition we want to follow symlinks.
         const QByteArray nativeFilePath = QFile::encodeName(fileName);
-        QT_STATBUF statBuffer;
-        if (QT_STAT(nativeFilePath.constData(), &statBuffer) == 0) {
+        struct stat statBuffer;
+        if (::stat(nativeFilePath.constData(), &statBuffer) == 0) {
             if (S_ISDIR(statBuffer.st_mode))
                 return mimeTypeForName(directoryMimeType());
             if (S_ISCHR(statBuffer.st_mode))

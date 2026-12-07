@@ -18,8 +18,8 @@
 
 static bool compareFileDescriptors(int fd1, int fd2)
 {
-    QT_STATBUF st1, st2;
-    if (QT_FSTAT(fd1, &st1) == -1 || QT_FSTAT(fd2, &st2) == -1) {
+    struct stat st1, st2;
+    if (::fstat(fd1, &st1) == -1 || ::fstat(fd2, &st2) == -1) {
         perror("fstat");
         return false;
     }

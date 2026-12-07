@@ -57,12 +57,12 @@ private:
     bool onlyDirs;
 #else
     struct DirStreamCloser {
-        void operator()(QT_DIR *dir) { if (dir) QT_CLOSEDIR(dir); }
+        void operator()(DIR *dir) { if (dir) ::closedir(dir); }
     };
-    using DirPtr = std::unique_ptr<QT_DIR, DirStreamCloser>;
+    using DirPtr = std::unique_ptr<DIR, DirStreamCloser>;
     DirPtr dir;
 
-    QT_DIRENT *dirEntry = nullptr;
+    struct dirent *dirEntry = nullptr;
     int lastError = 0;
 #endif
 

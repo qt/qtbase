@@ -367,8 +367,8 @@ static QString decodeFsEncString(QString decoded)
 
 static inline dev_t deviceIdForPath(const QString &device)
 {
-    QT_STATBUF st;
-    if (QT_STAT(QFile::encodeName(device), &st) < 0)
+    struct stat st;
+    if (::stat(QFile::encodeName(device), &st) < 0)
         return 0;
     return st.st_dev;
 }
@@ -407,8 +407,8 @@ static inline quint64 retrieveDeviceId(const QByteArray &device, quint64 deviceI
     if (device.size() < 2 || !device.startsWith('/'))
         return 0;
 
-    QT_STATBUF st;
-    if (QT_STAT(device, &st) < 0)
+    struct stat st;
+    if (::stat(device, &st) < 0)
         return 0;
     if (!S_ISBLK(st.st_mode))
         return 0;
@@ -491,9 +491,9 @@ QString QStorageLabelRetriever::operator()(const QStorageInfoPrivate &d, int fd,
 
 void QStorageInfoPrivate::retrieveVolumeInfo()
 {
-    struct statfs64 statfs_buf;
+    struct statfs statfs_buf;
     int result;
-    QT_EINTR_LOOP(result, statfs64(QFile::encodeName(rootPath).constData(), &statfs_buf));
+    QT_EINTR_LOOP(result, statfs(QFile::encodeName(rootPath).constData(), &statfs_buf));
     valid = ready = (result == 0);
     if (valid) {
         bytesTotal = statfs_buf.f_blocks * statfs_buf.f_frsize;
@@ -644,7 +644,7 @@ void QStorageInfoPrivate::doStat()
 {
 #ifdef Q_OS_ANDROID
     if (QtAndroidPrivate::isUncompressedNativeLibs()) {
-        // We need to pass the actual file path on the file system to statfs64
+        // We need to pass the actual file path on the file system to statfs
         QString possibleApk = QtAndroidPrivate::resolveApkPath(rootPath);
         if (!possibleApk.isEmpty())
             rootPath = possibleApk;

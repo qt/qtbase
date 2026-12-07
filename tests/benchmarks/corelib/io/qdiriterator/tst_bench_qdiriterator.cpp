@@ -137,12 +137,12 @@ static int posix_helper(const char *dirpath)
 #if defined(_DIRENT_HAVE_D_TYPE) || defined(Q_OS_BSD4)
         isDir = entry->d_type == DT_DIR;
         if (forceStat) {
-            QT_STATBUF st;
-            QT_LSTAT(ba.constData(), &st);
+            struct stat st;
+            ::lstat(ba.constData(), &st);
         }
 #else // d_type not available >>> must stat() to see if it's a dir
-        QT_STATBUF st;
-        QT_LSTAT(ba.constData(), &st);
+        struct stat st;
+        ::lstat(ba.constData(), &st);
         isDir = S_ISDIR(st.st_mode);
 #endif
 

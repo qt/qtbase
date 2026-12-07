@@ -252,8 +252,8 @@ static QByteArray getEtcFileContent(const char *filename)
     if (fd == -1)
         return QByteArray();
 
-    QT_STATBUF sbuf;
-    if (QT_FSTAT(fd, &sbuf) == -1) {
+    struct stat sbuf;
+    if (::fstat(fd, &sbuf) == -1) {
         qt_safe_close(fd);
         return QByteArray();
     }
@@ -332,8 +332,8 @@ static bool readEtcLsbRelease(QUnixOSVersion &v)
         QByteArray distrorelease = "/etc/" + v.productType.toLatin1().toLower() + "-release";
         int fd = qt_safe_open(distrorelease, O_RDONLY);
         if (fd != -1) {
-            QT_STATBUF sbuf;
-            if (QT_FSTAT(fd, &sbuf) != -1 && sbuf.st_size > v.prettyName.size()) {
+            struct stat sbuf;
+            if (::fstat(fd, &sbuf) != -1 && sbuf.st_size > v.prettyName.size()) {
                 // file apparently contains interesting information
                 QByteArray buffer(sbuf.st_size, Qt::Uninitialized);
                 buffer.resize(qt_safe_read(fd, buffer.data(), sbuf.st_size));

@@ -309,18 +309,18 @@ QLockFile::LockError QLockFilePrivate::tryLock_sys(const QLockFilePrivate::LockF
     }
 
     // Confirm the lock file is our file.
-    QT_STATBUF fromFs = {}, fromFd = {};
-#if defined(AT_FDCWD) && defined(QT_FSTATAT)
-    if (dirfd.get() >= 0 && QT_FSTATAT(dirfd.get(), base.begin(), &fromFs, 0) < 0) {
+    struct stat fromFs = {}, fromFd = {};
+#if defined(AT_FDCWD) && QT_CONFIG(fstatat)
+    if (dirfd.get() >= 0 && ::fstatat(dirfd.get(), base.begin(), &fromFs, 0) < 0) {
         // probably ENOENT, meaning the file has disappeared
         return QLockFile::LockFailedError;
     }
 #endif
-    if (fromFs.st_dev == 0 && QT_STAT(lockFileName.constData(), &fromFs) < 0) {
+    if (fromFs.st_dev == 0 && ::stat(lockFileName.constData(), &fromFs) < 0) {
         // probably ENOENT, meaning the file has disappeared
         return QLockFile::LockFailedError;
     }
-    std::ignore = QT_FSTAT(fd.get(), &fromFd);
+    std::ignore = ::fstat(fd.get(), &fromFd);
     if (fromFd.st_dev != fromFs.st_dev || fromFd.st_ino != fromFs.st_ino) {
         // lock file was replaced, stolen from under us
         return QLockFile::LockFailedError;
@@ -448,8 +448,8 @@ QString QLockFilePrivate::processNameByPid(qint64 pid)
     if (fd == -1)
         return QString();
 
-    QT_STATBUF sbuf;
-    if (QT_FSTAT(fd, &sbuf) == -1) {
+    struct stat sbuf;
+    if (::fstat(fd, &sbuf) == -1) {
         qt_safe_close(fd);
         return QString();
     }

@@ -45,7 +45,7 @@ void tst_QFileSystemMetaData::timeSinceEpoch()
     QCOMPARE(meta.birthTime().toUTC(),
              QDateTime::fromMSecsSinceEpoch(afterEpochUtc * qint64(1000), QTimeZone::UTC));
 #else
-    QT_STATBUF data;
+    struct stat data;
     memset(&data, 0, sizeof(data));
     data.st_ctime = afterEpochUtc;
     meta.fillFromStatBuf(data);

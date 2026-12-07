@@ -100,8 +100,8 @@ QT_END_NAMESPACE
 #define STDERR_FILENO 2
 #endif
 
-#ifndef QT_OPEN_BINARY
-#define QT_OPEN_BINARY 0
+#ifndef O_BINARY
+#define O_BINARY 0
 #endif
 
 using namespace Qt::StringLiterals;
@@ -327,13 +327,13 @@ private:
 
     bool openFd(QFile &file, QIODevice::OpenMode mode, QFile::FileHandleFlags handleFlags)
     {
-        int fdMode = QT_OPEN_BINARY;
+        int fdMode = O_BINARY;
 
         // File will be truncated if in Write mode.
         if (mode & QIODevice::WriteOnly)
-            fdMode |= QT_OPEN_WRONLY | QT_OPEN_TRUNC;
+            fdMode |= O_WRONLY | O_TRUNC;
         if (mode & QIODevice::ReadOnly)
-            fdMode |= QT_OPEN_RDONLY;
+            fdMode |= O_RDONLY;
 
         fd_ = QT_OPEN(qPrintable(file.fileName()), fdMode);
 
@@ -777,7 +777,7 @@ void tst_QFile::size()
     {
         QFile f;
 
-        int fd = QT_OPEN(filename.toLocal8Bit().constData(), QT_OPEN_RDONLY);
+        int fd = QT_OPEN(filename.toLocal8Bit().constData(), O_RDONLY);
 
         QVERIFY( fd != -1 );
         QVERIFY( f.open(fd, QIODevice::ReadOnly) );
@@ -3321,7 +3321,7 @@ void tst_QFile::handle()
     //test round trip of adopted posix file handle
 #ifdef Q_OS_UNIX
     QFile file3;
-    fd = QT_OPEN(qPrintable(m_testSourceFile), QT_OPEN_RDONLY);
+    fd = QT_OPEN(qPrintable(m_testSourceFile), O_RDONLY);
     QVERIFY(file3.open(fd, QIODevice::ReadOnly));
     QCOMPARE(int(file3.handle()), fd);
     QT_CLOSE(fd);
@@ -3791,7 +3791,7 @@ static qint64 streamCurrentPosition(int fd)
     QT_STATBUF sb;
     if (QT_FSTAT(fd, &sb) != -1) {
         QT_OFF_T pos = -1;
-        if ((sb.st_mode & QT_STAT_MASK) == QT_STAT_REG)
+        if ((sb.st_mode & S_IFMT) == S_IFREG)
             pos = QT_LSEEK(fd, 0, SEEK_CUR);
         if (pos != -1)
             return pos;
@@ -3807,7 +3807,7 @@ static qint64 streamCurrentPosition(FILE *f)
     QT_STATBUF sb;
     if (QT_FSTAT(QT_FILENO(f), &sb) != -1) {
         QT_OFF_T pos = -1;
-        if ((sb.st_mode & QT_STAT_MASK) == QT_STAT_REG)
+        if ((sb.st_mode & S_IFMT) == S_IFREG)
             pos = QT_FTELL(f);
         if (pos != -1)
             return pos;

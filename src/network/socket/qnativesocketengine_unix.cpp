@@ -571,14 +571,14 @@ bool QNativeSocketEnginePrivate::nativeBind(const QHostAddress &address, quint16
     }
 #endif
 
-    int bindResult = QT_SOCKET_BIND(socketDescriptor, &aa.a, sockAddrSize);
+    int bindResult = ::bind(socketDescriptor, &aa.a, sockAddrSize);
     if (bindResult < 0 && errno == EAFNOSUPPORT && address.protocol() == QAbstractSocket::AnyIPProtocol) {
         // retry with v4
         aa.a4.sin_family = AF_INET;
         aa.a4.sin_port = htons(port);
         aa.a4.sin_addr.s_addr = htonl(address.toIPv4Address());
         sockAddrSize = sizeof(aa.a4);
-        bindResult = QT_SOCKET_BIND(socketDescriptor, &aa.a, sockAddrSize);
+        bindResult = ::bind(socketDescriptor, &aa.a, sockAddrSize);
     }
 
     if (bindResult < 0) {
