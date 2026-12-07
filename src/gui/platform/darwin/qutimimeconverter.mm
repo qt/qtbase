@@ -627,6 +627,7 @@ public:
                            const QString &uti) const override;
     QList<QByteArray> convertFromMime(const QString &mime, const QVariant &data,
                                       const QString &uti) const override;
+    int count(const QMimeData *mimeData) const override;
 };
 
 QString QMacMimeUrl::utiForMime(const QString &mime) const
@@ -680,6 +681,11 @@ QList<QByteArray> QMacMimeUrl::convertFromMime(const QString &mime,
         ret.append(url.toEncoded());
     }
     return ret;
+}
+
+int QMacMimeUrl::count(const QMimeData *mimeData) const
+{
+    return mimeData->urls().count();
 }
 
 class QMacMimeVCard : public QUtiMimeConverter
