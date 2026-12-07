@@ -82,6 +82,7 @@ QOhosPlatformWindow::QOhosPlatformWindow(QWindow *window)
     : QPlatformWindow(window)
     , m_propertiesStore(window)
 {
+    QPlatformWindow::setGeometry(QHighDpi::toNativeWindowGeometry(window->geometry(), window));
     m_windowFlags = Qt::Widget;
     m_windowState = window->windowStates();
     m_windowId = QtOhos::InternalWindowId::generate();
