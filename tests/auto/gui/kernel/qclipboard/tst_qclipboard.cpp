@@ -58,6 +58,10 @@ private slots:
     void copy_exit_paste();
     void copyImage();
 #endif
+#ifdef Q_OS_MACOS
+    void copyUrls_data();
+    void copyUrls();
+#endif
     void capabilityFunctions();
     void modes();
     void testSignals();
@@ -351,6 +355,50 @@ void tst_QClipboard::copyImage()
              errorMessage.constData());
 #endif // QT_CONFIG(process)
 }
+
+#ifdef Q_OS_MACOS
+void tst_QClipboard::copyUrls_data()
+{
+    QTest::addColumn<QList<QUrl>>("urls");
+
+    const QUrl localFile1 = QUrl::fromLocalFile(u"/tmp/qclipboard-test-1.txt"_s);
+    const QUrl localFile2 = QUrl::fromLocalFile(u"/tmp/qclipboard-test-2.txt"_s);
+    const QUrl remote1(u"https://www.qt.io/"_s);
+    const QUrl remote2(u"https://doc.qt.io/"_s);
+
+    QTest::newRow("local files") << QList<QUrl>{ localFile1, localFile2 };
+    QTest::newRow("remote urls") << QList<QUrl>{ remote1, remote2 };
+    QTest::newRow("local file and remote url") << QList<QUrl>{ localFile1, remote1 };
+}
+
+// Test that all URLs survive a round trip through the native clipboard,
+// and not just the first one.
+void tst_QClipboard::copyUrls()
+{
+#if QT_CONFIG(process)
+    if (!PlatformClipboard::isAvailable())
+        QSKIP("Native clipboard not working in this setup");
+    if (QGuiApplication::platformName().startsWith(QLatin1String("offscreen"), Qt::CaseInsensitive))
+        QSKIP("Offscreen platform does not support cross-process clipboard");
+
+    QFETCH(QList<QUrl>, urls);
+
+    auto *mimeData = new QMimeData;
+    mimeData->setUrls(urls);
+    QGuiApplication::clipboard()->setMimeData(mimeData);
+    // The Pasteboard needs a moment to breathe (at least on older Macs).
+    QTest::qWait(100);
+
+    QStringList arguments;
+    for (const QUrl &url : std::as_const(urls))
+        arguments << u"--url"_s << url.toString();
+
+    QByteArray errorMessage;
+    QVERIFY2(runHelper(QStringLiteral("paster/paster"), arguments, &errorMessage),
+             errorMessage.constData());
+#endif // QT_CONFIG(process)
+}
+#endif // Q_OS_MACOS
 
 #endif // Q_OS_WIN || Q_OS_MACOS || Q_OS_QNX
 

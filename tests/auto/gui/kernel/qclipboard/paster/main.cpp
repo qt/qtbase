@@ -6,6 +6,9 @@
 #include <QtGui/QColor>
 #include <QtCore/QStringList>
 #include <QtCore/QCommandLineParser>
+#include <QtCore/QMimeData>
+#include <QtCore/QUrl>
+#include <QtCore/QDebug>
 
 int main(int argc, char **argv)
 {
@@ -19,7 +22,28 @@ int main(int argc, char **argv)
     QCommandLineOption imageOption(QStringLiteral("image"),
                                    QStringLiteral("Perform image check"));
     parser.addOption(imageOption);
+    QCommandLineOption urlOption(QStringLiteral("url"),
+                                 QStringLiteral("URL to compare, can be given multiple times"),
+                                 QStringLiteral("url"));
+    parser.addOption(urlOption);
     parser.process(QCoreApplication::arguments());
+
+    if (parser.isSet(urlOption)) {
+        QList<QUrl> expected;
+        for (const QString &url : parser.values(urlOption))
+            expected.append(QUrl(url));
+#ifndef QT_NO_CLIPBOARD
+        const QMimeData *mimeData = QGuiApplication::clipboard()->mimeData();
+        const QList<QUrl> actual = mimeData ? mimeData->urls() : QList<QUrl>();
+#else
+        const QList<QUrl> actual;
+#endif
+        if (actual != expected) {
+            qWarning() << "Expected" << expected << "but got" << actual;
+            return 1;
+        }
+        return 0;
+    }
 
     if (parser.isSet(imageOption)) {
 #ifndef QT_NO_CLIPBOARD
