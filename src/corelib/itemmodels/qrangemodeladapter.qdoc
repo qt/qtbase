@@ -1557,6 +1557,13 @@
     operates on a tree, then all children of the removed rows are removed as
     well; to remove child rows of a tree row, call this function on the
     adapter returned by \l{QRangeModelAdapter::RowReference::}{children()}.
+
+    Which rows get removed is decided before the first row is removed. A slot
+    connected to one of those signals might modify the rows that have not been
+    removed yet, but this doesn't change the outcome: a row that matched when
+    this function was called is removed, even if it no longer matches when its
+    block is removed. Such a slot must not insert, remove, or move rows in the
+    range that the adapter operates on.
 //! [remove-if-signals]
 
     \constraints \c Range supports the removal of elements.
