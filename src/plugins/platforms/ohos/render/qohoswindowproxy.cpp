@@ -1276,6 +1276,11 @@ void QOhosWindowProxy::setWindowCornerRadius(double radius, JsCallBatch &jsCallB
 
     jsCallBatch.submit(
         [this, radius](QOhosJsState &, QOhosTaskPromise<> taskPromise) {
+            if (m_jsScopeData->isWindowClosing()) {
+                taskPromise();
+                return;
+            }
+
             m_jsScopeData->jsWindowRef->evalToPromiseOrRejectOnThrow("setWindowCornerRadius(*)", {radius})
             .onCatch(QtOhos::makeErrorLoggingJsCallback(Q_FUNC_INFO))
             .onFinally(std::move(taskPromise).makeChained(Q_FUNC_INFO));
