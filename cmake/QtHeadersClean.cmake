@@ -240,8 +240,13 @@ function(qt_internal_add_headersclean_target module_target module_headers)
         # Because we now add `-DNOMINMAX` to `PlatformCommonInternal`.
         set(hcleanUDEFS -UNOMINMAX)
 
-        # cl.exe needs a source path
-        get_filename_component(source_path "${QT_MKSPECS_DIR}/features/data/dummy.cpp" REALPATH)
+        # cl.exe needs a source path. The header under test is force-included.
+        set(source_path "${CMAKE_BINARY_DIR}/.qt/headersclean_dummy.cpp")
+        get_property(dummy_generated GLOBAL PROPERTY _qt_headersclean_dummy_generated)
+        if(NOT dummy_generated)
+            file(CONFIGURE OUTPUT "${source_path}" CONTENT "")
+            set_property(GLOBAL PROPERTY _qt_headersclean_dummy_generated TRUE)
+        endif()
 
         set(compiler_command_line
             "${compiler_to_run}" "-nologo" "-c" "${CMAKE_CXX_FLAGS}"
