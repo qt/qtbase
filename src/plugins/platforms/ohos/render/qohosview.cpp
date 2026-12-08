@@ -1519,8 +1519,8 @@ void QOhosView::syncWindowStateImmediate(WindowStateSyncReason reason)
 
         auto targetGeometryToSet = platformWindow->lastRequestedWindowFrameGeometry();
 
+        submitSystemPropertyUpdate(m_updateData.sizeLimits, targetWindowLimitsToSet);
         if (windowGeometrySyncEnabled) {
-            submitSystemPropertyUpdate(m_updateData.sizeLimits, targetWindowLimitsToSet);
             submitOrResetSystemPropertyUpdate(
                 m_updateData.size, targetGeometryToSet.size(), windowGeometryPersistenceState);
 
