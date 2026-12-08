@@ -954,13 +954,6 @@ void QOhosView::updateWindowModality(Qt::WindowModality modality, JsCallBatch &j
             qCWarning(QtForOhos, "%s: Modality is supported only for sub-windows.", Q_FUNC_INFO);
             return;
         }
-        if (modality == Qt::WindowModality::ApplicationModal) {
-            qCWarning(
-                QtForOhos,
-                "%s: Qt::ApplicationModal policy is unsupported by the platform. The window will behave like Qt::WindowModal.",
-                Q_FUNC_INFO);
-        }
-
         auto ohosModalityType = mapQtWindowModalityToOhosOrDefault(modality);
         if (ohosModalityType.has_value())
             m_ohosWindowProxy->setSubWindowModalEnabled(ohosModalityType.value(), jsCallBatch);
