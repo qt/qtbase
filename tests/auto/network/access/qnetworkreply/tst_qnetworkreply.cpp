@@ -90,7 +90,7 @@ Q_DECLARE_METATYPE(QSharedPointer<char>)
 #include <QtTest/private/qtesthelpers_p.h>
 
 #ifdef Q_OS_INTEGRITY
-#include "qplatformdefs.h"
+#include <QtCore/private/qcore_unix_p.h>
 #endif
 
 Q_DECLARE_METATYPE(QAuthenticator*)

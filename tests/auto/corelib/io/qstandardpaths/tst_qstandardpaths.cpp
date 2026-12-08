@@ -7,7 +7,6 @@
 #include <QOperatingSystemVersion>
 #include <qdebug.h>
 #include <qfileinfo.h>
-#include <qplatformdefs.h>
 #include <qregularexpression.h>
 #include <qsysinfo.h>
 #if defined(Q_OS_WIN)
@@ -19,6 +18,7 @@
 
 #ifdef Q_OS_UNIX
 #include <unistd.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <pwd.h>
 #endif

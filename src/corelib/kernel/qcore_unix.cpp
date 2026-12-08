@@ -7,6 +7,7 @@
 #include <QtCore/qbasicatomic.h>
 #include "qcore_unix_p.h"
 
+#include <signal.h>
 #include <stdlib.h>
 
 #ifdef __GLIBC__

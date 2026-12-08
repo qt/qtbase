@@ -16,10 +16,14 @@
 // We mean it.
 //
 
-#include "qplatformdefs.h"
 #include <QtCore/qglobal.h>
 #include <QtCore/qdatetime.h>
 #include <QtCore/qtimezone.h>
+
+#ifdef Q_OS_UNIX
+#  include <dirent.h>
+#  include <sys/stat.h>
+#endif
 #include <QtCore/private/qabstractfileengine_p.h>
 
 // Platform-specific includes

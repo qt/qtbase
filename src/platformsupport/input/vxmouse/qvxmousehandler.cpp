@@ -12,7 +12,6 @@
 #include <QLoggingCategory>
 #include <qpa/qwindowsysteminterface.h>
 
-#include <qplatformdefs.h>
 #include <private/qcore_unix_p.h> // overrides QT_OPEN
 
 #include <errno.h>

@@ -19,7 +19,6 @@
 #include <QtCore/QMutex>
 
 #include <qdebug.h>
-#include <qplatformdefs.h>
 
 #include <algorithm>
 #include <memory>
@@ -29,6 +28,7 @@
 #ifndef Q_OS_INTEGRITY
 #include <sys/param.h> // to use MAXSYMLINKS constant
 #endif
+#include <sys/stat.h>
 #include <unistd.h>    // to use _SC_SYMLOOP_MAX constant
 
 QT_BEGIN_NAMESPACE

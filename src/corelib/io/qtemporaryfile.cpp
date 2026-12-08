@@ -5,7 +5,6 @@
 
 #include "qtemporaryfile.h"
 
-#include "qplatformdefs.h"
 #include "qrandom.h"
 #include "private/qtemporaryfile_p.h"
 #include "private/qfile_p.h"

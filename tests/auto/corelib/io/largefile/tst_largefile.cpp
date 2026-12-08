@@ -6,7 +6,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRandomGenerator>
-#include <qplatformdefs.h>
+#include <QtCore/private/qfsfileengine_p.h>
+#ifdef Q_OS_UNIX
+#  include <QtCore/private/qcore_unix_p.h>
+#endif
 
 #include <QDebug>
 
@@ -419,7 +422,7 @@ void tst_LargeFile::streamPositioning()
 
     if (!QFile::exists("qt_largefile.tmp"))
         QSKIP("Needs the file created by the preceding test functions");
-    stream_ = QT_FOPEN("qt_largefile.tmp", "rb");
+    stream_ = ::fopen("qt_largefile.tmp", "rb");
     QVERIFY( 0 != stream_ );
 
     QFile file;

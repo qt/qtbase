@@ -12,7 +12,6 @@
 
 #include <qlockfile.h>
 #include <qsysinfo.h>
-#include <qplatformdefs.h>
 #include <qtemporarydir.h>
 
 #if defined(Q_OS_UNIX) && !defined(Q_OS_VXWORKS)
@@ -20,8 +19,11 @@
 
 #include <sys/stat.h> // utimensat
 #include <sys/time.h>
+#elif defined(Q_OS_VXWORKS)
+#  include <unistd.h>
 #elif defined(Q_OS_WIN)
 #  include <qt_windows.h>
+#  include <io.h>
 #  include <QOperatingSystemVersion>
 #endif
 
@@ -577,10 +579,11 @@ static bool openLockFile(QFile *f, QLockFile *lockfile)
         return false;
     fd = _open_osfhandle(intptr_t(h), 0);
     flags = QFile::AutoCloseHandle;
+    _lseeki64(fd, 0, SEEK_SET);
 #else
     fd = QLockFilePrivate::getLockFileHandle(lockfile);
+    ::lseek(fd, 0, SEEK_SET);
 #endif
-    QT_LSEEK(fd, 0, SEEK_SET);
     return f->open(fd, QIODevice::ReadWrite | QIODevice::Text, flags);
 }
 

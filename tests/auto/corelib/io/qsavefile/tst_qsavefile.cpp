@@ -23,7 +23,7 @@
 #endif
 
 #ifdef Q_OS_INTEGRITY
-#include "qplatformdefs.h"
+#include <QtCore/private/qcore_unix_p.h>
 #endif
 
 // Restore permissions so that the QTemporaryDir cleanup can happen

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only
 
 #include <private/qcoreapplication_p.h>
-#include <qplatformdefs.h>
 #include <qpointer.h>
 #include <qthread.h>
 #include <qtimer.h>
@@ -14,6 +13,12 @@
 #include <chrono>
 #include <string_view>
 #include <utility>
+
+#ifdef Q_OS_WIN
+#  include <io.h>
+#else
+#  include <unistd.h>
+#endif
 #include <thread>
 
 #include <stdlib.h>
@@ -66,7 +71,7 @@ static int exitFromThread(int argc, char **argv)
         // block the GUI forever, otherwise the unloading of the QPA plugins
         // could cause a crash if something is running.
         char c;
-        int r = QT_READ(STDIN_FILENO, &c, 1);
+        int r = ::read(STDIN_FILENO, &c, 1);
         Q_UNUSED(r);
     });
     app.exec();

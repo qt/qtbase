@@ -20,6 +20,7 @@
 #include <linux/netlink.h>
 #include <linux/rtnetlink.h>
 #include <linux/wireless.h>
+#include <sys/ioctl.h>
 #include <sys/socket.h>
 
 /* in case these aren't defined in linux/if_arp.h (added since 2.6.28)  */

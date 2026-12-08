@@ -18,7 +18,6 @@
 #include "qvarlengtharray.h"
 #include "qendian.h"
 #include <qshareddata.h>
-#include <qplatformdefs.h>
 #include <qendian.h>
 #include "private/qabstractfileengine_p.h"
 #include "private/qduplicatetracker_p.h"
@@ -46,7 +45,11 @@
 #    include <mach/vm_map.h>
 #  endif
 #endif
+#ifdef Q_OS_INTEGRITY
+#  include "private/qcore_unix_p.h" // getpagesize()
+#endif
 #ifdef Q_OS_WIN
+#  include <io.h>
 #  include <qt_windows.h>
 #endif
 

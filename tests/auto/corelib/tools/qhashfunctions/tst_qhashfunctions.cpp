@@ -5,7 +5,6 @@
 #include <QTest>
 
 #include <QtCore/qmap.h>
-#include <qplatformdefs.h>
 #include <QVarLengthArray>
 
 #include <qhash.h>
@@ -16,6 +15,12 @@
 #include <algorithm>
 
 #include <unordered_set>
+
+#ifdef Q_OS_WIN
+#  include <io.h>
+#else
+#  include <unistd.h>
+#endif
 
 using namespace Qt::StringLiterals;
 
@@ -579,7 +584,11 @@ void tst_QHashFunctions::qhash_of_zero_floating_points()
 static void forceBufferSpill(void *buf)
 {
     std::atomic_signal_fence(std::memory_order_release);
-    std::ignore = QT_WRITE(1, buf, 0);    // we don't actually write anything
+#ifdef Q_OS_WIN
+    std::ignore = ::_write(1, buf, 0);    // we don't actually write anything
+#else
+    std::ignore = ::write(1, buf, 0);     // we don't actually write anything
+#endif
 }
 
 // Overwrite space in the stack that qHash() calls will use.

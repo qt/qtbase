@@ -6,7 +6,6 @@
 
 #include <QTest>
 #include <QScopedValueRollback>
-#include <qplatformdefs.h>
 
 #include <QCoreApplication>
 #include <QDebug>
@@ -49,7 +48,9 @@ QT_END_NAMESPACE
 #endif
 #ifdef Q_OS_WIN
 # include <qt_windows.h>
+# include <process.h> // getpid()
 #else
+# include <sys/socket.h>
 # include <sys/types.h>
 # include <unistd.h>
 # include <private/qcore_unix_p.h>
@@ -350,7 +351,7 @@ private:
         else if (mode & QIODevice::ReadOnly)
             streamMode = "rb";
 
-        stream_ = QT_FOPEN(qPrintable(file.fileName()), streamMode);
+        stream_ = ::fopen(qPrintable(file.fileName()), streamMode);
 
         return stream_ && file.open(stream_, mode, handleFlags);
     }
@@ -663,7 +664,7 @@ void tst_QFile::open_data()
 #endif
 #if defined(Q_OS_WIN)
     //opening devices requires administrative privileges (and elevation).
-    HANDLE hTest = CreateFile(_T("\\\\.\\PhysicalDrive0"), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    HANDLE hTest = CreateFileW(L"\\\\.\\PhysicalDrive0", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
     if (hTest != INVALID_HANDLE_VALUE) {
         CloseHandle(hTest);
         QTest::newRow("//./PhysicalDrive0") << QString("//./PhysicalDrive0") << int(QIODevice::ReadOnly)
@@ -765,7 +766,7 @@ void tst_QFile::size()
     }
 
     {
-        StdioFileGuard stream(QT_FOPEN(filename.toLocal8Bit().constData(), "rb"));
+        StdioFileGuard stream(::fopen(filename.toLocal8Bit().constData(), "rb"));
         QVERIFY( stream );
         QFile f;
         QVERIFY( f.open(stream, QIODevice::ReadOnly) );

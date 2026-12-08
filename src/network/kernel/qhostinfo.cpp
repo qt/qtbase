@@ -6,7 +6,6 @@
 
 #include "qhostinfo.h"
 #include "qhostinfo_p.h"
-#include <qplatformdefs.h>
 
 #include "QtCore/qapplicationstatic.h"
 #include <qabstracteventdispatcher.h>
@@ -22,6 +21,7 @@
 #include <algorithm>
 
 #ifdef Q_OS_UNIX
+#  include <sys/socket.h>
 #  include <unistd.h>
 #  include <netdb.h>
 #  include <netinet/in.h>
@@ -30,8 +30,6 @@
 #  endif
 #elif defined Q_OS_WIN
 #  include <ws2tcpip.h>
-
-#  define QT_SOCKLEN_T int
 #endif
 
 QT_BEGIN_NAMESPACE

@@ -21,6 +21,7 @@ qt_internal_add_test(tst_qimagewriter
     SOURCES
         tst_qimagewriter.cpp
     LIBRARIES
+        Qt::CorePrivate
         Qt::Gui
     TESTDATA ${test_data}
 )

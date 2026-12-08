@@ -11,6 +11,7 @@
 #if QT_CONFIG(regularexpression)
 #include <qregularexpression.h>
 #endif
+#include <private/qcore_unix_p.h>
 #include <private/qfilesystemengine_p.h>
 #include <errno.h>
 #include <stdlib.h>

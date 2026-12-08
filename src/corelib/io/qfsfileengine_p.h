@@ -16,7 +16,6 @@
 // We mean it.
 //
 
-#include "qplatformdefs.h"
 #include "QtCore/private/qabstractfileengine_p.h"
 #include <QtCore/private/qfilesystementry_p.h>
 #include <QtCore/private/qfilesystemmetadata_p.h>
@@ -24,8 +23,44 @@
 
 #include <optional>
 
-#ifdef Q_OS_UNIX
-#include <sys/types.h> // for mode_t
+#include <fcntl.h>
+#include <stdio.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#ifdef Q_OS_WIN
+#  include <io.h>
+#else
+#  include <unistd.h>
+#endif
+
+// The C runtime names that the file engine code shares between Unix and Windows. On Unix,
+// qcore_unix_p.h provides QT_OPEN, QT_READ, QT_WRITE and QT_CLOSE.
+#ifdef Q_OS_WIN
+#  define QT_STATBUF struct _stati64
+#  define QT_FSTAT ::_fstati64
+#  define QT_LSEEK ::_lseeki64
+#  define QT_OPEN ::_open
+#  define QT_CLOSE ::_close
+#  define QT_READ ::_read
+#  define QT_WRITE ::_write
+#  define QT_FILENO _fileno
+#  ifdef Q_CC_MSVC
+#    define QT_FSEEK ::_fseeki64
+#    define QT_FTELL ::_ftelli64
+#    define QT_OFF_T __int64
+#  else
+#    define QT_FSEEK ::fseeko64
+#    define QT_FTELL ::ftello64
+#    define QT_OFF_T off64_t
+#  endif
+#else
+#  define QT_STATBUF struct stat
+#  define QT_FSTAT ::fstat
+#  define QT_LSEEK ::lseek
+#  define QT_FSEEK ::fseeko
+#  define QT_FTELL ::ftello
+#  define QT_OFF_T off_t
+#  define QT_FILENO fileno
 #endif
 
 #ifndef QT_NO_FSFILEENGINE

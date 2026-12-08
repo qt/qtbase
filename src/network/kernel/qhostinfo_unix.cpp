@@ -8,9 +8,9 @@
 
 #include <qbytearray.h>
 #include <qfile.h>
-#include <qplatformdefs.h>
 #include <qurl.h>
 
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <netdb.h>
 #include <netinet/in.h>

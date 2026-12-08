@@ -14,6 +14,9 @@
 #include "private/qcore_unix_p.h"
 #include "private/qlocking_p.h"
 
+#include <pthread.h>
+#include <signal.h>
+
 #ifdef Q_OS_DARWIN
 #include <private/qcore_mac_p.h>
 #endif
@@ -36,6 +39,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/resource.h>
 #include <termios.h>
 #include <unistd.h>

@@ -17,7 +17,6 @@
 // We mean it.
 //
 
-#include "qplatformdefs.h"
 #include <QtCore/private/qglobal_p.h>
 #include "qbytearray.h"
 #include "qdeadlinetimer.h"
@@ -47,6 +46,43 @@
 
 #if defined(Q_OS_VXWORKS)
 #  include <ioLib.h>
+// ioLib.h defines READ and WRITE, which breaks Q_PROPERTY.
+#  undef READ
+#  undef WRITE
+#  ifndef S_ISSOCK
+#    ifdef S_IFSOCK
+#      define S_ISSOCK(m) (((m) & S_IFMT) == S_IFSOCK)
+#    else
+#      define S_ISSOCK(m) 0
+#    endif
+#  endif
+#  define S_ISVTX 01000
+#  ifndef UTIME_NOW
+#    define UTIME_NOW  ((1l << 30) - 1l)
+#    define UTIME_OMIT ((1l << 30) - 2l)
+#  endif
+#endif
+
+#if defined(Q_OS_QNX) || defined(Q_OS_INTEGRITY)
+inline int getpagesize()
+{
+    return sysconf(_SC_PAGESIZE);
+}
+#endif
+
+#ifdef Q_OS_INTEGRITY
+// INTEGRITY has no users.
+inline uid_t geteuid()
+{
+    return 0;
+}
+
+inline uid_t getuid()
+{
+    return 0;
+}
+
+#  define PATH_MAX 1024
 #endif
 
 #ifdef QT_NO_NATIVE_POLL
@@ -205,7 +241,6 @@ static inline int qt_safe_open(const char *pathname, int flags, mode_t mode = 07
 
     return fd;
 }
-#undef QT_OPEN
 #define QT_OPEN         qt_safe_open
 
 // don't call ::pipe
@@ -285,19 +320,17 @@ static inline int qt_safe_dup2(int oldfd, int newfd, int flags = FD_CLOEXEC)
 static inline qint64 qt_safe_read(int fd, void *data, qint64 maxlen)
 {
     qint64 ret = 0;
-    QT_EINTR_LOOP(ret, QT_READ(fd, data, maxlen));
+    QT_EINTR_LOOP(ret, ::read(fd, data, maxlen));
     return ret;
 }
-#undef QT_READ
 #define QT_READ qt_safe_read
 
 static inline qint64 qt_safe_write(int fd, const void *data, qint64 len)
 {
     qint64 ret = 0;
-    QT_EINTR_LOOP(ret, QT_WRITE(fd, data, len));
+    QT_EINTR_LOOP(ret, ::write(fd, data, len));
     return ret;
 }
-#undef QT_WRITE
 #define QT_WRITE qt_safe_write
 
 static inline qint64 qt_safe_write_nosignal(int fd, const void *data, qint64 len)
@@ -309,10 +342,9 @@ static inline qint64 qt_safe_write_nosignal(int fd, const void *data, qint64 len
 static inline int qt_safe_close(int fd)
 {
     int ret;
-    QT_EINTR_LOOP(ret, QT_CLOSE(fd));
+    QT_EINTR_LOOP(ret, ::close(fd));
     return ret;
 }
-#undef QT_CLOSE
 #define QT_CLOSE qt_safe_close
 
 // - VxWorks & iOS/tvOS/watchOS don't have processes

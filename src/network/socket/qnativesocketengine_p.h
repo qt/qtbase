@@ -21,9 +21,9 @@
 #include "QtNetwork/qhostaddress.h"
 #include "QtNetwork/qnetworkinterface.h"
 #include "private/qabstractsocketengine_p.h"
-#include "qplatformdefs.h"
 
 #ifndef Q_OS_WIN
+#  include <sys/socket.h>
 #  include <netinet/in.h>
 #else
 #  include <winsock2.h>
@@ -34,7 +34,6 @@
 QT_BEGIN_NAMESPACE
 
 #ifdef Q_OS_WIN
-#  define QT_SOCKLEN_T int
 #  define QT_SOCKOPTLEN_T int
 #endif
 

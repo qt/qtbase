@@ -12,6 +12,8 @@
 #include "qloggingcategory.h"
 #include <private/qtools_p.h>
 
+#include <pthread.h>
+
 #if defined(Q_OS_WASM)
 #  include <private/qeventdispatcher_wasm_p.h>
 #else

@@ -20,6 +20,12 @@
 #include <QtCore/private/qtcoreglobal_p.h>
 #include <QtNetwork/private/qtnetwork-config_p.h>
 
+#ifdef Q_OS_WIN
+#  define QT_SOCKLEN_T int
+#else
+#  define QT_SOCKLEN_T socklen_t
+#endif
+
 QT_BEGIN_NAMESPACE
 
 enum {

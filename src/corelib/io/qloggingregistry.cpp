@@ -12,7 +12,6 @@
 #include <QtCore/qstringtokenizer.h>
 #include <QtCore/qdir.h>
 #include <QtCore/qcoreapplication.h>
-#include <qplatformdefs.h>
 
 #if QT_CONFIG(settings)
 #include <QtCore/qsettings.h>
@@ -311,7 +310,7 @@ static QList<QLoggingRule> loadRulesFromFile(const QString &filePath)
     // text mode: let the runtime do CRLF translation
     FILE *f = _wfopen(reinterpret_cast<const wchar_t *>(filePath.constBegin()), L"rtN");
 #else
-    FILE *f = QT_FOPEN(QFile::encodeName(filePath).constBegin(), "re");
+    FILE *f = ::fopen(QFile::encodeName(filePath).constBegin(), "re");
 #endif
     if (f) {
         QLoggingSettingsParser parser;

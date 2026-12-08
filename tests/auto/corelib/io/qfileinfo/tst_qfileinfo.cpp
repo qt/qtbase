@@ -21,6 +21,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #ifndef Q_OS_VXWORKS
+#include <grp.h>
 #include <pwd.h>
 #endif
 #endif
@@ -32,7 +33,6 @@
 #include <private/qwinregistry_p.h>
 #include <lm.h>
 #endif
-#include <qplatformdefs.h>
 #include <qdebug.h>
 #include <private/qfileinfo_p.h>
 #include "../../../../shared/filesystem.h"

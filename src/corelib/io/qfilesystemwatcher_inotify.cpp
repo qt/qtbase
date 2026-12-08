@@ -17,10 +17,10 @@
 
 #if defined(Q_OS_LINUX)
 #include <sys/syscall.h>
+#endif
 #include <sys/ioctl.h>
 #include <unistd.h>
 #include <fcntl.h>
-#endif
 
 #if defined(QT_NO_INOTIFY)
 

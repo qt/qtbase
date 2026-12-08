@@ -16,7 +16,6 @@
 #include <QtCore/qthread.h>
 #include <QtCore/private/quniquehandle_types_p.h>
 
-#include <qplatformdefs.h>
 
 #ifdef Q_OS_WIN
 #include <io.h>
@@ -516,7 +515,7 @@ static std::optional<QLockFilePrivate::LockFileInfo> getLockInfo(int fd)
     std::optional<QLockFilePrivate::LockFileInfo> info;
     QFile reader;
     if (!reader.open(fd, QFile::ReadOnly | QFile::Text, QFile::AutoCloseHandle)) {
-        QT_CLOSE(fd);
+        QtUniqueHandleTraits::FileDescriptorHandleTraits::close(fd);
         return info;
     }
 

@@ -22,9 +22,9 @@
 
 #include <chrono>
 
-#include <qplatformdefs.h>
 #ifdef Q_OS_UNIX
 #  include <private/qcore_unix_p.h>
+#  include <signal.h>
 #  include <sys/resource.h>
 #  include <sys/wait.h>
 #endif

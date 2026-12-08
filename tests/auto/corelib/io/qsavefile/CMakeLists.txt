@@ -17,5 +17,7 @@ list(APPEND test_data "tst_qsavefile.cpp")
 qt_internal_add_test(tst_qsavefile
     SOURCES
         tst_qsavefile.cpp
+    LIBRARIES
+        Qt::CorePrivate
     TESTDATA ${test_data}
 )

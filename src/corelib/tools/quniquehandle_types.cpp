@@ -4,10 +4,11 @@
 
 #include <QtCore/private/quniquehandle_types_p.h>
 
-#include "qplatformdefs.h" // For QT_CLOSE
+#include <stdio.h>
 
 #ifdef Q_OS_WIN
 #  include <QtCore/qt_windows.h>
+#  include <io.h>
 #endif
 
 #ifdef Q_OS_UNIX
@@ -35,7 +36,11 @@ bool NullHandleTraits::close(Type handle) noexcept
 bool FileDescriptorHandleTraits::close(Type handle)
 {
     // not noexcept because close() is a POSIX cancellation point
-    return QT_CLOSE(handle) == 0;
+#ifdef Q_OS_WIN
+    return ::_close(handle) == 0;
+#else
+    return qt_safe_close(handle) == 0;
+#endif
 }
 
 bool FILEHandleTraits::close(Type handle)

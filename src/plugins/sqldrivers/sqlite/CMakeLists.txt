@@ -99,7 +99,7 @@ qt_internal_extend_target(QSQLiteDriverPlugin CONDITION UNIX AND NOT QT_FEATURE_
 )
 
 qt_internal_extend_target(QSQLiteDriverPlugin CONDITION INTEGRITY
-    COMPILE_OPTIONS -include qplatformdefs.h
+    COMPILE_OPTIONS -include ${CMAKE_CURRENT_SOURCE_DIR}/qsql_sqlite_integrity.h
 )
 
 qt_internal_extend_target(QSQLiteDriverPlugin CONDITION QT_FEATURE_dlopen AND NOT QT_FEATURE_system_sqlite

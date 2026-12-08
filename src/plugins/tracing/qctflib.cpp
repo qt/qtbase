@@ -12,11 +12,20 @@
 #include <qsize.h>
 #include <qmetaobject.h>
 #include <qendian.h>
-#include <qplatformdefs.h>
 #include "qctflib_p.h"
 
 #if QT_CONFIG(cxx17_filesystem)
 #include <filesystem>
+#endif
+
+#include <sys/stat.h>
+#ifdef Q_OS_WINDOWS
+#  include <io.h>
+#  ifndef W_OK
+#    define W_OK 2
+#  endif
+#else
+#  include <unistd.h>
 #endif
 
 QT_BEGIN_NAMESPACE
@@ -52,6 +61,20 @@ static FILE *openFile(const QString &filename, const QString &mode)
 #else
     return fopen(qPrintable(filename), qPrintable(mode));
 #endif
+}
+
+static qint64 fileSize(FILE *file)
+{
+#ifdef Q_OS_WINDOWS
+    struct _stati64 st;
+    if (_fstati64(_fileno(file), &st) != 0)
+        return -1;
+#else
+    struct stat st;
+    if (fstat(fileno(file), &st) != 0)
+        return -1;
+#endif
+    return st.st_size;
 }
 
 QCtfLibImpl *QCtfLibImpl::s_instance = nullptr;
@@ -126,7 +149,7 @@ QCtfLibImpl::QCtfLibImpl()
         return;
 #endif
         // Check if the location is writable
-        if (QT_ACCESS(qPrintable(location), W_OK) != 0) {
+        if (::access(qPrintable(location), W_OK) != 0) {
             qCWarning(lcDebugTrace) << "Unable to write to location";
             return;
         }
@@ -139,12 +162,13 @@ QCtfLibImpl::QCtfLibImpl()
             m_session.tracepoints.append(allLiteral());
             m_session.name = defaultLiteral();
         } else {
-            QT_STATBUF stat;
-            if (QT_FSTAT(QT_FILENO(file), &stat) != 0) {
+            const qint64 statSize = fileSize(file);
+            if (statSize < 0) {
                 qCWarning(lcDebugTrace) << "Unable to stat session file, " << qt_error_string();
                 return;
             }
-            qsizetype filesize = qMin(stat.st_size, std::numeric_limits<qsizetype>::max());
+            qsizetype filesize =
+                    qsizetype(qMin<qint64>(statSize, std::numeric_limits<qsizetype>::max()));
             QByteArray data(filesize, Qt::Uninitialized);
             qsizetype size = static_cast<qsizetype>(fread(data.data(), 1, filesize, file));
             fclose(file);

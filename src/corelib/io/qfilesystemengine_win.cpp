@@ -4,7 +4,6 @@
 
 #include "qfilesystemengine_p.h"
 #include "qoperatingsystemversion.h"
-#include "qplatformdefs.h"
 #include "qsysinfo.h"
 #include "qscopeguard.h"
 #include "private/qabstractfileengine_p.h"
@@ -45,6 +44,11 @@
 
 #ifndef SPI_GETPLATFORMTYPE
 #define SPI_GETPLATFORMTYPE 257
+#endif
+
+#if defined(Q_OS_WIN) && !defined(R_OK)
+#  define R_OK 4
+#  define W_OK 2
 #endif
 
 #ifndef PATH_MAX

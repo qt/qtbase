@@ -13,7 +13,7 @@
 #  include <sys/types.h>
 #endif
 #if defined(Q_OS_VXWORKS)
-#  include "qplatformdefs.h"
+#  include <QtCore/private/qcore_unix_p.h>
 #endif
 
 QT_BEGIN_NAMESPACE

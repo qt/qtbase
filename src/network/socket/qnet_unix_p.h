@@ -25,6 +25,8 @@
 
 #if defined(Q_OS_VXWORKS)
 #  include <sockLib.h>
+#else
+#  include <sys/ioctl.h>
 #endif
 
 // for inet_addr
@@ -38,7 +40,6 @@
 
 QT_BEGIN_NAMESPACE
 
-// Almost always the same. If not, specify in qplatformdefs.h.
 #if !defined(QT_SOCKOPTLEN_T)
 # define QT_SOCKOPTLEN_T QT_SOCKLEN_T
 #endif

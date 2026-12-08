@@ -25,6 +25,9 @@
 #if defined(Q_OS_WIN)
 # include <qt_windows.h> // for SetFileAttributes
 #endif
+#ifdef Q_OS_LINUX
+# include <unistd.h>
+#endif
 #include <private/qfileinfo_p.h>
 #include <private/qfilesystemengine_p.h>
 

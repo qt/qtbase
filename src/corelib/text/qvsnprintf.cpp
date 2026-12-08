@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 // Qt-Security score:critical reason:data-parser
 
-#include "qplatformdefs.h"
-
 #include "qbytearray.h"
 #include "qstring.h"
 
@@ -11,6 +9,21 @@
 #include <QtCore/q26numeric.h>
 
 #include "string.h"
+
+#ifdef Q_OS_UNIX
+#  include <unistd.h> // _XOPEN_SOURCE
+#endif
+
+#if defined(Q_CC_MSVC)
+#  define QT_VSNPRINTF(buffer, count, format, arg) \
+    vsnprintf_s(buffer, count, count-1, format, arg)
+#elif defined(Q_OS_WIN)
+#  define QT_VSNPRINTF ::_vsnprintf
+#elif defined(Q_OS_DARWIN) || defined(Q_OS_BSD4) || defined(Q_OS_QNX) || defined(Q_OS_INTEGRITY) \
+        || defined(Q_OS_VXWORKS) \
+        || (!defined(Q_OS_HARMONY) && defined(_XOPEN_SOURCE) && (_XOPEN_SOURCE >= 500))
+#  define QT_VSNPRINTF ::vsnprintf
+#endif
 
 QT_BEGIN_NAMESPACE
 
