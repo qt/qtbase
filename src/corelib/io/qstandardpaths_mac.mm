@@ -20,11 +20,20 @@ QT_BEGIN_NAMESPACE
 
 using namespace Qt::StringLiterals;
 
+static QStringList pathsForDirectory(NSSearchPathDirectory directory,
+                                     NSSearchPathDomainMask mask)
+{
+    QStringList paths;
+    for (NSString *path in NSSearchPathForDirectoriesInDomains(directory, mask, YES))
+        paths.append(QString::fromNSString(path));
+    return paths;
+}
+
 static QString pathForDirectory(NSSearchPathDirectory directory,
                                 NSSearchPathDomainMask mask)
 {
-    return QString::fromNSString(
-        [NSSearchPathForDirectoriesInDomains(directory, mask, YES) lastObject]);
+    const QStringList paths = pathsForDirectory(directory, mask);
+    return paths.isEmpty() ? QString() : paths.constLast();
 }
 
 static NSSearchPathDirectory searchPathDirectory(QStandardPaths::StandardLocation type)
@@ -165,21 +174,30 @@ QStringList QStandardPaths::standardLocations(StandardLocation type)
         dirs << "assets-library://"_L1;
 #endif
 
-    if (type == GenericDataLocation || type == FontsLocation || type == ApplicationsLocation
+    const auto appendPath = [&dirs](const QString &path) {
+        if (!path.isEmpty() && !dirs.contains(path))
+            dirs.append(path);
+    };
+
+    if (type == FontsLocation) {
+        for (const NSSearchPathDomainMask mask : { NSLocalDomainMask, NSSystemDomainMask }) {
+            const QStringList libraryPaths = pathsForDirectory(NSLibraryDirectory, mask);
+            for (const QString &libraryPath : libraryPaths)
+                appendPath(libraryPath + "/Fonts"_L1);
+        }
+    } else if (type == GenericDataLocation || type == ApplicationsLocation
             || type == AppDataLocation || type == AppLocalDataLocation
             || type == GenericCacheLocation || type == CacheLocation
             || type == ConfigLocation || type == GenericConfigLocation
             || type == AppConfigLocation) {
         QList<NSSearchPathDomainMask> masks;
         masks << NSLocalDomainMask;
-        if (type == FontsLocation || type == GenericCacheLocation)
+        if (type == GenericCacheLocation)
             masks << NSSystemDomainMask;
 
         for (QList<NSSearchPathDomainMask>::const_iterator it = masks.begin();
              it != masks.end(); ++it) {
-            const QString path = baseWritableLocation(type, *it, true);
-            if (!path.isEmpty() && !dirs.contains(path))
-                dirs.append(path);
+            appendPath(baseWritableLocation(type, *it, true));
         }
     }
 
