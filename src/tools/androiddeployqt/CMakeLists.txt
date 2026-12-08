@@ -19,7 +19,7 @@ qt_internal_add_tool(${target_name}
         QT_NO_QPAIR
         QT_NO_URL_CAST_FROM_STRING
     LIBRARIES
-        Qt::Core
+        Qt::CorePrivate
     INCLUDE_DIRECTORIES
         ../shared
 )
