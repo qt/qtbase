@@ -4,7 +4,6 @@
 
 #include "kernel/qwidget_p.h"
 #include <QtWidgets/qtwidgetsglobal.h>
-#include <utility>
 #if QT_CONFIG(colordialog)
 #include "qcolordialog.h"
 #endif
@@ -40,6 +39,8 @@
 #if QT_CONFIG(accessibility)
 #include "qaccessible.h"
 #endif
+
+#include <QtCore/qscopedvaluerollback.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -156,9 +157,8 @@ void QDialogPrivate::recreate()
     // Calling destroy while having the eventLoop pointer in place would cause the
     // event loop to exit - however, with recreate, we do not actually want this behavior
     // but want to keep the QDialog alive, just with a different RHI configuration
-    QPointer<QEventLoop> existingEventLoop = std::exchange(eventLoop, nullptr);
+    const QScopedValueRollback<QPointer<QEventLoop>> saved(eventLoop, nullptr);
     QWidgetPrivate::recreate();
-    eventLoop = existingEventLoop;
 }
 
 QWindow *QDialogPrivate::transientParentWindow() const
