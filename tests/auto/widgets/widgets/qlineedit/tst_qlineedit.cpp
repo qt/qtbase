@@ -261,6 +261,7 @@ private slots:
 
     void selectAndCursorPosition();
     void inputMethod();
+    void inputMethodQueryImEnabled();
     void inputMethodSelection();
 
     void inputMethodQueryImHints_data();
@@ -4273,6 +4274,33 @@ void tst_QLineEdit::inputMethod()
     testWidget->clearFocus();
     QCOMPARE(m_platformInputContext.m_commitCallCount, 1);
     QCOMPARE(testWidget->text(), QString("text"));
+}
+
+void tst_QLineEdit::inputMethodQueryImEnabled()
+{
+    QLineEdit lineEdit;
+    {
+        QInputMethodQueryEvent query(Qt::ImEnabled);
+        QApplication::sendEvent(&lineEdit, &query);
+        QCOMPARE(query.value(Qt::ImEnabled).toBool(), true);
+    }
+
+    lineEdit.setAttribute(Qt::WA_InputMethodEnabled, false);
+    {
+        QInputMethodQueryEvent query(Qt::ImEnabled);
+        QApplication::sendEvent(&lineEdit, &query);
+        QCOMPARE(query.value(Qt::ImEnabled).toBool(), false);
+    }
+
+    lineEdit.setEchoMode(QLineEdit::Password);
+    lineEdit.setEchoMode(QLineEdit::Normal);
+
+    QCOMPARE(lineEdit.testAttribute(Qt::WA_InputMethodEnabled), false);
+    {
+        QInputMethodQueryEvent query(Qt::ImEnabled);
+        QApplication::sendEvent(&lineEdit, &query);
+        QCOMPARE(query.value(Qt::ImEnabled).toBool(), false);
+    }
 }
 
 void tst_QLineEdit::inputMethodSelection()
