@@ -11,6 +11,7 @@
 #include <jni.h>
 #include <QtCore/qjnitypes_impl.h>
 
+#include <QtCore/q26numeric.h>
 #include <QtCore/q20utility.h>
 
 QT_BEGIN_NAMESPACE
