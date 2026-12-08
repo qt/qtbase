@@ -543,6 +543,17 @@ QStringList QAbstractProxyModel::mimeTypes() const
 
 /*!
     \reimp
+
+    The default implementation returns the source model's
+    supportedDragActions(). If the source model does not reimplement it,
+    QAbstractItemModel::supportedDragActions() returns the source model's
+    supportedDropActions().
+
+    \note The proxy model's own supportedDropActions() is not used by the
+    default implementation. Reimplement this function if the proxy model
+    should support different drag actions than the source model.
+
+    \sa QAbstractItemModel::supportedDragActions()
  */
 Qt::DropActions QAbstractProxyModel::supportedDragActions() const
 {
