@@ -455,6 +455,7 @@ public:
     virtual qreal minLeftBearing() const override { return 0; }
     virtual qreal minRightBearing() const override { return 0; }
     virtual QImage alphaMapForGlyph(glyph_t) override;
+    QImage alphaMapForGlyph(glyph_t glyph, const QTransform &t) override;
 
     virtual bool canRender(const QChar *string, int len) const override;
 
