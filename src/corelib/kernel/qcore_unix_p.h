@@ -178,14 +178,6 @@ inline timespec deadlineToAbstime(QDeadlineTimer deadline)
 
 Q_CORE_EXPORT void qt_ignore_sigpipe() noexcept;
 
-#if defined(Q_PROCESSOR_X86_32) && defined(__GLIBC__)
-#  if !__GLIBC_PREREQ(2, 22)
-Q_CORE_EXPORT int qt_open64(const char *pathname, int flags, mode_t);
-#    undef QT_OPEN
-#    define QT_OPEN qt_open64
-#  endif
-#endif
-
 #ifdef AT_FDCWD
 static inline int qt_safe_openat(int dfd, const char *pathname, int flags, mode_t mode = 0777)
 {
@@ -204,7 +196,7 @@ static inline int qt_safe_open(const char *pathname, int flags, mode_t mode = 07
     flags |= O_CLOEXEC;
 #endif
     int fd;
-    QT_EINTR_LOOP(fd, QT_OPEN(pathname, flags, mode));
+    QT_EINTR_LOOP(fd, ::open(pathname, flags, mode));
 
 #ifndef O_CLOEXEC
     if (fd != -1)
