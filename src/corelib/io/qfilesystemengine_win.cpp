@@ -1858,6 +1858,12 @@ bool QFileSystemEngine::rmdirRecursively(const QFileSystemEntry &, QSystemError 
 bool QFileSystemEngine::moveFileToTrash(const QFileSystemEntry &source,
                                         QFileSystemEntry &newLocation, QSystemError &error)
 {
+    if (source.isRoot()) {
+        // We can't delete drive roots and Windows is very slow to handle this case.
+        error = QSystemError(ERROR_ACCESS_DENIED, QSystemError::NativeError);
+        return false;
+    }
+
     // we need the "display name" of the file, so can't use nativeAbsoluteFilePath
     const QString sourcePath = QDir::toNativeSeparators(absoluteName(source).filePath());
 
