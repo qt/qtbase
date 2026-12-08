@@ -1091,7 +1091,8 @@ endfunction()
 
 # Returns path to project's potential root source reuse.toml file.
 function(_qt_internal_sbom_get_project_reuse_toml_path out_var)
-    set(reuse_toml_path "${PROJECT_SOURCE_DIR}/REUSE.toml")
+    _qt_internal_sbom_get_project_source_dir(project_source_dir)
+    set(reuse_toml_path "${project_source_dir}/REUSE.toml")
     set(${out_var} "${reuse_toml_path}" PARENT_SCOPE)
 endfunction()
 
@@ -1244,8 +1245,9 @@ function(_qt_internal_sbom_generate_reuse_source_sbom)
         endif()
     endif()
 
+    _qt_internal_sbom_get_project_source_dir(project_source_dir)
     list(APPEND func_args
-        PROJECT_SOURCE_DIR "${PROJECT_SOURCE_DIR}"
+        PROJECT_SOURCE_DIR "${project_source_dir}"
         REUSE_PATH "${QT_SBOM_PROGRAM_REUSE}"
     )
 
@@ -1382,10 +1384,12 @@ function(_qt_internal_sbom_run_reuse_lint)
 ")
     endif()
 
+    _qt_internal_sbom_get_project_source_dir(project_source_dir)
+
     set(content "
-        message(STATUS \"Running 'reuse lint' in '${PROJECT_SOURCE_DIR}'.\")
+        message(STATUS \"Running 'reuse lint' in '${project_source_dir}'.\")
         execute_process(
-            COMMAND \"${QT_SBOM_PROGRAM_REUSE}\" --root \"${PROJECT_SOURCE_DIR}\" lint
+            COMMAND \"${QT_SBOM_PROGRAM_REUSE}\" --root \"${project_source_dir}\" lint
             RESULT_VARIABLE res
         )
         ${handle_error}
@@ -1398,7 +1402,7 @@ function(_qt_internal_sbom_run_reuse_lint)
     # Allow skipping running 'reuse lint' during installation. But still allow running it during
     # build time. This is a fail safe opt-out in case some repo needs it.
     if(QT_FORCE_SKIP_REUSE_LINT_ON_INSTALL)
-        set(skip_message "Skipping running 'reuse lint' in '${PROJECT_SOURCE_DIR}'.")
+        set(skip_message "Skipping running 'reuse lint' in '${project_source_dir}'.")
 
         set(content "
             message(STATUS \"${skip_message}\")

@@ -938,10 +938,12 @@ function(_qt_internal_sbom_map_path_to_reproducible_relative_path out_var)
         # Keep these as is for now, but signal failure of handling.
         set(path_out "${path}")
     else()
+        _qt_internal_sbom_get_project_source_dir(project_source_dir)
+
         if(IS_ABSOLUTE "${path}")
             set(path_in "${path}")
 
-            _qt_internal_path_is_prefix(PROJECT_SOURCE_DIR "${path}" is_in_source_dir)
+            _qt_internal_path_is_prefix(project_source_dir "${path}" is_in_source_dir)
             if(NOT is_in_source_dir)
                 _qt_internal_path_is_prefix(PROJECT_BINARY_DIR "${path}" is_in_build_dir)
             endif()
@@ -968,7 +970,7 @@ function(_qt_internal_sbom_map_path_to_reproducible_relative_path out_var)
         if(is_in_source_dir)
             set(handled TRUE)
             set(marker "/src_dir")
-            string(REPLACE "${PROJECT_SOURCE_DIR}/" "${marker}/${repo_project_name}/"
+            string(REPLACE "${project_source_dir}/" "${marker}/${repo_project_name}/"
                 path_out "${path_in_real}")
         elseif(is_in_build_dir)
             set(handled TRUE)
