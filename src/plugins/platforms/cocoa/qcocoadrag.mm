@@ -286,7 +286,7 @@ QPixmap QCocoaDrag::dragPixmap(QDrag *drag, QPoint &hotSpot) const
                     p.setFont(f);
                     p.drawText(0, fm.ascent(), s);
                     p.end();
-                    hotSpot = QPoint(pm.width() / 2, pm.height() / 2);
+                    hotSpot = QPoint(width / 2, height / 2);
                 }
             }
         }
