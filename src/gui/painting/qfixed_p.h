@@ -22,6 +22,8 @@
 #include "QtCore/qnumeric.h"
 #include "QtCore/qsize.h"
 
+#include <algorithm>
+
 QT_BEGIN_NAMESPACE
 
 struct QFixed {
@@ -36,6 +38,7 @@ public:
     constexpr static QFixed fromReal(qreal r) { return fromFixed((int)(r*qreal(64))); }
     constexpr static QFixed fromFixed(int fixed) { return QFixed(fixed,0); } // uses private ctor
     constexpr static bool isInRange(qreal r);
+    constexpr static QFixed fromRealClamped(qreal r);
 
     constexpr inline int value() const { return val; }
     inline void setValue(int value) { val = value; }
@@ -130,6 +133,13 @@ Q_DECLARE_TYPEINFO(QFixed, Q_PRIMITIVE_TYPE);
 
 // Within QFIXED_MAX, leaving headroom for arithmetic; false for NaN
 constexpr inline bool QFixed::isInRange(qreal r) { return qAbs(r) < qreal(QFIXED_MAX); }
+
+// Like fromReal(), but clamped to +/-QFIXED_MAX; 0 for NaN
+constexpr inline QFixed QFixed::fromRealClamped(qreal r)
+{
+    const bool isNaN = r != r; // std::isnan is not constexpr before C++23
+    return fromReal(isNaN ? 0 : std::clamp(r, qreal(-QFIXED_MAX), qreal(QFIXED_MAX)));
+}
 
 constexpr inline int qRound(QFixed f) { return f.toInt(); }
 constexpr inline int qFloor(QFixed f) { return f.floor().truncate(); }
