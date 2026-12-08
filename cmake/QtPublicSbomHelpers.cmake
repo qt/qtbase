@@ -27,6 +27,10 @@ __qt_internal_cmake_include_guard(GLOBAL GUARD_KEY "QtPublicSbomHelpers")
 #
 # MIRROR_TARGET_LICENSE_DECLARED_EXPRESSION records the concluded expression of each target
 # package as its declared one as well, except for third party and system entities.
+#
+# SOURCE_DIR is the root of the sources the SBOM describes. Source paths are recorded relative to
+# it, and LICENSES, REUSE.toml and the git version are looked up in it. Set it when the CMake
+# project is a subdirectory of that source tree. Defaults to PROJECT_SOURCE_DIR.
 function(_qt_internal_sbom_begin_project)
     # Allow opt out via an internal variable. Will be used in CI for repos like qtqa.
     if(QT_INTERNAL_FORCE_NO_GENERATE_SBOM)
@@ -72,6 +76,7 @@ function(_qt_internal_sbom_begin_project)
         QT_REPO_PROJECT_NAME
         CPE
         DOCUMENT_CREATOR_TOOL
+        SOURCE_DIR
     )
     set(multi_args
         COPYRIGHTS
@@ -100,6 +105,17 @@ function(_qt_internal_sbom_begin_project)
     # continue writing intermediate sbom files to the same location until the end function is
     # called.
     set_property(GLOBAL PROPERTY _qt_internal_sbom_project_binary_dir "${PROJECT_BINARY_DIR}")
+
+    set(sbom_source_dir "${PROJECT_SOURCE_DIR}")
+    if(arg_SOURCE_DIR)
+        get_filename_component(sbom_source_dir "${arg_SOURCE_DIR}" ABSOLUTE
+            BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+        if(NOT IS_DIRECTORY "${sbom_source_dir}")
+            message(FATAL_ERROR
+                "The SBOM project SOURCE_DIR '${sbom_source_dir}' is not an existing directory.")
+        endif()
+    endif()
+    set_property(GLOBAL PROPERTY _qt_internal_sbom_project_source_dir "${sbom_source_dir}")
 
     # The ntia-conformance-checker insists that a SPDX document contain at least one
     # relationship that DESCRIBES a package, and that the package contains the string
@@ -513,8 +529,9 @@ function(_qt_internal_sbom_begin_project)
     # Collect project licenses.
     set(license_dirs "")
 
-    if(arg___QT_INTERNAL_HANDLE_QT_REPO AND EXISTS "${PROJECT_SOURCE_DIR}/LICENSES")
-        list(APPEND license_dirs "${PROJECT_SOURCE_DIR}/LICENSES")
+    _qt_internal_sbom_get_project_source_dir(project_source_dir)
+    if(arg___QT_INTERNAL_HANDLE_QT_REPO AND EXISTS "${project_source_dir}/LICENSES")
+        list(APPEND license_dirs "${project_source_dir}/LICENSES")
     endif()
 
     set(license_dir_candidates "")
@@ -1015,6 +1032,7 @@ function(_qt_internal_sbom_end_project)
     set_property(GLOBAL PROPERTY _qt_internal_sbom_auto_search_external_documents_in_paths "")
     set_property(GLOBAL PROPERTY _qt_sbom_verify_source_sbom_script "")
     set_property(GLOBAL PROPERTY _qt_internal_sbom_project_binary_dir "")
+    set_property(GLOBAL PROPERTY _qt_internal_sbom_project_source_dir "")
 
     # Add configure-time dependency on project attribution files.
     get_property(attribution_files GLOBAL PROPERTY _qt_internal_project_attribution_files)
@@ -2334,6 +2352,13 @@ function(_qt_internal_extend_sbom_dependencies target)
     )
 endfunction()
 
+# Returns the root source directory of the current SBOM project, as recorded by
+# _qt_internal_sbom_begin_project.
+function(_qt_internal_sbom_get_project_source_dir out_var)
+    get_cmake_property(sbom_source_dir _qt_internal_sbom_project_source_dir)
+    set(${out_var} "${sbom_source_dir}" PARENT_SCOPE)
+endfunction()
+
 # Sets the sbom project name for the root project.
 function(_qt_internal_sbom_set_root_project_name project_name)
     set_property(GLOBAL PROPERTY _qt_internal_sbom_repo_project_name "${project_name}")
@@ -3117,8 +3142,10 @@ function(_qt_internal_handle_sbom_project_version)
     # Some of the values might be overridden further down even.
     if(arg_USE_GIT_VERSION)
         _qt_internal_find_git_package()
+        _qt_internal_sbom_get_project_source_dir(project_source_dir)
         _qt_internal_query_git_version(
             EMPTY_VALUE_WHEN_NOT_GIT_REPO
+            WORKING_DIRECTORY "${project_source_dir}"
             OUT_VAR_PREFIX __sbom_
         )
         set(QT_SBOM_GIT_VERSION "${__sbom_git_version}")

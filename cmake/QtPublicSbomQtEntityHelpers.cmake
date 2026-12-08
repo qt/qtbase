@@ -278,8 +278,9 @@ function(_qt_internal_sbom_get_qt_entity_repo_source_dir target)
 
     get_target_property(repo_source_dir "${target}" SOURCE_DIR)
 
-    # Get the path relative to the PROJECT_SOURCE_DIR
-    file(RELATIVE_PATH relative_repo_source_dir "${PROJECT_SOURCE_DIR}" "${repo_source_dir}")
+    # Get the path relative to the SBOM project source dir.
+    _qt_internal_sbom_get_project_source_dir(project_source_dir)
+    file(RELATIVE_PATH relative_repo_source_dir "${project_source_dir}" "${repo_source_dir}")
 
     set(sub_path "${relative_repo_source_dir}")
     set(${arg_OUT_VAR} "${sub_path}" PARENT_SCOPE)
