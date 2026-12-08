@@ -157,7 +157,7 @@ The following table describes the mapping of configure options to CMake argument
 | -fontconfig                           | -DFEATURE_fontconfig=ON                           |                                                                 |
 | -freetype [no/qt/system]              | -DFEATURE_freetype=ON/OFF                         |                                                                 |
 |                                       | -DFEATURE_system_freetype=ON/OFF                  |                                                                 |
-| -harfbuzz [no/qt/system]              | -DFEATURE_harfbuzz=ON                             |                                                                 |
+| -harfbuzz [no/qt/system]              | -DFEATURE_harfbuzz=ON/OFF                         |                                                                 |
 |                                       | -DFEATURE_system_harfbuzz=ON/OFF                  |                                                                 |
 | -gtk                                  | -DFEATURE_gtk3=ON                                 |                                                                 |
 | -lgmon                                | n/a                                               | QNX-specific                                                    |

@@ -1371,9 +1371,11 @@ void QTextEngine::shapeText(int item) const
     si.glyph_data_offset = layoutData->used;
 
     const ushort *string = reinterpret_cast<const ushort *>(layoutData->string.constData()) + si.position;
+#if QT_CONFIG(harfbuzz)
     const ushort *baseString = reinterpret_cast<const ushort *>(layoutData->string.constData());
     int baseStringStart = si.position;
     int baseStringLength = layoutData->string.length();
+#endif
     const int itemLength = length(item);
 
     QString casedString;
@@ -1399,9 +1401,11 @@ void QTextEngine::shapeText(int item) const
             }
         }
         string = reinterpret_cast<const ushort *>(casedString.constData());
+#if QT_CONFIG(harfbuzz)
         baseString = string;
         baseStringStart = 0;
         baseStringLength = casedString.length();
+#endif
     }
 
     if (Q_UNLIKELY(!ensureSpace(itemLength))) {
