@@ -25,6 +25,9 @@ public:
 
     void setVisible(bool visible) override;
     void requestActivateWindow() override;
+    void raise() override { }
+    void lower() override { }
+    void propagateSizeHints() override { }
 
     WId winId() const override;
     QSurfaceFormat format() const override;
