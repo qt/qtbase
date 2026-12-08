@@ -286,6 +286,17 @@ Q_DECLARE_TYPEINFO(QGles2UniformState, Q_PRIMITIVE_TYPE);
 
 using QGles2UniformStateVector = QVarLengthArray<QGles2UniformState, 8>;
 
+// The bytes of one uniform block as last applied to the program.
+struct QGles2UniformBlockState
+{
+    int binding = -1;
+    quint32 extent = 0; // bytes from the start of the block covering all active members
+    bool valid = false;
+    QByteArray data;
+};
+
+using QGles2UniformBlockStateVector = QVarLengthArray<QGles2UniformBlockState, 4>;
+
 struct QGles2GraphicsPipeline : public QRhiGraphicsPipeline
 {
     QGles2GraphicsPipeline(QRhiImplementation *rhi);
@@ -300,6 +311,7 @@ struct QGles2GraphicsPipeline : public QRhiGraphicsPipeline
     quint32 pushConstantSize = 0;
     QGles2SamplerDescriptionVector samplers;
     QGles2UniformStateVector uniformState;
+    QGles2UniformBlockStateVector uniformBlockState;
     QRhiShaderResourceBindings *currentSrb = nullptr;
     uint currentSrbGeneration = 0;
     uint lastUsedInFrameNo = 0;
@@ -320,6 +332,7 @@ struct QGles2ComputePipeline : public QRhiComputePipeline
     quint32 pushConstantSize = 0;
     QGles2SamplerDescriptionVector samplers;
     QGles2UniformStateVector uniformState;
+    QGles2UniformBlockStateVector uniformBlockState;
     QRhiShaderResourceBindings *currentSrb = nullptr;
     uint currentSrbGeneration = 0;
     uint lastUsedInFrameNo = 0;
@@ -1039,10 +1052,12 @@ public:
                          QGles2UniformState *uniformState);
     static void setupUniformStateTracking(QGles2UniformDescriptionVector *uniforms,
                                           QGles2UniformDescriptionVector *pushConstantUniforms,
-                                          QGles2UniformStateVector *uniformState);
+                                          QGles2UniformStateVector *uniformState,
+                                          QGles2UniformBlockStateVector *uniformBlockState);
     void setUniformsFromBlock(const QGles2UniformDescriptionVector &uniforms, int binding,
                               const char *blockData, qint64 blockSize, quint32 blockOffset,
-                              QGles2UniformState *uniformState);
+                              QGles2UniformState *uniformState,
+                              QGles2UniformBlockState *blockState = nullptr);
     QGles2RenderTargetData *enqueueBindFramebuffer(QRhiRenderTarget *rt, QGles2CommandBuffer *cbD,
                                                    bool *wantsColorClear = nullptr, bool *wantsDsClear = nullptr);
     void enqueueBarriersForPass(QGles2CommandBuffer *cbD);
