@@ -4061,17 +4061,18 @@ glyph_metrics_t glyph_metrics_t::transformed(const QTransform &matrix) const
 
     QRectF rect(0, 0, w, h);
     rect = xform.mapRect(rect);
-    m.width = QFixed::fromReal(rect.width());
-    m.height = QFixed::fromReal(rect.height());
+    // Clamped, to avoid overflow with huge transforms
+    m.width = QFixed::fromRealClamped(rect.width());
+    m.height = QFixed::fromRealClamped(rect.height());
 
     QLineF l = xform.map(QLineF(x.toReal(), y.toReal(), xoff.toReal(), yoff.toReal()));
 
-    m.x = QFixed::fromReal(l.x1());
-    m.y = QFixed::fromReal(l.y1());
+    m.x = QFixed::fromRealClamped(l.x1());
+    m.y = QFixed::fromRealClamped(l.y1());
 
     // The offset is relative to the baseline which is why we use dx/dy of the line
-    m.xoff = QFixed::fromReal(l.dx());
-    m.yoff = QFixed::fromReal(l.dy());
+    m.xoff = QFixed::fromRealClamped(l.dx());
+    m.yoff = QFixed::fromRealClamped(l.dy());
 
     return m;
 }
