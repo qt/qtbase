@@ -107,6 +107,9 @@ qt_internal_extend_target(Network CONDITION APPLE
     LIBRARIES
         ${FWCoreFoundation}
         ${FWSecurity}
+    DEFINES
+        # Exposes the RFC 3542 IPv6 API (IPV6_RECVPKTINFO etc.) in netinet/in.h.
+        __APPLE_USE_RFC_3542=
 )
 
 qt_internal_extend_target(Network CONDITION WASM
