@@ -6320,8 +6320,10 @@ void QString::chop(qsizetype n)
 */
 QString& QString::fill(QChar ch)
 {
-    QChar *ptr = begin();
-    std::fill_n(ptr, size(), ch.unicode());
+    if (d.needsDetach())
+        QString(size(), ch).swap(*this);
+    else
+        std::fill_n(d.data(), size(), ch.unicode());
     return *this;
 }
 
@@ -6340,6 +6342,10 @@ QString& QString::fill(QChar ch)
 
 QString& QString::fill(QChar ch, qsizetype size)
 {
+    if (d.needsDetach() || size > capacity()) {
+        QString(size < 0 ? d.size : size, ch).swap(*this);
+        return *this;
+    }
     if (size >= 0)
         resizeForOverwrite(size);
     return fill(ch);
