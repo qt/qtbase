@@ -92,6 +92,12 @@ void tst_QFlatMap::constructing()
     auto fmInitList = Map{ { 1, 2 }, { "foo", "bar" } };
     QVERIFY(std::is_sorted(fmInitList.begin(), fmInitList.end(), value_compare));
 
+    {
+        // ctor is Q_IMPLICIT
+        const Map fmInitList2 = { { 1, "foo" }, { 2, "bar" } };
+        QVERIFY(std::is_sorted(fmInitList2.begin(), fmInitList2.end(), value_compare));
+    }
+
     auto fmRange = Map(fmCopy.begin(), fmCopy.end());
     QVERIFY(std::is_sorted(fmRange.begin(), fmRange.end(), value_compare));
 
