@@ -2470,6 +2470,21 @@ void tst_QItemSelectionModel::isRowAndColumnSelectedGaps_data()
         << QList<bool>{true, true, true, true, true, true}
         << QList<bool>{true, true, true};
 
+    // nested range must be skipped to find the next one:
+    QTest::newRow("nested-range-skipped")
+        << none
+        << QList<QRect>{{0, 0, 3, 4}, {0, 1, 3, 1}}
+        << QList<QRect>{{0, 4, 3, 2}}
+        << QList<bool>{true, true, true, true, true, true}
+        << QList<bool>{true, true, true};
+
+    QTest::newRow("nested-column-range-skipped")
+        << none
+        << QList<QRect>{{0, 0, 2, 6}, {1, 0, 1, 6}}
+        << QList<QRect>{{2, 0, 1, 6}}
+        << QList<bool>{true, true, true, true, true, true}
+        << QList<bool>{true, true, true};
+
     // unselectable items inside a selected range:
     QTest::newRow("unselectable-inside-range")
         << QList<QRect>{{1, 0, 1, 1}, {0, 2, 3, 1}, {2, 5, 1, 1}}
