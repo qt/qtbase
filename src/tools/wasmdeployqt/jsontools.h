@@ -12,7 +12,7 @@
 #include <optional>
 
 namespace JsonTools {
-bool savePreloadFile(QSet<PreloadEntry> preload, QString destFile);
+bool savePreloadFile(const QSet<PreloadEntry> &preload, const QString &destFile);
 std::optional<QSet<PreloadEntry>> getPreloadsFromQmlImportScannerOutput(QString output);
 }; // namespace JsonTools
 

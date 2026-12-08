@@ -13,7 +13,7 @@
 
 namespace JsonTools {
 
-bool savePreloadFile(QSet<PreloadEntry> preload, QString destFile)
+bool savePreloadFile(const QSet<PreloadEntry> &preload, const QString &destFile)
 {
 
     QJsonArray jsonArray;
