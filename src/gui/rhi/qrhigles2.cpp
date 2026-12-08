@@ -5625,7 +5625,8 @@ static inline bool qrhi_gl_isTrackedUniform(const QGles2UniformDescription &unif
 
 void QRhiGles2::setupUniformStateTracking(QGles2UniformDescriptionVector *uniforms,
                                           QGles2UniformDescriptionVector *pushConstantUniforms,
-                                          QGles2UniformStateVector *uniformState)
+                                          QGles2UniformStateVector *uniformState,
+                                          QGles2UniformBlockStateVector *uniformBlockState)
 {
     int count = 0;
     for (QGles2UniformDescriptionVector *list : { uniforms, pushConstantUniforms }) {
@@ -5635,6 +5636,26 @@ void QRhiGles2::setupUniformStateTracking(QGles2UniformDescriptionVector *unifor
     uniformState->resize(count);
     if (count)
         memset(uniformState->data(), 0, size_t(count) * sizeof(QGles2UniformState));
+
+    // One snapshot per uniform block, covering the bytes up to the end of its
+    // last active member.
+    uniformBlockState->clear();
+    for (const QGles2UniformDescription &uniform : std::as_const(*uniforms)) {
+        const quint32 end = uniform.offset
+                + quint32(qrhi_uniform_read_size(uniform.type, uniform.arrayDim, uniform.elemStride));
+        auto it = std::find_if(uniformBlockState->begin(), uniformBlockState->end(),
+                               [&uniform](const QGles2UniformBlockState &s) { return s.binding == uniform.binding; });
+        if (it == uniformBlockState->end()) {
+            QGles2UniformBlockState s;
+            s.binding = uniform.binding;
+            s.extent = end;
+            uniformBlockState->append(s);
+        } else {
+            it->extent = qMax(it->extent, end);
+        }
+    }
+    for (QGles2UniformBlockState &s : *uniformBlockState)
+        s.data.resize(s.extent);
 }
 
 // Sets all uniforms belonging to one block. blockData is the start of the
@@ -5642,10 +5663,32 @@ void QRhiGles2::setupUniformStateTracking(QGles2UniformDescriptionVector *unifor
 // blockOffset the offset the block starts at within it. Pass a binding of -1
 // to take all entries of uniforms, which is what push constant blocks, having
 // no binding, do.
+//
+// blockState, when not null, holds the bytes of this block as last applied to
+// the program. GL keeps uniform values per program, so a block that did not
+// change since then is skipped entirely, and when it did change, only the
+// members whose bytes differ are set. Changes in bytes no active member
+// covers, such as padding, therefore set nothing.
 void QRhiGles2::setUniformsFromBlock(const QGles2UniformDescriptionVector &uniforms, int binding,
                                      const char *blockData, qint64 blockSize, quint32 blockOffset,
-                                     QGles2UniformState *uniformState)
+                                     QGles2UniformState *uniformState,
+                                     QGles2UniformBlockState *blockState)
 {
+    const char *prevData = nullptr;
+    const bool useBlockState = blockState && blockState->extent > 0
+            && qint64(blockOffset) + blockState->extent <= blockSize;
+    if (useBlockState) {
+        if (blockState->valid) {
+            if (memcmp(blockState->data.constData(), blockData + blockOffset, blockState->extent) == 0)
+                return;
+            prevData = blockState->data.constData();
+        }
+    } else if (blockState) {
+        // The source is smaller than the block (the per-uniform checks below
+        // warn about that); the snapshot no longer matches what was applied.
+        blockState->valid = false;
+    }
+
     for (const QGles2UniformDescription &uniform : uniforms) {
         if (binding >= 0 && uniform.binding != binding)
             continue;
@@ -5686,9 +5729,19 @@ void QRhiGles2::setUniformsFromBlock(const QGles2UniformDescriptionVector &unifo
         }
 #endif
 
+        // A member whose bytes are the same as when the block was last
+        // applied still has that value in the program.
+        if (prevData && memcmp(prevData + uniform.offset, blockData + readOffset, size_t(readSize)) == 0)
+            continue;
+
         // in both a uniform block and a push constant block everything is at
         // least 4 byte aligned, so this should not cause unaligned reads
         setUniformValue(uniform, blockData + readOffset, uniformState);
+    }
+
+    if (useBlockState) {
+        memcpy(blockState->data.data(), blockData + blockOffset, blockState->extent);
+        blockState->valid = true;
     }
 }
 
@@ -5704,6 +5757,8 @@ void QRhiGles2::bindShaderResources(QGles2CommandBuffer *cbD,
                                                              : QRHI_RES(QGles2ComputePipeline, maybeComputePs)->uniforms);
     QGles2UniformState *uniformState = maybeGraphicsPs ? QRHI_RES(QGles2GraphicsPipeline, maybeGraphicsPs)->uniformState.data()
                                                        : QRHI_RES(QGles2ComputePipeline, maybeComputePs)->uniformState.data();
+    QGles2UniformBlockStateVector &uniformBlockState(maybeGraphicsPs ? QRHI_RES(QGles2GraphicsPipeline, maybeGraphicsPs)->uniformBlockState
+                                                                     : QRHI_RES(QGles2ComputePipeline, maybeComputePs)->uniformBlockState);
     m_scratch.separateTextureBindings.clear();
     m_scratch.separateSamplerBindings.clear();
 
@@ -5721,8 +5776,15 @@ void QRhiGles2::bindShaderResources(QGles2CommandBuffer *cbD,
                 }
             }
             QGles2Buffer *bufD = QRHI_RES(QGles2Buffer, b->ubuf().buf);
+            QGles2UniformBlockState *blockState = nullptr;
+            for (QGles2UniformBlockState &s : uniformBlockState) {
+                if (s.binding == b->binding) {
+                    blockState = &s;
+                    break;
+                }
+            }
             setUniformsFromBlock(uniforms, b->binding, bufD->data.constData(), bufD->data.size(),
-                                 quint32(viewOffset), uniformState);
+                                 quint32(viewOffset), uniformState, blockState);
         }
             break;
         case QRhiShaderResourceBinding::SampledTexture:
@@ -6955,7 +7017,9 @@ bool QGles2Buffer::create()
             qWarning("Uniform buffer: multiple usages specified, this is not supported by the OpenGL backend");
             return false;
         }
-        data.resize(nonZeroSize);
+        // Zero-filled, so bytes the application never writes (such as unused
+        // array elements) are the same in every buffer and compare equal.
+        data.fill('\0', nonZeroSize);
         return true;
     }
 
@@ -8068,6 +8132,7 @@ void QGles2GraphicsPipeline::destroy()
     pushConstantSize = 0;
     samplers.clear();
     uniformState.clear();
+    uniformBlockState.clear();
 
     QRHI_RES_RHI(QRhiGles2);
     if (rhiD) {
@@ -8221,7 +8286,7 @@ bool QGles2GraphicsPipeline::create()
         return a.offset < b.offset;
     });
 
-    QRhiGles2::setupUniformStateTracking(&uniforms, &pushConstantUniforms, &uniformState);
+    QRhiGles2::setupUniformStateTracking(&uniforms, &pushConstantUniforms, &uniformState, &uniformBlockState);
 
     currentSrb = nullptr;
     currentSrbGeneration = 0;
@@ -8261,6 +8326,7 @@ void QGles2ComputePipeline::destroy()
     pushConstantSize = 0;
     samplers.clear();
     uniformState.clear();
+    uniformBlockState.clear();
 
     QRHI_RES_RHI(QRhiGles2);
     if (rhiD) {
@@ -8338,7 +8404,7 @@ bool QGles2ComputePipeline::create()
 
     // storage images and buffers need no special steps here
 
-    QRhiGles2::setupUniformStateTracking(&uniforms, &pushConstantUniforms, &uniformState);
+    QRhiGles2::setupUniformStateTracking(&uniforms, &pushConstantUniforms, &uniformState, &uniformBlockState);
 
     currentSrb = nullptr;
     currentSrbGeneration = 0;

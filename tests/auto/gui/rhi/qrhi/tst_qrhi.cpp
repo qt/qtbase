@@ -177,6 +177,8 @@ private slots:
     void renderToTextureScissorChange();
     void renderToTextureStencilRef_data();
     void renderToTextureStencilRef();
+    void renderToTextureUniformBufferSwitch_data();
+    void renderToTextureUniformBufferSwitch();
     void renderToTextureAllUniformTypes_data();
     void renderToTextureAllUniformTypes();
     void renderToWindowSimple_data();
@@ -6246,6 +6248,186 @@ void tst_QRhi::renderToTextureStencilRef()
     }
     QCOMPARE(results[PassCount - 1].size(), outputSize);
     QCOMPARE(countPixels(results[PassCount - 1], qRgb(255, 255, 255)), pixelCount);
+}
+
+void tst_QRhi::renderToTextureUniformBufferSwitch_data()
+{
+    rhiTestData();
+}
+
+// One pipeline is used with two uniform buffers whose contents are mostly the
+// same, as with data that is shared between many draw calls, and only parts of
+// them change between draws and frames. Each draw must still see exactly the
+// contents of the buffer it uses. The OpenGL backend emulates uniform blocks
+// with individual uniforms and avoids setting members that did not change, so
+// this verifies that it does not skip a member that does.
+void tst_QRhi::renderToTextureUniformBufferSwitch()
+{
+    QFETCH(QRhi::Implementation, impl);
+    QFETCH(QRhiInitParams *, initParams);
+
+    std::unique_ptr<QRhi> rhi(QRhi::create(impl, initParams, QRhi::Flags(), nullptr));
+    if (!rhi)
+        QSKIP("QRhi could not be created, skipping testing rendering");
+
+#ifdef TST_GL
+    if (impl == QRhi::OpenGLES2) {
+        rhi->makeThreadLocalNativeContextCurrent();
+        QOpenGLContext *ctx = QOpenGLContext::currentContext();
+        // because of gl_VertexId in the shader, which is added in GLSL 130 and GLSL ES 300
+        if (!ctx || ctx->format().majorVersion() < 3)
+            QSKIP("This test needs at least OpenGL 3.0 or OpenGL ES 3.0, skipping on OpenGL");
+    }
+#endif
+
+    const QSize outputSize(64, 64);
+    std::unique_ptr<QRhiTexture> texture(rhi->newTexture(QRhiTexture::RGBA8, outputSize, 1,
+                                                         QRhiTexture::RenderTarget | QRhiTexture::UsedAsTransferSource));
+    QVERIFY(texture->create());
+
+    std::unique_ptr<QRhiTextureRenderTarget> rt(rhi->newTextureRenderTarget({ texture.get() }));
+    std::unique_ptr<QRhiRenderPassDescriptor> rpDesc(rt->newCompatibleRenderPassDescriptor());
+    rt->setRenderPassDescriptor(rpDesc.get());
+    QVERIFY(rt->create());
+
+    // Matches the uniform block in uniformblock_indexed.frag (std140).
+    struct UniformData {
+        float colors[4][4];
+        float transform[16];
+        qint32 index;
+        quint32 padding[3];
+        float tint[4];
+    };
+    static_assert(sizeof(UniformData) == 160);
+
+    std::unique_ptr<QRhiBuffer> ubufA(rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, sizeof(UniformData)));
+    QVERIFY(ubufA->create());
+    std::unique_ptr<QRhiBuffer> ubufB(rhi->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, sizeof(UniformData)));
+    QVERIFY(ubufB->create());
+
+    std::unique_ptr<QRhiShaderResourceBindings> srbA(rhi->newShaderResourceBindings());
+    srbA->setBindings({
+        QRhiShaderResourceBinding::uniformBuffer(0, QRhiShaderResourceBinding::FragmentStage, ubufA.get()),
+    });
+    QVERIFY(srbA->create());
+    std::unique_ptr<QRhiShaderResourceBindings> srbB(rhi->newShaderResourceBindings());
+    srbB->setBindings({
+        QRhiShaderResourceBinding::uniformBuffer(0, QRhiShaderResourceBinding::FragmentStage, ubufB.get()),
+    });
+    QVERIFY(srbB->create());
+
+    const QShader vs = loadShader(":/data/fullscreenquad.vert.qsb");
+    QVERIFY(vs.isValid());
+    const QShader fs = loadShader(":/data/uniformblock_indexed.frag.qsb");
+    QVERIFY(fs.isValid());
+    std::unique_ptr<QRhiGraphicsPipeline> ps(rhi->newGraphicsPipeline());
+    ps->setShaderStages({ { QRhiShaderStage::Vertex, vs }, { QRhiShaderStage::Fragment, fs } });
+    ps->setShaderResourceBindings(srbA.get());
+    ps->setRenderPassDescriptor(rpDesc.get());
+    QVERIFY(ps->create());
+
+    static const int PassCount = 9;
+    QRhiReadbackResult readResults[PassCount];
+    QImage results[PassCount];
+    QRhiCommandBuffer *cb = nullptr;
+    const QRhiViewport viewport(0, 0, float(outputSize.width()), float(outputSize.height()));
+    auto drawPass = [&](int i, QRhiShaderResourceBindings *srb, QRhiResourceUpdateBatch *updates) {
+        cb->beginPass(rt.get(), Qt::black, { 1.0f, 0 }, updates);
+        cb->setGraphicsPipeline(ps.get());
+        cb->setViewport(viewport);
+        cb->setShaderResources(srb);
+        cb->draw(3);
+        readResults[i].completed = [&readResults, &results, i] {
+            results[i] = QImage(reinterpret_cast<const uchar *>(readResults[i].data.constData()),
+                                readResults[i].pixelSize.width(), readResults[i].pixelSize.height(),
+                                QImage::Format_RGBA8888_Premultiplied);
+        };
+        QRhiResourceUpdateBatch *readbackBatch = rhi->nextResourceUpdateBatch();
+        readbackBatch->readBackTexture({ texture.get() }, &readResults[i]);
+        cb->endPass(readbackBatch);
+    };
+
+    static const float identity[16] = { 1, 0, 0, 0,  0, 1, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1 };
+    // Swaps red and blue.
+    static const float swapRedBlue[16] = { 0, 0, 1, 0,  0, 1, 0, 0,  1, 0, 0, 0,  0, 0, 0, 1 };
+    UniformData a = {
+        { { 1, 0, 0, 1 }, { 0, 1, 0, 1 }, { 0, 0, 1, 1 }, { 1, 1, 1, 1 } }, {}, 0, {}, { 1, 1, 1, 1 }
+    };
+    memcpy(a.transform, identity, sizeof(identity));
+    UniformData b = a;
+    b.index = 2;
+
+    // The two buffers differ in index only. Expected: red, blue, red.
+    QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
+    QRhiResourceUpdateBatch *updates = rhi->nextResourceUpdateBatch();
+    updates->updateDynamicBuffer(ubufA.get(), 0, sizeof(UniformData), &a);
+    updates->updateDynamicBuffer(ubufB.get(), 0, sizeof(UniformData), &b);
+    drawPass(0, srbA.get(), updates);
+    drawPass(1, srbB.get(), nullptr);
+    drawPass(2, srbA.get(), nullptr);
+    rhi->endOffscreenFrame();
+
+    // One element of the array changes in A, and the matrix in B.
+    // Expected: magenta, red (the blue swapped), magenta.
+    a.colors[0][2] = 1;
+    memcpy(b.transform, swapRedBlue, sizeof(swapRedBlue));
+    QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
+    updates = rhi->nextResourceUpdateBatch();
+    updates->updateDynamicBuffer(ubufA.get(), 0, sizeof(UniformData), &a);
+    updates->updateDynamicBuffer(ubufB.get(), 0, sizeof(UniformData), &b);
+    drawPass(3, srbA.get(), updates);
+    drawPass(4, srbB.get(), nullptr);
+    drawPass(5, srbA.get(), nullptr);
+    rhi->endOffscreenFrame();
+
+    // Only the member after the padding changes, and the padding with it.
+    // Expected: black.
+    a.tint[0] = a.tint[1] = a.tint[2] = 0;
+    a.padding[0] = a.padding[1] = a.padding[2] = 0xdeadbeef;
+    QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
+    updates = rhi->nextResourceUpdateBatch();
+    updates->updateDynamicBuffer(ubufA.get(), 0, sizeof(UniformData), &a);
+    drawPass(6, srbA.get(), updates);
+    rhi->endOffscreenFrame();
+
+    // Only the padding changes. Expected: black.
+    a.padding[1] = 0x12345678;
+    QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
+    updates = rhi->nextResourceUpdateBatch();
+    updates->updateDynamicBuffer(ubufA.get(), 0, sizeof(UniformData), &a);
+    drawPass(7, srbA.get(), updates);
+    rhi->endOffscreenFrame();
+
+    // A recreated pipeline has none of the values set before. Expected: red.
+    ps->destroy();
+    QVERIFY(ps->create());
+    QVERIFY(rhi->beginOffscreenFrame(&cb) == QRhi::FrameOpSuccess);
+    drawPass(8, srbB.get(), nullptr);
+    rhi->endOffscreenFrame();
+
+    if (rhi->backend() == QRhi::Null)
+        return;
+
+    const QRgb expected[PassCount] = {
+        qRgb(255, 0, 0), qRgb(0, 0, 255), qRgb(255, 0, 0),
+        qRgb(255, 0, 255), qRgb(255, 0, 0), qRgb(255, 0, 255),
+        qRgb(0, 0, 0), qRgb(0, 0, 0), qRgb(255, 0, 0)
+    };
+    for (int i = 0; i < PassCount; ++i) {
+        QCOMPARE(results[i].size(), outputSize);
+        for (int y = 0; y < outputSize.height(); ++y) {
+            for (int x = 0; x < outputSize.width(); ++x) {
+                const QRgb c = results[i].pixel(x, y);
+                if (qAbs(qRed(c) - qRed(expected[i])) > 1
+                        || qAbs(qGreen(c) - qGreen(expected[i])) > 1
+                        || qAbs(qBlue(c) - qBlue(expected[i])) > 1)
+                {
+                    qWarning("Pass %d: pixel (%d, %d) is %08x, expected %08x", i, x, y, c, expected[i]);
+                    QFAIL("Unexpected color");
+                }
+            }
+        }
+    }
 }
 
 void tst_QRhi::renderToTextureAllUniformTypes_data()
