@@ -69,6 +69,7 @@ private slots:
     void progressBarChangeStyle();
 #endif
     void defaultFont();
+    void itemViewItemSizeWithDecoration();
     void testDrawingShortcuts();
     void testFrameOnlyAroundContents();
 
@@ -533,6 +534,32 @@ void tst_QStyle::defaultFont()
     button.show();
     QCoreApplication::processEvents();
     QApplication::setFont(defaultFont);
+}
+
+void tst_QStyle::itemViewItemSizeWithDecoration()
+{
+    QCommonStyle style;
+    QStyleOptionViewItem option;
+    option.font = QApplication::font();
+    option.fontMetrics = QFontMetrics(option.font);
+    option.text = "text";
+    option.features |= QStyleOptionViewItem::HasDisplay;
+    option.decorationPosition = QStyleOptionViewItem::Left;
+
+    const QSize textOnly =
+            style.sizeFromContents(QStyle::CT_ItemViewItem, &option, QSize(), nullptr);
+    QVERIFY(textOnly.isValid());
+
+    option.features |= QStyleOptionViewItem::HasDecoration;
+    option.decorationSize = QSize(1, qMax(1, textOnly.height() - 1));
+    const QSize smallerDecoration =
+            style.sizeFromContents(QStyle::CT_ItemViewItem, &option, QSize(), nullptr);
+    QCOMPARE(smallerDecoration.height(), textOnly.height());
+
+    option.decorationSize = QSize(1, textOnly.height());
+    const QSize fullHeightDecoration =
+            style.sizeFromContents(QStyle::CT_ItemViewItem, &option, QSize(), nullptr);
+    QCOMPARE(fullHeightDecoration.height(), textOnly.height() + 2);
 }
 
 class DrawTextStyle : public QProxyStyle
