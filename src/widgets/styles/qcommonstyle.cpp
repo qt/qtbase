@@ -4985,7 +4985,7 @@ QSize QCommonStyle::sizeFromContents(ContentsType contentsType, const QStyleOpti
             QRect decorationRect, displayRect, checkRect;
             d->viewItemLayout(viewItemOpt, &checkRect, &decorationRect, &displayRect, true);
             size = (decorationRect|displayRect|checkRect).size();
-            if (decorationRect.isValid() && size.height() == decorationRect.height())
+            if (decorationRect.isValid() && size.height() == viewItemOpt->decorationSize.height())
                 size.rheight() += 2; // Prevent icons from overlapping.
         }
         break;
