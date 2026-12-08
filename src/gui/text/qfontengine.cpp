@@ -1952,6 +1952,29 @@ QImage QFontEngineBox::alphaMapForGlyph(glyph_t)
     return image;
 }
 
+QImage QFontEngineBox::alphaMapForGlyph(glyph_t glyph, const QTransform &t)
+{
+    if (t.type() <= QTransform::TxTranslate)
+        return alphaMapForGlyph(glyph);
+    if (glyphTransformExceedsLimit(glyph, t))
+        return QImage();
+
+    // Paint the box at final, checked size, rather than transforming a potentially huge image
+    const QTransform m = QImage::trueMatrix(t, _size, _size);
+    const QRect r = m.mapRect(QRectF(0, 0, _size, _size)).toAlignedRect();
+    QImage image(r.size(), QImage::Format_Alpha8);
+    if (image.isNull())
+        return image;
+    image.fill(0);
+    QPainter p(&image);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setTransform(m);
+    p.setPen(QPen(Qt::black, 1));
+    p.setBrush(Qt::NoBrush);
+    p.drawRect(QRectF(2.5, 2.5, _size - 5, _size - 5));
+    return image;
+}
+
 // ------------------------------------------------------------------
 // Multi engine
 // ------------------------------------------------------------------
