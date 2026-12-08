@@ -205,7 +205,7 @@ private:
     struct SystemUpdateData
     {
         WindowModeOnlySystemUpdateDataProperty<QSize> size;
-        WindowModeOnlySystemUpdateDataProperty<std::pair<QSize, QSize>> sizeLimits;
+        SystemUpdateDataProperty<std::pair<QSize, QSize>> sizeLimits;
         WindowModeOnlySystemUpdateDataProperty<std::pair<QPoint, std::optional<QOhosDisplayInfo::JsDisplayId>>> position;
         SystemUpdateDataProperty<bool> visibility;
         NoTabletSystemUpdateDataProperty<bool> backgroundTransparent;
