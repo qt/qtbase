@@ -1937,8 +1937,10 @@ void QByteArray::resizeForOverwrite(qsizetype size)
 */
 QByteArray &QByteArray::fill(char ch)
 {
-    if (size())
-        memset(begin(), ch, size());
+    if (d.needsDetach())
+        QByteArray(size(), ch).swap(*this);
+    else if (size())
+        memset(d.data(), ch, size());
     return *this;
 }
 
@@ -1956,6 +1958,10 @@ QByteArray &QByteArray::fill(char ch)
 
 QByteArray &QByteArray::fill(char ch, qsizetype size)
 {
+    if (d.needsDetach() || size > capacity()) {
+        QByteArray(size < 0 ? d.size : size, ch).swap(*this);
+        return *this;
+    }
     if (size >= 0)
         resizeForOverwrite(size);
     return fill(ch);
