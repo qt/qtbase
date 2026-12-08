@@ -961,6 +961,7 @@ function(qt_internal_export_additional_targets_file_finalizer id)
         endif()
     endforeach()
 
+    set(export_release_configs_with_default_files FALSE)
     if(active_release_configurations)
         # Use the first active release configuration as *the* release config for imported targets
         # and for QT_DEFAULT_IMPORT_CONFIGURATION.
@@ -977,7 +978,12 @@ function(qt_internal_export_additional_targets_file_finalizer id)
         unset(uc_release_cfg)
         list(GET active_configurations 0 default_cfg)
         string(TOUPPER ${default_cfg} uc_default_cfg)
-        unset(configurations_to_export)
+
+        # Export the release configurations with the files of the default configuration. With
+        # CMP0200 set to NEW, MAP_IMPORTED_CONFIG_<CONFIG> only considers configurations listed in
+        # IMPORTED_CONFIGURATIONS, so the config-less default location would never be found.
+        set(configurations_to_export Release;RelWithDebInfo;MinSizeRel)
+        set(export_release_configs_with_default_files TRUE)
     endif()
 
     set(content "# Additional target information for ${arg_EXPORT_NAME_PREFIX}
@@ -1149,10 +1155,20 @@ endif()\n")
         endif()
         foreach(config ${configurations_to_export} "")
             string(TOUPPER "${config}" ucconfig)
+            set(config_content_end "")
             if("${config}" STREQUAL "")
                 set(property_suffix "")
                 set(var_suffix "_default")
                 string(APPEND content "\n# Default configuration")
+            elseif(export_release_configs_with_default_files)
+                set(property_suffix "_${ucconfig}")
+                set(var_suffix "_default")
+                string(APPEND content "
+# Import target \"${full_target}\" for configuration \"${config}\" using the files of the default configuration
+if(NOT QT_NO_EXPORT_RELEASE_CONFIGS_IN_DEBUG_ONLY_BUILDS)
+set_property(TARGET ${full_target} APPEND PROPERTY IMPORTED_CONFIGURATIONS ${ucconfig})
+")
+                set(config_content_end "\nendif()")
             else()
                 set(property_suffix "_${ucconfig}")
                 set(var_suffix "")
@@ -1195,7 +1211,7 @@ if(_qt_imported_clr${var_suffix})
     set_property(TARGET ${full_target} PROPERTY IMPORTED_COMMON_LANGUAGE_RUNTIME${property_suffix} \"$\{_qt_imported_clr${var_suffix}}\")
 endif()")
             endif()
-            string(APPEND content "\n")
+            string(APPEND content "${config_content_end}\n")
         endforeach()
     endforeach()
 
