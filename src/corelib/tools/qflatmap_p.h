@@ -404,7 +404,7 @@ public:
         ensureOrderedUnique();
     }
 
-    explicit QFlatMap(std::initializer_list<value_type> lst)
+    Q_IMPLICIT QFlatMap(std::initializer_list<value_type> lst)
         : QFlatMap(lst.begin(), lst.end())
     {
     }
