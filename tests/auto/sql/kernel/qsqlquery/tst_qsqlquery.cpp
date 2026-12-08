@@ -42,6 +42,8 @@ private slots:
     void isSelect();
     void numRowsAffected_data() { generic_data(); }
     void numRowsAffected();
+    void numRowsAffected_isolation_data() { generic_data("QSQLITE"); }
+    void numRowsAffected_isolation();
     void size_data() { generic_data(); }
     void size();
     void isNull_data() { generic_data(); }
@@ -1238,6 +1240,43 @@ void tst_QSqlQuery::numRowsAffected()
                          .arg(qtest)));
     QCOMPARE(q2.numRowsAffected(), 1);
     QCOMPARE(q2.numRowsAffected(), 1); // yes, we check twice
+}
+
+void tst_QSqlQuery::numRowsAffected_isolation()
+{
+    QFETCH(QString, dbName);
+    QSqlDatabase db = QSqlDatabase::database(dbName);
+    CHECK_DATABASE(db);
+
+    TableScope ts(db, "tst_numrows_iso", __FILE__);
+    const QString t = ts.tableName();
+
+    QSqlQuery setup(db);
+    QVERIFY_SQL(setup, exec(QLatin1String("CREATE TABLE %1 (id INTEGER PRIMARY KEY, v INTEGER)")
+                            .arg(t)));
+    QVERIFY_SQL(setup, exec(QLatin1String("INSERT INTO %1 (id, v) VALUES (1, 0)").arg(t)));
+    QVERIFY_SQL(setup, exec(QLatin1String("INSERT INTO %1 (id, v) VALUES (2, 0)").arg(t)));
+    QVERIFY_SQL(setup, exec(QLatin1String("INSERT INTO %1 (id, v) VALUES (3, 0)").arg(t)));
+
+    QSqlQuery q1(db);
+    QVERIFY_SQL(q1, exec(QLatin1String("UPDATE %1 SET v = v + 1").arg(t)));
+    QCOMPARE(q1.numRowsAffected(), 3);
+
+    QSqlQuery q2(db);
+    QVERIFY_SQL(q2, exec(QLatin1String("DELETE FROM %1 WHERE id = 999").arg(t)));
+    QCOMPARE(q2.numRowsAffected(), 0);
+
+    QCOMPARE(q1.numRowsAffected(), 3);
+
+    QSqlQuery q3(db);
+    QVERIFY_SQL(q3, exec(QLatin1String("UPDATE %1 SET v = v + 1").arg(t)));
+    QCOMPARE(q3.numRowsAffected(), 3);
+
+    QSqlQuery q4(db);
+    QVERIFY_SQL(q4, exec(QLatin1String("INSERT INTO %1 (id, v) VALUES (1000, 0)").arg(t)));
+    QCOMPARE(q4.numRowsAffected(), 1);
+
+    QCOMPARE(q3.numRowsAffected(), 3);
 }
 
 void tst_QSqlQuery::size()
