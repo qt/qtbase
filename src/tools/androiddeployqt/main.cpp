@@ -24,6 +24,7 @@
 #if QT_CONFIG(process)
 #include <QProcess>
 #endif
+#include <QtCore/private/qenumindexedarray_p.h>
 
 #include <depfile_shared.h>
 #include <shellquote_shared.h>
@@ -3255,7 +3256,9 @@ enum PackageType {
     AAB,
     AAR,
     UnsignedAPK,
-    SignedAPK
+    SignedAPK,
+
+    NumPackageNames
 };
 
 QString packagePath(const Options &options, PackageType packageType)
@@ -3264,12 +3267,12 @@ QString packagePath(const Options &options, PackageType packageType)
     if (options.buildAar)
         packageType = AAR;
 
-    static const QHash<PackageType, QLatin1StringView> packageTypeToPath{
+    constexpr QEnumIndexedArrayFor<QLatin1StringView, NumPackageNames> packageTypeToPath = {{{
         { AAB, "bundle"_L1 }, { AAR, "aar"_L1 }, { UnsignedAPK, "apk"_L1 }, { SignedAPK, "apk"_L1 }
-    };
-    static const QHash<PackageType, QLatin1StringView> packageTypeToExtension{
+    }}};
+    constexpr QEnumIndexedArrayFor<QLatin1StringView, NumPackageNames> packageTypeToExtension = {{{
         { AAB, "aab"_L1 }, { AAR, "aar"_L1 }, { UnsignedAPK, "apk"_L1 }, { SignedAPK, "apk"_L1 }
-    };
+    }}};
 
     const QString buildType(options.releasePackage ? "release"_L1 : "debug"_L1);
     QString signedSuffix;
