@@ -85,6 +85,9 @@ private slots:
     void dump();
     void init();
     void testDefaultLocations();
+#ifdef Q_OS_MACOS
+    void testFontsLocation();
+#endif
     void testCustomLocations();
     void enableTestMode();
     void testLocateAll();
@@ -207,6 +210,15 @@ void tst_qstandardpaths::init()
     QCoreApplication::setOrganizationName(org);
     QCoreApplication::setApplicationName(app);
 }
+
+#ifdef Q_OS_MACOS
+void tst_qstandardpaths::testFontsLocation()
+{
+    const QStringList locations = QStandardPaths::standardLocations(QStandardPaths::FontsLocation);
+    QVERIFY2(locations.contains("/System/Library/Fonts"_L1),
+             qPrintable(locations.join(QLatin1Char('\n'))));
+}
+#endif
 
 void tst_qstandardpaths::testDefaultLocations()
 {
