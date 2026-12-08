@@ -98,8 +98,8 @@ void QTriangulatingStroker::process(const QVectorPath &path, const QPen &pen, co
         m_curvyness_mul = CURVE_FLATNESS / m_inv_scale;
         m_roundness = 1;
     } else if (cosmetic) {
-        m_curvyness_add = realWidth / 2;
-        m_curvyness_mul = float(CURVE_FLATNESS);
+        m_curvyness_add = m_width;
+        m_curvyness_mul = CURVE_FLATNESS / m_inv_scale;
         m_roundness = qMax<int>(4, realWidth * CURVE_FLATNESS);
     } else {
         m_curvyness_add = m_width;
@@ -535,8 +535,8 @@ void QDashedStrokeProcessor::process(const QVectorPath &path, const QPen &pen, c
         curvynessAdd = 0.5;
         curvynessMul = CURVE_FLATNESS / m_inv_scale;
     } else if (cosmetic) {
-        curvynessAdd= width / 2;
-        curvynessMul= float(CURVE_FLATNESS);
+        curvynessAdd = width / 2 * m_inv_scale;
+        curvynessMul = CURVE_FLATNESS / m_inv_scale;
     } else {
         curvynessAdd = width * m_inv_scale;
         curvynessMul = CURVE_FLATNESS / m_inv_scale;
