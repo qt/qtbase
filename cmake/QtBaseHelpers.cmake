@@ -131,8 +131,8 @@ macro(qt_internal_qtbase_pre_project_setup)
 endmacro()
 
 macro(qt_internal_qtbase_install_mkspecs)
-    # As long as we use the mkspecs (for qplatformdefs.h), we need to always
-    # install it, especially when cross-compiling.
+    # qmake and projects that include qplatformdefs.h need the mkspecs, so always install them,
+    # especially when cross-compiling.
     set(mkspecs_install_dir "${INSTALL_MKSPECSDIR}")
     qt_path_join(mkspecs_install_dir ${QT_INSTALL_DIR} ${mkspecs_install_dir})
 

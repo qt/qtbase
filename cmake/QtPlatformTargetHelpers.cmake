@@ -11,11 +11,16 @@ function(qt_internal_setup_public_platform_target)
 
     ## QtPlatform Target:
     qt_internal_add_platform_target(Platform)
+
+    # The mkspec directory provides qplatformdefs.h to projects using Qt. Qt itself doesn't use it.
+    # The relative install path must be prefixed explicitly, because it's wrapped in a genex.
+    set(is_not_internal_target "$<NOT:$<BOOL:$<TARGET_PROPERTY:_qt_is_internal_target>>>")
+    set(install_definition_dir "$<INSTALL_PREFIX>/${install_interface_definition_dir}")
     target_include_directories(Platform
         INTERFACE
-        $<BUILD_INTERFACE:${build_interface_definition_dir}>
+        $<BUILD_INTERFACE:$<${is_not_internal_target}:${build_interface_definition_dir}>>
         $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>
-        $<INSTALL_INTERFACE:${install_interface_definition_dir}>
+        $<INSTALL_INTERFACE:$<${is_not_internal_target}:${install_definition_dir}>>
         )
 
     if(QT_FEATURE_framework)
@@ -88,7 +93,10 @@ function(qt_internal_setup_public_platform_target)
     # By default enable unicode on WIN32 platforms for both Qt and Qt consumers. Can be opted out.
     qt_internal_enable_unicode_defines(Platform)
 
-    # Generate a pkgconfig for Qt::Platform.
+    # Generate a pkgconfig for Qt::Platform. It can't evaluate the genex around the mkspec
+    # directory, so pass that directory separately.
+    set_property(TARGET Platform PROPERTY
+        _qt_pkg_config_include_dirs "${install_interface_definition_dir}")
     qt_internal_generate_pkg_config_file(Platform)
 
     qt_internal_add_sbom(Platform
