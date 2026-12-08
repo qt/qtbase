@@ -1,0 +1,31 @@
+# Version: 1
+# CheckVsReference: 1%
+
+# Curves stroked with wide cosmetic pens in a scaled coordinate system
+
+setRenderHint Antialiasing true
+setBrush darkred SolidPattern
+
+translate 10 10
+setPen black 3 SolidLine FlatCap MiterJoin
+pen_setCosmetic true
+
+begin_block shapes
+  save
+    scale 8 8
+    drawEllipse 1 1 20 20
+    drawEllipse 6 6 10 10
+    translate 24 0
+    drawRoundedRect 1 1 30 20 6 6
+  restore
+end_block
+
+translate 0 180
+setPen black 6 DashLine FlatCap MiterJoin
+pen_setCosmetic true
+repeat_block shapes
+
+translate 0 180
+setPen black 2 SolidLine FlatCap MiterJoin
+pen_setCosmetic true
+repeat_block shapes
