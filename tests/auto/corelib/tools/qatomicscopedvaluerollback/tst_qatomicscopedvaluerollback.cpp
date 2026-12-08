@@ -204,6 +204,11 @@ void tst_QAtomicScopedValueRollback::mixedTypes()
             QCOMPARE(a.loadRelaxed(), &j);
         }
         QCOMPARE(a.loadRelaxed(), &i);
+        {
+            QAtomicScopedValueRollback rb(a, nullptr);
+            QCOMPARE(a.loadRelaxed(), nullptr);
+        }
+        QCOMPARE(a.loadRelaxed(), &i);
     }
     {
         int i = 10'000;
@@ -217,6 +222,11 @@ void tst_QAtomicScopedValueRollback::mixedTypes()
         {
             QAtomicScopedValueRollback rb(a, Wrap{&j}, relaxed);
             QCOMPARE(a.loadRelaxed(), &j);
+        }
+        QCOMPARE(a.loadRelaxed(), &i);
+        {
+            QAtomicScopedValueRollback rb(a, nullptr);
+            QCOMPARE(a.loadRelaxed(), nullptr);
         }
         QCOMPARE(a.loadRelaxed(), &i);
     }
