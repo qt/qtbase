@@ -1251,6 +1251,7 @@ qt_feature("tslib" PRIVATE
 qt_feature("tuiotouch" PRIVATE
     LABEL "TuioTouch"
     PURPOSE "Provides the TuioTouch input plugin."
+    AUTODETECT QT_FEATURE_developer_build
     CONDITION QT_FEATURE_network AND QT_FEATURE_udpsocket
 )
 qt_feature("xcb" PUBLIC
