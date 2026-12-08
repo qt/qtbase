@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only
 
 #include <QTest>
+
 #include <QtCore/QScopedValueRollback>
+
+#include <memory>
 
 /*!
  \class tst_QScopedValueRollback
