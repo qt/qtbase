@@ -6305,6 +6305,10 @@ void QString::chop(qsizetype n)
 
 QString& QString::fill(QChar ch, qsizetype size)
 {
+    if (d.needsDetach() || size > capacity()) {
+        QString(size < 0 ? d.size : size, ch).swap(*this);
+        return *this;
+    }
     resize(size < 0 ? d.size : size);
     if (d.size)
         std::fill(d.data(), d.data() + d.size, ch.unicode());
