@@ -22,3 +22,7 @@ qt_internal_extend_target(tst_qtcpsocket CONDITION WIN32
     LIBRARIES
         ws2_32
 )
+
+if(NOT VXWORKS AND QT_FEATURE_process)
+    add_dependencies(tst_qtcpsocket stressTest)
+endif()
