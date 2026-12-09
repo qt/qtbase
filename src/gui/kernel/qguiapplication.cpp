@@ -1348,13 +1348,16 @@ static void init_platform(const QString &pluginNamesWithArguments, const QString
         QGuiApplicationPrivate::platform_integration = QPlatformIntegrationFactory::create(name, arguments, argc, argv, platformPluginPath);
         if (Q_UNLIKELY(!QGuiApplicationPrivate::platform_integration)) {
             if (availablePlugins.contains(name)) {
-                if (name == QStringLiteral("xcb") && QVersionNumber::compare(QLibraryInfo::version(), QVersionNumber(6, 5, 0)) >= 0) {
-                    qCWarning(lcQpaPluginLoading).nospace().noquote()
-                            << "From 6.5.0, xcb-cursor0 or libxcb-cursor0 is needed to load the Qt xcb platform plugin.";
-                }
                 qCInfo(lcQpaPluginLoading).nospace().noquote()
                         << "Could not load the Qt platform plugin \"" << name << "\" in \""
                         << QDir::toNativeSeparators(platformPluginPath) << "\" even though it was found.";
+                if (name == QStringLiteral("xcb") && QVersionNumber::compare(QLibraryInfo::version(), QVersionNumber(6, 5, 0)) >= 0) {
+                    qCWarning(lcQpaPluginLoading).nospace().noquote()
+                            << "This may be caused by missing dependencies. Since Qt 6.5, the xcb "
+                               "platform plugin requires the xcb-cursor library (xcb-cursor0 or "
+                               "libxcb-cursor0), but a different library may be missing as well. "
+                               "Run ldd on the plugin to see which libraries cannot be found.";
+                }
             } else {
                 qCWarning(lcQpaPluginLoading).nospace().noquote()
                         << "Could not find the Qt platform plugin \"" << name << "\" in \""
