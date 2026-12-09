@@ -136,6 +136,7 @@ protected:
     void setWindowGeometryFromOhos(const QRect &nativeWindowDrawGeometry);
     QRect lastReportedWindowGeometry() const;
     const QPlatformScreen *geometryConversionScreen(const QRect &rect) const;
+    void resetRequestedWindowFrameGeometryToCurrent();
     void notifyWindowDestroyedFromOhos();
     bool checkWindowAcceptsFocus() const;
     bool checkWindowAcceptsInput() const;
