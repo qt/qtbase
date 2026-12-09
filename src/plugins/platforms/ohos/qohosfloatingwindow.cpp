@@ -108,10 +108,15 @@ QRect QOhosFloatingWindow::normalGeometry() const
 
 void QOhosFloatingWindow::setVisible(bool visible)
 {
-    if (!visible)
+    if (!visible) {
+        if (m_view->viewType() != QOhosView::ViewType::EmbeddedWindow
+            && isFloatingAsRequestedAndReported()) {
+            resetRequestedWindowFrameGeometryToCurrent();
+        }
         m_view->hide();
-    else
+    } else {
         m_view->showImmediate();
+    }
     startAsyncWaitForNodeResizeIfNeeded();
 }
 
