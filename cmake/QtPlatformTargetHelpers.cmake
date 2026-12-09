@@ -25,9 +25,11 @@ function(qt_internal_setup_public_platform_target)
         # dirs; otherwise a prefixed include like <QtCore/qstring.h> would resolve to a forwarding
         # header instead of directly to the framework. Emit it as -idirafter (the compiler's
         # "after" group) which is guaranteed to be searched last, while still being considered
-        # a system include directory.
+        # a system include directory. Swift doesn't understand -idirafter, so pass it on to
+        # Swift's Clang importer via -Xcc instead.
         target_compile_options(Platform INTERFACE
-            "$<INSTALL_INTERFACE:SHELL:-idirafter $<INSTALL_PREFIX>/${INSTALL_INCLUDEDIR}>")
+            "$<INSTALL_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:SHELL:-idirafter $<INSTALL_PREFIX>/${INSTALL_INCLUDEDIR}>>"
+            "$<INSTALL_INTERFACE:$<$<COMPILE_LANGUAGE:Swift>:SHELL:-Xcc -idirafter -Xcc $<INSTALL_PREFIX>/${INSTALL_INCLUDEDIR}>>")
     else()
         target_include_directories(Platform INTERFACE
             $<INSTALL_INTERFACE:${INSTALL_INCLUDEDIR}>)
