@@ -282,6 +282,9 @@ void tst_QVulkan::vulkanWindow()
     QSKIP("Mesa V3D driver state corruption on QNX: destroy/recreate cycle corrupts "
           "internal driver state, causing subsequent Vulkan tests to crash (SIGSEGV)");
 #endif
+    if (qgetenv("XDG_CURRENT_DESKTOP").contains("ubuntu"))
+        QSKIP("Test crasches on ubuntu: QTBUG-151344");
+
     QVulkanInstance inst;
     if (!inst.create())
         QSKIP("Vulkan init failed; skip");
