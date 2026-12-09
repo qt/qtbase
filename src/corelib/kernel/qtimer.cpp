@@ -494,6 +494,9 @@ void QTimer::singleShot(std::chrono::nanoseconds ns, Qt::TimerType timerType,
 
     The \a interval parameter can be an \c int (interpreted as a millisecond
     count) or a \c std::chrono type that implicitly converts to nanoseconds.
+    For the overloads without the \a timerType parameter, this function will
+    choose a type of \c PreciseTimer if \a interval is below a certain
+    threshold (currently, 2 seconds).
 
     \include timers-common.qdocinc negative-intervals-not-allowed
 
