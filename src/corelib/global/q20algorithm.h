@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <QtCore/q20functional.h>
+#include <QtCore/q20iterator.h>
 
 //
 //  W A R N I N G
@@ -184,6 +185,92 @@ using std::ranges::none_of;
         return true;
     }
 } none_of;
+#endif // __cpp_lib_ranges
+} // namespace q20::ranges
+
+namespace q20::ranges {
+// like std::ranges::{upper,lower}_bound, just unconstrained, so no range-overload
+#ifdef __cpp_lib_ranges
+using std::ranges::lower_bound;
+using std::ranges::upper_bound;
+#else
+namespace lb_detail {
+// Adapted from EoP Chapter 6.6 "Forward Iterators":
+// https://elementsofprogramming.com/eop_coloredlinks.pdf
+// with projection added
+
+template <typename T, typename Compare>
+constexpr auto lower_bound_predicate(const T &value, Compare comp)
+{
+    return [&value, comp] (const auto &x) { return q20::invoke(comp, x, value); };
+}
+
+template <typename T, typename Compare>
+constexpr auto upper_bound_predicate(const T &value, Compare comp)
+{
+    return [&value, comp] (const auto &x) { return !q20::invoke(comp, value, x); };
+}
+
+template <typename ForwardIterator, typename Size, typename Projection, typename UnaryPredicate>
+constexpr ForwardIterator
+partition_point_n(ForwardIterator first, Size n, UnaryPredicate p, Projection proj)
+{
+    while (n) {
+        const Size h = n / 2;
+        const auto mid = q20::ranges::next(first, h);
+        if (!q20::invoke(p, q20::invoke(proj, *mid))) {
+            n = h;
+        } else {
+            n -= h + 1;
+            first = q20::ranges::next(mid);
+        }
+    }
+    return first;
+}
+
+template <typename ForwardIterator, typename Size, typename T, typename Projection, typename Compare>
+constexpr ForwardIterator
+lower_bound_n(ForwardIterator first, Size n, const T &value, Compare comp, Projection proj)
+{
+    return lb_detail::partition_point_n(first, n,
+                                        lb_detail::lower_bound_predicate(value, comp),
+                                        proj);
+}
+
+template <typename ForwardIterator, typename Size, typename T, typename Projection, typename Compare>
+constexpr ForwardIterator
+upper_bound_n(ForwardIterator first, Size n, const T &value, Compare comp, Projection proj)
+{
+    return lb_detail::partition_point_n(first, n,
+                                        lb_detail::upper_bound_predicate(value, comp),
+                                        proj);
+}
+
+} // namespace lb_detail
+
+[[maybe_unused]] inline constexpr struct { // Niebloid
+    template <typename ForwardIterator, typename Sentinel,
+              typename T, typename Projection = q20::identity, typename Compare = std::less<>>
+    [[maybe_unused]] constexpr ForwardIterator
+    operator()(ForwardIterator first, Sentinel last, const T &value, Compare comp = {}, Projection proj = {}) const
+    {
+        return lb_detail::lower_bound_n(first, q20::ranges::distance(first, last),
+                                        value, comp, proj);
+    }
+} lower_bound;
+
+[[maybe_unused]] inline constexpr struct { // Niebloid
+    template <typename ForwardIterator, typename Sentinel,
+              typename T, typename Projection = q20::identity, typename Compare = std::less<>>
+    [[maybe_unused]] constexpr ForwardIterator
+    operator()(ForwardIterator first, Sentinel last, const T &value, Compare comp = {}, Projection proj = {}) const
+    {
+        return lb_detail::upper_bound_n(first, q20::ranges::distance(first, last),
+                                        value, comp, proj);
+    }
+} upper_bound;
+
+
 #endif // __cpp_lib_ranges
 } // namespace q20::ranges
 
