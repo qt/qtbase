@@ -275,6 +275,7 @@ bool readDependenciesFromElf(Options *options, const QString &fileName,
 
 QString architectureFromName(const QString &name)
 {
+    static const
     QRegularExpression architecture(QStringLiteral("_(armeabi-v7a|arm64-v8a|x86|x86_64).so$"));
     auto match = architecture.match(name);
     if (!match.hasMatch())
@@ -1825,6 +1826,7 @@ bool updateFile(const QString &fileName, const QHash<QString, QString> &replacem
 
         // Remove leftover empty lines after replacements, for example,
         // in case of setting the app icon.
+        static const
         QRegularExpression emptyLinesRegex("\\n\\s+\\n"_L1);
         contents = QString::fromUtf8(contents).replace(emptyLinesRegex, "\n"_L1).toUtf8();
 
