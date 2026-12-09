@@ -5,6 +5,19 @@
 
 #include <QTest>
 
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QSet>
+
+constexpr int GET_PERMISSIONS(0x00001000);
+
+using namespace QNativeInterface;
+using namespace Qt::StringLiterals;
+
+Q_DECLARE_JNI_CLASS(PackageManager, "android/content/pm/PackageManager")
+Q_DECLARE_JNI_CLASS(PackageInfo, "android/content/pm/PackageInfo")
+#endif
+
 struct DummyPermission // a minimal QPermission-compatible type
 {
     using QtPermissionHelper = void;
@@ -30,7 +43,16 @@ private Q_SLOTS:
     void functorWithContextInThread();
     void receiverInThread();
     void destroyedContextObject();
+
+#ifdef Q_OS_ANDROID
+    void androidCheckExpectedDefaults();
+    void androidCheckNonExisting();
+    void androidCheckNonDefaultPermissions();
+#endif
 private:
+#ifdef Q_OS_ANDROID
+    static QJniArray<QString> requestedPermissions();
+#endif
     template <typename T>
     void converting_impl() const;
 };
@@ -279,6 +301,53 @@ void tst_QPermission::destroyedContextObject()
     QTest::qWait(100);
     QVERIFY(!permissionReceived);
 }
+
+#ifdef Q_OS_ANDROID
+QJniArray<QString> tst_QPermission::requestedPermissions()
+{
+    QJniObject appCtx = QAndroidApplication::context();
+    const auto packageName = appCtx.callMethod<QString>("getPackageName");
+    const auto packageManager = appCtx.callMethod<QtJniTypes::PackageManager>("getPackageManager");
+    const auto packageInfo = QJniObject(packageManager.callMethod<QtJniTypes::PackageInfo>(
+            "getPackageInfo", packageName, jint(GET_PERMISSIONS)));
+    return packageInfo.getField<QJniArray<QString>>("requestedPermissions");
+}
+
+void tst_QPermission::androidCheckExpectedDefaults()
+{
+    QSet<QString> expectedDefaults{ "android.permission.INTERNET"_L1,
+                                    "android.permission.WRITE_EXTERNAL_STORAGE"_L1,
+                                    "android.permission.READ_EXTERNAL_STORAGE"_L1 };
+
+    const auto permissions = requestedPermissions();
+    QVERIFY(permissions.isValid());
+    for (const auto &permission : permissions)
+        expectedDefaults.remove(permission);
+
+    QVERIFY(expectedDefaults.empty());
+}
+
+void tst_QPermission::androidCheckNonExisting()
+{
+    const auto permissions = requestedPermissions();
+    QVERIFY(permissions.isValid());
+    for (const auto &permission : permissions)
+        QCOMPARE_NE(permission, "android.permission.BLUETOOTH_SCAN");
+}
+
+void tst_QPermission::androidCheckNonDefaultPermissions()
+{
+    const auto permissions = requestedPermissions();
+    QVERIFY(permissions.isValid());
+    bool hasNonDefaultPermissions = false;
+    for (const auto &permission : permissions) {
+        if (permission == "android.permission.ACCESS_COARSE_LOCATION")
+            hasNonDefaultPermissions = true;
+    }
+
+    QVERIFY(hasNonDefaultPermissions);
+}
+#endif // Q_OS_ANDROID
 
 QTEST_APPLESS_MAIN(tst_QPermission)
 #include "tst_qpermission.moc"

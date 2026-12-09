@@ -1,7 +1,6 @@
 # Copyright (C) 2025 The Qt Company Ltd.
 # SPDX-License-Identifier: BSD-3-Clause
 
-add_subdirectory(permissions)
 add_subdirectory(package_source_dir)
 
 if(QT_ANDROID_TEST_APK_SPLITS)

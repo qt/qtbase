@@ -17,3 +17,15 @@ qt_internal_add_test(tst_qpermission
     LIBRARIES
         Qt::Core
 )
+
+if(ANDROID)
+    qt_add_android_permission(tst_qpermission
+        NAME android.permission.ACCESS_COARSE_LOCATION
+    )
+
+    qt_add_android_permission(tst_qpermission
+        NAME android.permission.ACCESS_FINE_LOCATION
+        ATTRIBUTES
+            maxSdkVersion 31
+    )
+endif()
