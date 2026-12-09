@@ -3086,7 +3086,6 @@ static QStringList libraryPathsLocked()
 
 
 /*!
-
     Sets the list of directories to search when loading plugins with
     QLibrary to \a paths. All existing paths will be deleted and the
     path list will consist of the paths given in \a paths and the path
@@ -3097,6 +3096,11 @@ static QStringList libraryPathsLocked()
 
     \warning QLibrary does not currently use the given paths to look
     up non-absolute library paths.
+
+    \note This function is not thread-safe: it will cause Qt to re-scan all its
+    plugins given the paths provided. Call this function only before starting
+    any threads (this includes any background threads started by Qt GUI
+    functionality).
 
     \sa libraryPaths(), addLibraryPath(), removeLibraryPath(), QLibrary
  */
@@ -3136,6 +3140,11 @@ void QCoreApplication::setLibraryPaths(const QStringList &paths)
 
   \warning QLibrary does not currently use the given path to look
   up non-absolute library paths.
+
+  \note This function is not thread-safe: it will cause Qt to re-scan all its
+  plugins given the paths added. Call this function only before starting any
+  threads (this includes any background threads started by Qt GUI
+  functionality).
 
   \sa removeLibraryPath(), libraryPaths(), setLibraryPaths()
  */
