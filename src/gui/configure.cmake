@@ -1798,7 +1798,10 @@ qt_configure_add_report_entry(
 )
 qt_configure_add_report_entry(
     TYPE ERROR
-    MESSAGE "The OpenGL functionality tests failed! You might need to modify the OpenGL package search path by setting the OpenGL_DIR CMake variable to the OpenGL library's installation directory."
+    MESSAGE "The OpenGL functionality tests failed! You might need to modify the OpenGL package
+search path by setting the OpenGL_DIR CMake variable to the OpenGL library's installation
+directory. To build Qt without OpenGL, pass -no-opengl to configure, or -DINPUT_opengl=no when
+calling CMake directly."
     CONDITION QT_FEATURE_gui AND NOT WATCHOS AND NOT VISIONOS AND ( NOT INPUT_opengl STREQUAL 'no' ) AND NOT QT_FEATURE_opengl_desktop AND NOT QT_FEATURE_opengles2 AND NOT QT_FEATURE_opengl_dynamic
 )
 qt_configure_add_report_entry(
