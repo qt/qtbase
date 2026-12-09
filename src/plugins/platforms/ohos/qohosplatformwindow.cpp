@@ -252,6 +252,11 @@ const QPlatformScreen *QOhosPlatformWindow::geometryConversionScreen(const QRect
     return QPlatformWindow::screen();
 }
 
+void QOhosPlatformWindow::resetRequestedWindowFrameGeometryToCurrent()
+{
+    m_lastRequestedWindowFrameGeometry = geometry().marginsAdded(frameMargins());
+}
+
 void QOhosPlatformWindow::propagateSizeHints()
 {
     auto *view = ownedViewOrNull();
