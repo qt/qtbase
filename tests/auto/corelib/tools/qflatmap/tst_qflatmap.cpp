@@ -14,7 +14,10 @@
 #include <algorithm>
 #include <array>
 #include <list>
+#include <string_view>
 #include <tuple>
+
+using namespace std::string_view_literals;
 
 static constexpr bool is_even(int n) { return n % 2 == 0; }
 static constexpr bool is_empty(QAnyStringView v) { return v.isEmpty(); }
@@ -873,6 +876,26 @@ void tst_QFlatMap::constExpr()
         static_assert(m.value(5) == 0);
         static_assert(m.value(5, -1) == -1);
         static_assert(m[3] == 30);
+    }
+    // qMakeStaticFlatMap() deduces N and (in constant evaluation) checks that the keys are sorted:
+    {
+        constexpr auto m = qMakeStaticFlatMap<std::string_view, std::string_view, std::less<>>({
+            {"aarch64", "arm64-v8a"},
+            {"arm", "armeabi-v7a"},
+            {"i386", "x86"},
+            {"x86_64", "x86_64"},
+        });
+        static_assert(m.size() == 4);
+        static_assert(m.find("i386"sv).value() == "x86"sv);
+        static_assert(m.value("arm"sv) == "armeabi-v7a"sv);
+        static_assert(m.find("nope"sv) == m.end());
+    }
+    // and it works at run-time, too:
+    {
+        const auto m = qMakeStaticFlatMap<int, QByteArrayView>({ {1, "one"}, {2, "two"} });
+        QCOMPARE_EQ(m.size(), 2U);
+        QCOMPARE_EQ(m.value(2), "two");
+        QVERIFY(!m.contains(3));
     }
 }
 

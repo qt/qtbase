@@ -22,6 +22,7 @@
 #include "private/qglobal_p.h"
 
 #include <QtCore/q20algorithm.h>
+#include <array>
 #include <functional>
 #include <initializer_list>
 #include <iterator>
@@ -1103,6 +1104,49 @@ template <class Key, class T,
           qsizetype N = QVarLengthArrayDefaultPrealloc,
           class Compare = std::less<Key>>
 using QVarLengthFlatMap = QFlatMap<Key, T, Compare, QVarLengthArray<Key, N>, QVarLengthArray<T, N>>;
+
+namespace QtFlatMapPrivate {
+template <class Key, class T, size_t N, class Compare, size_t...Is>
+constexpr QFlatMap<Key, T, Compare, std::array<Key, N>, std::array<T, N>>
+qMakeStaticFlatMapImpl(const std::pair<Key, T> (&il)[N], Compare cmp,
+                       std::index_sequence<Is...>)
+{
+    using Keys = std::array<Key, N>;
+    using Values = std::array<T, N>;
+    using FlatMap = QFlatMap<Key, T, Compare, Keys, Values>;
+    Keys keys = { il[Is].first... };
+    Values values = { il[Is].second... };
+    return FlatMap{Qt::OrderedUniqueRange, std::move(keys), std::move(values), cmp};
+}
+} // namespace QtFlatMapPrivate
+
+// This should just be <Compare = std::less<Key>> and (Compare cmp = {}),
+// but MSVC 2022 doesn't like it; we need to emulate, and that needs a total
+// of three overloads:
+// - One for a deduced Compare cmp passed as a function argument
+// - One for a defaulted cmp with Compare passed as an explicit template argument
+// - One for a defaulted Compare and a defaulted cmp
+template <class Key, class T, class Compare, size_t N>
+constexpr auto qMakeStaticFlatMap(const std::pair<Key, T> (&il)[N], Compare cmp)
+    -> QFlatMap<Key, T, Compare, std::array<Key, N>, std::array<T, N>>
+{
+    return QtFlatMapPrivate::qMakeStaticFlatMapImpl(il, std::move(cmp),
+                                                    std::make_index_sequence<N>{});
+}
+
+template <class Key, class T, class Compare, size_t N>
+constexpr auto qMakeStaticFlatMap(const std::pair<Key, T> (&il)[N])
+    -> QFlatMap<Key, T, Compare, std::array<Key, N>, std::array<T, N>>
+{
+    return QT_PREPEND_NAMESPACE(qMakeStaticFlatMap)(il, Compare{});
+}
+
+template <class Key, class T, size_t N>
+constexpr auto qMakeStaticFlatMap(const std::pair<Key, T> (&il)[N])
+    -> QFlatMap<Key, T, std::less<Key>, std::array<Key, N>, std::array<T, N>>
+{
+    return QT_PREPEND_NAMESPACE(qMakeStaticFlatMap)(il, std::less<Key>{});
+}
 
 QT_END_NAMESPACE
 
