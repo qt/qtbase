@@ -273,7 +273,7 @@ template <typename T>
 struct ArrowProxy
 {
     T t;
-    T *operator->() noexcept { return &t; }
+    constexpr T *operator->() noexcept { return &t; }
 };
 
 template <typename Iterator>

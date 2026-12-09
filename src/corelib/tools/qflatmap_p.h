@@ -21,7 +21,7 @@
 #include <QtCore/qtclasshelpermacros.h>
 #include "private/qglobal_p.h"
 
-#include <algorithm>
+#include <QtCore/q20algorithm.h>
 #include <functional>
 #include <initializer_list>
 #include <iterator>
@@ -55,8 +55,8 @@ template <class Key, class T, class Compare>
 class QFlatMapValueCompare : protected Compare
 {
 public:
-    QFlatMapValueCompare() = default;
-    QFlatMapValueCompare(const Compare &key_compare)
+    constexpr QFlatMapValueCompare() = default;
+    constexpr QFlatMapValueCompare(const Compare &key_compare)
         : Compare(key_compare)
     {
     }
@@ -65,7 +65,7 @@ public:
     static constexpr bool is_comparator_noexcept = noexcept(
         std::declval<Compare>()(std::declval<const Key &>(), std::declval<const Key &>()));
 
-    bool operator()(const value_type &lhs, const value_type &rhs) const
+    constexpr bool operator()(const value_type &lhs, const value_type &rhs) const
         noexcept(is_comparator_noexcept)
     {
         return Compare::operator()(lhs.first, rhs.first);
@@ -111,38 +111,38 @@ public:
 
         iterator() = default;
 
-        iterator(containers *ac, size_type ai)
+        constexpr iterator(containers *ac, size_type ai)
             : c(ac), i(ai)
         {
         }
 
-        reference operator*() const
+        constexpr reference operator*() const
         {
             return { c->keys[i], c->values[i] };
         }
 
-        pointer operator->() const
+        constexpr pointer operator->() const
         {
             return { operator*() };
         }
 
-        bool operator==(const iterator &o) const
+        constexpr bool operator==(const iterator &o) const
         {
             return c == o.c && i == o.i;
         }
 
-        bool operator!=(const iterator &o) const
+        constexpr bool operator!=(const iterator &o) const
         {
             return !operator==(o);
         }
 
-        iterator &operator++()
+        constexpr iterator &operator++()
         {
             ++i;
             return *this;
         }
 
-        iterator operator++(int)
+        constexpr iterator operator++(int)
         {
 
             iterator r = *this;
@@ -150,81 +150,81 @@ public:
             return r;
         }
 
-        iterator &operator--()
+        constexpr iterator &operator--()
         {
             --i;
             return *this;
         }
 
-        iterator operator--(int)
+        constexpr iterator operator--(int)
         {
             iterator r = *this;
             --*this;
             return r;
         }
 
-        iterator &operator+=(size_type n)
+        constexpr iterator &operator+=(size_type n)
         {
             i += n;
             return *this;
         }
 
-        friend iterator operator+(size_type n, const iterator a)
+        constexpr friend iterator operator+(size_type n, const iterator a)
         {
             iterator ret = a;
             return ret += n;
         }
 
-        friend iterator operator+(const iterator a, size_type n)
+        constexpr friend iterator operator+(const iterator a, size_type n)
         {
             return n + a;
         }
 
-        iterator &operator-=(size_type n)
+        constexpr iterator &operator-=(size_type n)
         {
             i -= n;
             return *this;
         }
 
-        friend iterator operator-(const iterator a, size_type n)
+        constexpr friend iterator operator-(const iterator a, size_type n)
         {
             iterator ret = a;
             return ret -= n;
         }
 
-        friend difference_type operator-(const iterator b, const iterator a)
+        constexpr friend difference_type operator-(const iterator b, const iterator a)
         {
             return b.i - a.i;
         }
 
-        reference operator[](size_type n) const
+        constexpr reference operator[](size_type n) const
         {
             size_type k = i + n;
             return { c->keys[k], c->values[k] };
         }
 
-        bool operator<(const iterator &other) const
+        constexpr bool operator<(const iterator &other) const
         {
             return i < other.i;
         }
 
-        bool operator>(const iterator &other) const
+        constexpr bool operator>(const iterator &other) const
         {
             return i > other.i;
         }
 
-        bool operator<=(const iterator &other) const
+        constexpr bool operator<=(const iterator &other) const
         {
             return i <= other.i;
         }
 
-        bool operator>=(const iterator &other) const
+        constexpr bool operator>=(const iterator &other) const
         {
             return i >= other.i;
         }
 
-        key_reference key() const { return c->keys[i]; }
-        mapped_reference value() const { return c->values[i]; }
+        constexpr key_reference key() const { return c->keys[i]; }
+        constexpr mapped_reference value() const { return c->values[i]; }
 
     private:
         containers *c = nullptr;
@@ -243,43 +243,43 @@ public:
 
         const_iterator() = default;
 
-        const_iterator(const containers *ac, size_type ai)
+        constexpr const_iterator(const containers *ac, size_type ai)
             : c(ac), i(ai)
         {
         }
 
-        const_iterator(iterator o)
+        constexpr const_iterator(iterator o)
             : c(o.c), i(o.i)
         {
         }
 
-        reference operator*() const
+        constexpr reference operator*() const
         {
             return { c->keys[i], c->values[i] };
         }
 
-        pointer operator->() const
+        constexpr pointer operator->() const
         {
             return { operator*() };
         }
 
-        bool operator==(const const_iterator &o) const
+        constexpr bool operator==(const const_iterator &o) const
         {
             return c == o.c && i == o.i;
         }
 
-        bool operator!=(const const_iterator &o) const
+        constexpr bool operator!=(const const_iterator &o) const
         {
             return !operator==(o);
         }
 
-        const_iterator &operator++()
+        constexpr const_iterator &operator++()
         {
             ++i;
             return *this;
         }
 
-        const_iterator operator++(int)
+        constexpr const_iterator operator++(int)
         {
 
             const_iterator r = *this;
@@ -287,81 +287,81 @@ public:
             return r;
         }
 
-        const_iterator &operator--()
+        constexpr const_iterator &operator--()
         {
             --i;
             return *this;
         }
 
-        const_iterator operator--(int)
+        constexpr const_iterator operator--(int)
         {
             const_iterator r = *this;
             --*this;
             return r;
         }
 
-        const_iterator &operator+=(size_type n)
+        constexpr const_iterator &operator+=(size_type n)
         {
             i += n;
             return *this;
         }
 
-        friend const_iterator operator+(size_type n, const const_iterator a)
+        constexpr friend const_iterator operator+(size_type n, const const_iterator a)
         {
             const_iterator ret = a;
             return ret += n;
         }
 
-        friend const_iterator operator+(const const_iterator a, size_type n)
+        constexpr friend const_iterator operator+(const const_iterator a, size_type n)
         {
             return n + a;
         }
 
-        const_iterator &operator-=(size_type n)
+        constexpr const_iterator &operator-=(size_type n)
         {
             i -= n;
             return *this;
         }
 
-        friend const_iterator operator-(const const_iterator a, size_type n)
+        constexpr friend const_iterator operator-(const const_iterator a, size_type n)
         {
             const_iterator ret = a;
             return ret -= n;
         }
 
-        friend difference_type operator-(const const_iterator b, const const_iterator a)
+        constexpr friend difference_type operator-(const const_iterator b, const const_iterator a)
         {
             return b.i - a.i;
         }
 
-        reference operator[](size_type n) const
+        constexpr reference operator[](size_type n) const
         {
             size_type k = i + n;
             return { c->keys[k], c->values[k] };
         }
 
-        bool operator<(const const_iterator &other) const
+        constexpr bool operator<(const const_iterator &other) const
         {
             return i < other.i;
         }
 
-        bool operator>(const const_iterator &other) const
+        constexpr bool operator>(const const_iterator &other) const
         {
             return i > other.i;
         }
 
-        bool operator<=(const const_iterator &other) const
+        constexpr bool operator<=(const const_iterator &other) const
         {
             return i <= other.i;
         }
 
-        bool operator>=(const const_iterator &other) const
+        constexpr bool operator>=(const const_iterator &other) const
         {
             return i >= other.i;
         }
 
-        key_reference key() const { return c->keys[i]; }
-        mapped_const_reference value() const { return c->values[i]; }
+        constexpr key_reference key() const { return c->keys[i]; }
+        constexpr mapped_const_reference value() const { return c->values[i]; }
 
     private:
         const containers *c = nullptr;
@@ -423,24 +423,28 @@ public:
         ensureOrderedUnique();
     }
 
+    constexpr
     explicit QFlatMap(Qt::OrderedUniqueRange_t, const key_container_type &keys,
                       const mapped_container_type &values)
         : c{keys, values}
     {
     }
 
+    constexpr
     explicit QFlatMap(Qt::OrderedUniqueRange_t, key_container_type &&keys,
                       const mapped_container_type &values)
         : c{std::move(keys), values}
     {
     }
 
+    constexpr
     explicit QFlatMap(Qt::OrderedUniqueRange_t, const key_container_type &keys,
                       mapped_container_type &&values)
         : c{keys, std::move(values)}
     {
     }
 
+    constexpr
     explicit QFlatMap(Qt::OrderedUniqueRange_t, key_container_type &&keys,
                       mapped_container_type &&values)
         : c{std::move(keys), std::move(values)}
@@ -504,24 +508,28 @@ public:
         ensureOrderedUnique();
     }
 
+    constexpr
     explicit QFlatMap(Qt::OrderedUniqueRange_t, const key_container_type &keys,
                       const mapped_container_type &values, const Compare &compare)
         : value_compare(compare), c{keys, values}
     {
     }
 
+    constexpr
     explicit QFlatMap(Qt::OrderedUniqueRange_t, key_container_type &&keys,
                       const mapped_container_type &values, const Compare &compare)
         : value_compare(compare), c{std::move(keys), values}
     {
     }
 
+    constexpr
     explicit QFlatMap(Qt::OrderedUniqueRange_t, const key_container_type &keys,
                       mapped_container_type &&values, const Compare &compare)
         : value_compare(compare), c{keys, std::move(values)}
     {
     }
 
+    constexpr
     explicit QFlatMap(Qt::OrderedUniqueRange_t, key_container_type &&keys,
                       mapped_container_type &&values, const Compare &compare)
         : value_compare(compare), c{std::move(keys), std::move(values)}
@@ -541,14 +549,14 @@ public:
         initWithRange(first, last);
     }
 
-    size_type count() const noexcept { return c.keys.size(); }
-    size_type size() const noexcept { return c.keys.size(); }
-    size_type capacity() const noexcept { return c.keys.capacity(); }
-    bool isEmpty() const noexcept { return c.keys.empty(); }
-    bool empty() const noexcept { return c.keys.empty(); }
+    constexpr size_type count() const noexcept { return c.keys.size(); }
+    constexpr size_type size() const noexcept { return c.keys.size(); }
+    constexpr size_type capacity() const noexcept { return c.keys.capacity(); }
+    constexpr bool isEmpty() const noexcept { return c.keys.empty(); }
+    constexpr bool empty() const noexcept { return c.keys.empty(); }
     containers extract() && { return std::move(c); }
-    const key_container_type &keys() const noexcept { return c.keys; }
-    const mapped_container_type &values() const noexcept { return c.values; }
+    constexpr const key_container_type &keys() const noexcept { return c.keys; }
+    constexpr const mapped_container_type &values() const noexcept { return c.values; }
 
     void reserve(size_type s)
     {
@@ -590,31 +598,31 @@ public:
         return do_take(find(key));
     }
 
-    bool contains(const Key &key) const
+    constexpr bool contains(const Key &key) const
     {
         return find(key) != end();
     }
 
     template <class X, class Y = Compare, is_marked_transparent<Y> = nullptr>
-    bool contains(const X &key) const
+    constexpr bool contains(const X &key) const
     {
         return find(key) != end();
     }
 
-    T value(const Key &key, const T &defaultValue) const
+    constexpr T value(const Key &key, const T &defaultValue) const
     {
         auto it = find(key);
         return it == end() ? defaultValue : it.value();
     }
 
     template <class X, class Y = Compare, is_marked_transparent<Y> = nullptr>
-    T value(const X &key, const T &defaultValue) const
+    constexpr T value(const X &key, const T &defaultValue) const
     {
         auto it = find(key);
         return it == end() ? defaultValue : it.value();
     }
 
-    T value(const Key &key) const
+    constexpr T value(const Key &key) const
     {
         auto it = find(key);
         if (it == end())
@@ -623,7 +631,7 @@ public:
     }
 
     template <class X, class Y = Compare, is_marked_transparent<Y> = nullptr>
-    T value(const X &key) const
+    constexpr T value(const X &key) const
     {
         auto it = find(key);
         if (it == end())
@@ -641,7 +649,7 @@ public:
         return try_emplace(std::move(key)).first.value();
     }
 
-    T operator[](const Key &key) const
+    constexpr T operator[](const Key &key) const
     {
         return value(key);
     }
@@ -735,27 +743,27 @@ public:
     }
 
     iterator begin() { return { &c, 0 }; }
-    const_iterator begin() const { return { &c, 0 }; }
-    const_iterator cbegin() const { return begin(); }
-    const_iterator constBegin() const { return cbegin(); }
+    constexpr const_iterator begin() const { return { &c, 0 }; }
+    constexpr const_iterator cbegin() const { return begin(); }
+    constexpr const_iterator constBegin() const { return cbegin(); }
     iterator end() { return { &c, c.keys.size() }; }
-    const_iterator end() const { return { &c, c.keys.size() }; }
-    const_iterator cend() const { return end(); }
-    const_iterator constEnd() const { return cend(); }
+    constexpr const_iterator end() const { return { &c, c.keys.size() }; }
+    constexpr const_iterator cend() const { return end(); }
+    constexpr const_iterator constEnd() const { return cend(); }
     std::reverse_iterator<iterator> rbegin() { return std::reverse_iterator<iterator>(end()); }
-    std::reverse_iterator<const_iterator> rbegin() const
+    constexpr std::reverse_iterator<const_iterator> rbegin() const
     {
         return std::reverse_iterator<const_iterator>(end());
     }
-    std::reverse_iterator<const_iterator> crbegin() const { return rbegin(); }
+    constexpr std::reverse_iterator<const_iterator> crbegin() const { return rbegin(); }
     std::reverse_iterator<iterator> rend() {
         return std::reverse_iterator<iterator>(begin());
     }
-    std::reverse_iterator<const_iterator> rend() const
+    constexpr std::reverse_iterator<const_iterator> rend() const
     {
         return std::reverse_iterator<const_iterator>(begin());
     }
-    std::reverse_iterator<const_iterator> crend() const { return rend(); }
+    constexpr std::reverse_iterator<const_iterator> crend() const { return rend(); }
 
     iterator lower_bound(const Key &key)
     {
@@ -770,15 +778,15 @@ public:
         return { &c, cit.i };
     }
 
-    const_iterator lower_bound(const Key &key) const
+    constexpr const_iterator lower_bound(const Key &key) const
     {
-        return fromKeysIterator(std::lower_bound(c.keys.begin(), c.keys.end(), key, key_comp()));
+        return fromKeysIterator(q20::ranges::lower_bound(c.keys.begin(), c.keys.end(), key, key_comp()));
     }
 
     template <class X, class Y = Compare, is_marked_transparent<Y> = nullptr>
-    const_iterator lower_bound(const X &key) const
+    constexpr const_iterator lower_bound(const X &key) const
     {
-        return fromKeysIterator(std::lower_bound(c.keys.begin(), c.keys.end(), key, key_comp()));
+        return fromKeysIterator(q20::ranges::lower_bound(c.keys.begin(), c.keys.end(), key, key_comp()));
     }
 
     iterator find(const Key &key)
@@ -792,7 +800,7 @@ public:
         return { &c, std::as_const(*this).find(key).i };
     }
 
-    const_iterator find(const Key &key) const
+    constexpr const_iterator find(const Key &key) const
     {
         auto it = lower_bound(key);
         if (it != end()) {
@@ -804,7 +812,7 @@ public:
     }
 
     template <class X, class Y = Compare, is_marked_transparent<Y> = nullptr>
-    const_iterator find(const X &key) const
+    constexpr const_iterator find(const X &key) const
     {
         auto it = lower_bound(key);
         if (it != end()) {
@@ -889,12 +897,12 @@ public:
         return r;
     }
 
-    key_compare key_comp() const noexcept
+    constexpr key_compare key_comp() const noexcept
     {
         return static_cast<key_compare>(*this);
     }
 
-    value_compare value_comp() const noexcept
+    constexpr value_compare value_comp() const noexcept
     {
         return static_cast<value_compare>(*this);
     }
@@ -931,14 +939,14 @@ private:
         }
     }
 
-    iterator fromKeysIterator(typename key_container_type::iterator kit)
+    constexpr iterator fromKeysIterator(typename key_container_type::iterator kit)
     {
-        return { &c, static_cast<size_type>(std::distance(c.keys.begin(), kit)) };
+        return { &c, static_cast<size_type>(q20::ranges::distance(c.keys.begin(), kit)) };
     }
 
-    const_iterator fromKeysIterator(typename key_container_type::const_iterator kit) const
+    constexpr const_iterator fromKeysIterator(typename key_container_type::const_iterator kit) const
     {
-        return { &c, static_cast<size_type>(std::distance(c.keys.begin(), kit)) };
+        return { &c, static_cast<size_type>(q20::ranges::distance(c.keys.begin(), kit)) };
     }
 
     typename key_container_type::iterator toKeysIterator(iterator it)
