@@ -12,6 +12,7 @@
 #include <qvarlengtharray.h>
 
 #include <algorithm>
+#include <array>
 #include <q20iterator.h>
 #include <list>
 #include <tuple>
@@ -52,6 +53,7 @@ private slots:
     void viewIterators();
     void varLengthArray();
     void proxyReferences();
+    void constExpr();
 
 private:
     template <typename Compare>
@@ -862,6 +864,43 @@ void tst_QFlatMap::proxyReferences()
         it = m.erase(it);
         QCOMPARE_EQ(it, m.end());
         QVERIFY(m.isEmpty());
+    }
+}
+
+void tst_QFlatMap::constExpr()
+{
+    // construction from sorted std::arrays needs no allocation and is usable at compile time:
+    {
+        constexpr QFlatMap<int, int, std::less<int>, std::array<int, 3>, std::array<int, 3>>
+            m{Qt::OrderedUniqueRange, {1, 2, 3}, {10, 20, 30}, {}};
+        static_assert(m.size() == 3);
+        static_assert(m.count() == 3);
+        static_assert(!m.empty());
+        static_assert(!m.isEmpty());
+        static_assert(m.keys()[0] == 1);
+        static_assert(m.values()[2] == 30);
+        static_assert(m.begin() != m.end());
+        static_assert(m.end() - m.begin() == 3);
+        static_assert(m.begin().key() == 1);
+        static_assert(m.begin().value() == 10);
+        static_assert(m.rbegin() != m.rend());
+    #ifndef Q_OS_INTEGRITY // missing constexpr std::reverse_iterator::op-
+        static_assert(m.rend() - m.rbegin() == 3);
+    #endif
+    #ifdef __cpp_lib_ranges
+        static_assert(m.rbegin()->first == 3);
+        static_assert(m.crbegin()->second == 30);
+    #endif
+        static_assert(m.find(2) != m.end());
+        static_assert(m.find(2).value() == 20);
+        static_assert(m.find(4) == m.end());
+        static_assert(m.lower_bound(2) == m.find(2));
+        static_assert(m.contains(3));
+        static_assert(!m.contains(0));
+        static_assert(m.value(1) == 10);
+        static_assert(m.value(5) == 0);
+        static_assert(m.value(5, -1) == -1);
+        static_assert(m[3] == 30);
     }
 }
 
