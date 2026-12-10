@@ -240,6 +240,13 @@ public:
         if (hasSelectedText())
             del();
     }
+    void deleteStartOfLine()
+    {
+        if (!hasSelectedText())
+            home(true);
+        if (hasSelectedText())
+            del();
+    }
     void deselect() { internalDeselect(); finishChange(); }
     void selectAll() { m_selstart = m_selend = m_cursor = 0; moveCursor(m_text.size(), true); }
 

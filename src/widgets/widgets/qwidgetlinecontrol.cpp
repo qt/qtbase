@@ -1799,6 +1799,9 @@ void QWidgetLineControl::processKeyEvent(QKeyEvent* event)
     else if (event == QKeySequence::DeleteStartOfWord) {
         if (!isReadOnly())
             deleteStartOfWord();
+    } else if (event == QKeySequence::DeleteStartOfLine) {
+        if (!isReadOnly())
+            deleteStartOfLine();
     } else if (event == QKeySequence::DeleteCompleteLine) {
         if (!isReadOnly()) {
             setSelection(0, text().size());

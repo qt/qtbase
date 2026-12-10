@@ -37,6 +37,8 @@
 #include <QtWidgets/private/qapplication_p.h>
 #include <QtTest/private/qtesthelpers_p.h>
 
+using namespace Qt::StringLiterals;
+
 Q_LOGGING_CATEGORY(lcTests, "qt.widgets.tests")
 
 //Used in copyAvailable
@@ -204,6 +206,11 @@ private slots:
 
     void linkSelectionArtifact();
     void linkSelectionHighlightArtifact();
+
+#if QT_CONFIG(shortcut)
+    void deleteStartOfLine_data();
+    void deleteStartOfLine();
+#endif
 
 private:
     void createSelection();
@@ -3207,6 +3214,45 @@ void tst_QTextEdit::linkSelectionHighlightArtifact()
     QVERIFY(updateRegion.contains(selectionRect));
 }
 
+#if QT_CONFIG(shortcut)
+void tst_QTextEdit::deleteStartOfLine_data()
+{
+    QTest::addColumn<int>("anchor");
+    QTest::addColumn<int>("position");
+    QTest::addColumn<QString>("expectedText");
+    QTest::addColumn<int>("expectedPosition");
+
+    // "First line\n" is 11 characters, so the second line starts at 11
+    QTest::newRow("end of second line") << 22 << 22 << u"First line\n"_s << 11;
+    QTest::newRow("middle of second line") << 18 << 18 << u"First line\nline"_s << 11;
+    QTest::newRow("start of second line") << 11 << 11 << u"First line\nSecond line"_s << 11;
+    QTest::newRow("selection") << 2 << 5 << u"Fi line\nSecond line"_s << 2;
+}
+
+void tst_QTextEdit::deleteStartOfLine()
+{
+    QFETCH(int, anchor);
+    QFETCH(int, position);
+    QFETCH(QString, expectedText);
+    QFETCH(int, expectedPosition);
+
+    const QKeySequence key(QKeySequence::DeleteStartOfLine);
+    if (key.isEmpty())
+        QSKIP("No key binding for DeleteStartOfLine on this platform");
+
+    ed->setPlainText(u"First line\nSecond line"_s);
+    QTextCursor cursor = ed->textCursor();
+    cursor.setPosition(anchor);
+    cursor.setPosition(position, QTextCursor::KeepAnchor);
+    ed->setTextCursor(cursor);
+
+    QTest::keySequence(ed, key);
+
+    QCOMPARE(ed->toPlainText(), expectedText);
+    QVERIFY(!ed->textCursor().hasSelection());
+    QCOMPARE(ed->textCursor().position(), expectedPosition);
+}
+#endif
 
 QTEST_MAIN(tst_QTextEdit)
 #include "tst_qtextedit.moc"

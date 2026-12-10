@@ -108,7 +108,8 @@ public:
         Deselect,
         DeleteCompleteLine,
         Backspace,
-        Cancel
+        Cancel,
+        DeleteStartOfLine
      };
      Q_ENUM(StandardKey)
 

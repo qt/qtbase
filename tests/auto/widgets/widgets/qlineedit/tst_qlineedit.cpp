@@ -5204,6 +5204,13 @@ void tst_QLineEdit::deleteStartOfWord()
     QFETCH(QString, expectedText);
     QFETCH(int, expectedCursorPosition);
 
+#if QT_CONFIG(shortcut)
+    if (QKeySequence::keyBindings(QKeySequence::DeleteStartOfLine)
+            .contains(QKeySequence(Qt::CTRL | Qt::Key_Backspace))) {
+        QSKIP("Ctrl+Backspace deletes to the start of the line on this platform");
+    }
+#endif
+
     QWidget widget;
 
     QLineEdit *lineEdit = new QLineEdit(startText, &widget);
@@ -5297,6 +5304,19 @@ void tst_QLineEdit::deleteWordByKeySequence_data()
     QTest::newRow("Delete end, partial selection with space")
             << QStringLiteral("Some Text") << 3 << 7 << 0 << QKeySequence::DeleteEndOfWord
             << QStringLiteral("Somxt") << 3;
+
+    QTest::newRow("Delete start of line, no selection")
+            << QStringLiteral("Some Text") << 0 << 0 << 9 << QKeySequence::DeleteStartOfLine
+            << QStringLiteral("") << 0;
+    QTest::newRow("Delete start of line from middle, no selection")
+            << QStringLiteral("Some Text") << 0 << 0 << 7 << QKeySequence::DeleteStartOfLine
+            << QStringLiteral("xt") << 0;
+    QTest::newRow("Delete start of line from first, no selection")
+            << QStringLiteral("Some Text") << 0 << 0 << 0 << QKeySequence::DeleteStartOfLine
+            << QStringLiteral("Some Text") << 0;
+    QTest::newRow("Delete start of line, partial word selection")
+            << QStringLiteral("Some Text") << 5 << 7 << 0 << QKeySequence::DeleteStartOfLine
+            << QStringLiteral("Some xt") << 5;
 }
 
 void tst_QLineEdit::deleteWordByKeySequence()
@@ -5308,6 +5328,9 @@ void tst_QLineEdit::deleteWordByKeySequence()
     QFETCH(QKeySequence::StandardKey, key);
     QFETCH(QString, expectedText);
     QFETCH(int, expectedCursorPosition);
+
+    if (QKeySequence::keyBindings(key).isEmpty())
+        QSKIP("No key binding for this key sequence on this platform");
 
     QWidget widget;
 

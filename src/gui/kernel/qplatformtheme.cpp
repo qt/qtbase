@@ -370,7 +370,9 @@ const QKeyBinding QPlatformThemePrivate::keyBindings[] = {
     {QKeySequence::Backspace,               0,          Qt::META | Qt::Key_H,                   KB_Mac},
     {QKeySequence::Cancel,                  0,          Qt::Key_Escape,                         KB_All},
     {QKeySequence::Cancel,                  0,          Qt::CTRL | Qt::Key_Period,              KB_Mac},
-    {QKeySequence::Cancel,                  0,          Qt::Key_Cancel,                         KB_All}
+    {QKeySequence::Cancel,                  0,          Qt::Key_Cancel,                         KB_All},
+    {QKeySequence::DeleteStartOfLine,       0,          Qt::CTRL | Qt::Key_Backspace,           KB_Mac},
+    {QKeySequence::DeleteStartOfLine,       0,          Qt::CTRL | Qt::SHIFT | Qt::Key_Backspace, KB_Gnome}
 };
 
 const uint QPlatformThemePrivate::numberOfKeyBindings = sizeof(QPlatformThemePrivate::keyBindings)/(sizeof(QKeyBinding));
