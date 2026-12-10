@@ -26,6 +26,8 @@ private slots:
     void defaultRoleNames();
     void autoConnectPolicy_data();
     void autoConnectPolicy();
+    void autoConnectWarnings_data();
+    void autoConnectWarnings();
 
     void dimensions_data() { createTestData(); }
     void dimensions();
