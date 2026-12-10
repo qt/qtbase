@@ -260,7 +260,7 @@ static bool connectPropertiesHelper(const QModelIndex &index, const QObject *ite
         if (property.hasNotifySignal()) {
             if (!Handler(cell, item, context, role, property))
                 return false;
-        } else {
+        } else if (!property.isConstant()) {
             qWarning() << "Property" << property.name() << "for" << Qt::ItemDataRole(role)
                        << "at" << cell << "has no notify signal";
         }
