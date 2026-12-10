@@ -946,10 +946,22 @@ void drawMenuItem(QPainter &painter, const QStyleOptionMenuItem &option, int che
             textRect.setLeft(checkMarkRect.right() + itemViewItemHorizontalMargin);
         if (hasIcon)
             textRect.setLeft(iconRect.right() + itemViewItemHorizontalMargin);
+
+        const auto tabIndex = option.text.indexOf(u'\t');
+        const auto label = tabIndex >= 0 ? option.text.left(tabIndex) : option.text;
+        const QString shortcutText = (tabIndex >= 0) ? option.text.mid(tabIndex + 1) : QString();
+        QRect shortcutRect;
+        if (!shortcutText.isEmpty()) {
+            shortcutRect = textRect;
+            shortcutRect.setLeft(textRect.right() - option.reservedShortcutWidth + 1);
+            textRect.setRight(shortcutRect.left() - itemViewItemHorizontalMargin);
+        }
         paintOnStackTop(painter, [&](QPainter &painter) {
+            const auto textFlags = Qt::AlignLeft | Qt::AlignVCenter | Qt::TextShowMnemonic;
             painter.setPen(option.palette.color(QPalette::Text));
-            painter.drawText(
-                textRect, (Qt::AlignLeft | Qt::AlignVCenter | Qt::TextShowMnemonic), option.text);
+            painter.drawText(textRect, textFlags, label);
+            if (!shortcutText.isEmpty())
+                painter.drawText(shortcutRect, textFlags, shortcutText);
         });
     }
 }
