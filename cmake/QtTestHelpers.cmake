@@ -81,6 +81,11 @@ function(qt_internal_add_benchmark target)
 
     qt_internal_add_repo_local_defines(${target})
 
+    # Android and wasm require Qt::Gui so add it by default for benchmarks
+    qt_internal_extend_target("${target}" CONDITION ANDROID OR EMSCRIPTEN
+        LIBRARIES ${QT_CMAKE_EXPORT_NAMESPACE}::Gui
+    )
+
     # Disable the QT_NO_NARROWING_CONVERSIONS_IN_CONNECT define for benchmarks
     qt_internal_undefine_global_definition(${target} QT_NO_NARROWING_CONVERSIONS_IN_CONNECT)
 
