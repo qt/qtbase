@@ -1193,7 +1193,7 @@ bool QWindowsGeometryHint::handleCalculateSize(const QWindow *window, const QMar
         const bool maximized = IsZoomed(msg.hwnd) && window->visibility() != QWindow::FullScreen;
         auto *ncp = reinterpret_cast<NCCALCSIZE_PARAMS *>(msg.lParam);
         RECT *clientArea = &ncp->rgrc[0];
-        const int border = getResizeBorderThickness(96);
+        const int border = getResizeBorderThickness(GetDpiForWindow(msg.hwnd));
         if (maximized)
             clientArea->top += border;
         clientArea->bottom -= border;
