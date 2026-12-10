@@ -219,6 +219,7 @@ private slots:
     void listTest();
     void listPositionTest();
     void treeTest();
+    void treeRowCountInSync();
     void tableTest();
     void rootIndexView();
 
@@ -3503,6 +3504,86 @@ void tst_QAccessibility::treeTest()
     }
 
     QTestAccessibility::clearEvents();
+}
+
+// QTBUG-151667: a client that caches the row count when it is told that the
+// model changed must not see a different row count when it is later told
+// about a cell.
+void tst_QAccessibility::treeRowCountInSync()
+{
+    QStandardItemModel model;
+    for (int i = 0; i < 3; ++i)
+        model.appendRow(new QStandardItem(QString::number(i)));
+
+    int cachedRowCount = 0;
+    int modelResetCount = 0;
+    int cellEvents = 0;
+    int staleCellEvents = 0;
+    const auto resetHandler = qScopeGuard([]{
+        QTestAccessibility::setUpdateHandler([](QAccessibleEvent *) { ; });
+        QTestAccessibility::clearEvents();
+    });
+
+    QTreeView view;
+    QAccessibleInterface *iface = QAccessible::queryAccessibleInterface(&view);
+    QVERIFY(iface);
+    QAccessibleTableInterface *table = iface->tableInterface();
+    QVERIFY(table);
+
+    QTestAccessibility::setUpdateHandler([&](QAccessibleEvent *event) {
+        if (event->object() != &view)
+            return;
+        switch (event->type()) {
+        case QAccessible::TableModelChanged:
+            ++modelResetCount;
+            cachedRowCount = table->rowCount();
+            break;
+        case QAccessible::Focus:
+        case QAccessible::SelectionAdd:
+        case QAccessible::SelectionRemove:
+            if (event->child() >= 0) {
+                ++cellEvents;
+                if (cachedRowCount != table->rowCount())
+                    ++staleCellEvents;
+            }
+            break;
+        default:
+            break;
+        }
+    });
+
+    // The items are laid out lazily, the first time when the view needs to
+    // know the position of the new current index.
+    view.setModel(&model);
+    QCOMPARE(cachedRowCount, 0);
+    view.setCurrentIndex(model.index(0, 0));
+    QCOMPARE(table->rowCount(), model.rowCount());
+    QCOMPARE(cellEvents, 1);
+    QCOMPARE(staleCellEvents, 0);
+    QCOMPARE(cachedRowCount, model.rowCount());
+
+    // The delayed update has nothing left to report. It is queued before our
+    // own call, so it has been delivered once that one arrives.
+    const int modelResets = modelResetCount;
+    bool delayedUpdateDone = false;
+    QMetaObject::invokeMethod(&view, [&delayedUpdateDone]{ delayedUpdateDone = true; },
+                              Qt::QueuedConnection);
+    QTRY_VERIFY(delayedUpdateDone);
+    QCOMPARE(modelResetCount, modelResets);
+
+#ifdef Q_OS_ANDROID
+    // Processing events on Android resets the accessibility state, and the
+    // view only reports cells while accessibility is active.
+    initAccessibility();
+#endif
+
+    // same when the number of rows changes with a delayed layout pending
+    view.expandAll();
+    model.item(0)->appendRow(new QStandardItem("child"));
+    view.setCurrentIndex(model.index(2, 0));
+    QCOMPARE(table->rowCount(), model.rowCount() + 1);
+    QCOMPARE(staleCellEvents, 0);
+    QCOMPARE(cachedRowCount, model.rowCount() + 1);
 }
 
 // The table used below is this:
