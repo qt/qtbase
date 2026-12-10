@@ -3402,9 +3402,9 @@ bool QWindowsWindow::handleNonClientHitTest(const QPoint &globalPos, LRESULT *re
         const bool mouseButtonsSwapped = GetSystemMetrics(SM_SWAPBUTTON);
         auto mouseButtons = Qt::NoButton;
         if (mouseButtonsSwapped)
-            mouseButtons = GetAsyncKeyState(VK_LBUTTON) != 0 ? Qt::RightButton : (GetAsyncKeyState(VK_RBUTTON) ? Qt::LeftButton : Qt::NoButton);
+            mouseButtons = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0 ? Qt::RightButton : (GetAsyncKeyState(VK_RBUTTON) ? Qt::LeftButton : Qt::NoButton);
         else
-            mouseButtons = GetAsyncKeyState(VK_LBUTTON) != 0 ? Qt::LeftButton : (GetAsyncKeyState(VK_RBUTTON) ? Qt::RightButton : Qt::NoButton);
+            mouseButtons = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0 ? Qt::LeftButton : (GetAsyncKeyState(VK_RBUTTON) ? Qt::RightButton : Qt::NoButton);
 
         *result = HTCLIENT;
         if (isCustomized || isDefaultTitleBar) {
