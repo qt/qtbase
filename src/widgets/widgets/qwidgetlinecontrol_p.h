@@ -226,6 +226,20 @@ public:
 
     void backspace();
     void del();
+    void deleteStartOfWord()
+    {
+        if (!hasSelectedText())
+            cursorWordBackward(true);
+        if (hasSelectedText())
+            del();
+    }
+    void deleteEndOfWord()
+    {
+        if (!hasSelectedText())
+            cursorWordForward(true);
+        if (hasSelectedText())
+            del();
+    }
     void deselect() { internalDeselect(); finishChange(); }
     void selectAll() { m_selstart = m_selend = m_cursor = 0; moveCursor(m_text.size(), true); }
 
