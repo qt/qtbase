@@ -1793,22 +1793,12 @@ void QWidgetLineControl::processKeyEvent(QKeyEvent* event)
             del();
     }
     else if (event == QKeySequence::DeleteEndOfWord) {
-        if (!isReadOnly()) {
-            if (!hasSelectedText())
-                cursorWordForward(true);
-
-            if (hasSelectedText())
-                del();
-        }
+        if (!isReadOnly())
+            deleteEndOfWord();
     }
     else if (event == QKeySequence::DeleteStartOfWord) {
-        if (!isReadOnly()) {
-            if (!hasSelectedText())
-                cursorWordBackward(true);
-
-            if (hasSelectedText())
-                del();
-        }
+        if (!isReadOnly())
+            deleteStartOfWord();
     } else if (event == QKeySequence::DeleteCompleteLine) {
         if (!isReadOnly()) {
             setSelection(0, text().size());
@@ -1843,13 +1833,8 @@ void QWidgetLineControl::processKeyEvent(QKeyEvent* event)
         if (event->modifiers() & Qt::ControlModifier) {
             switch (event->key()) {
             case Qt::Key_Backspace:
-                if (!isReadOnly()) {
-                    if (!hasSelectedText())
-                        cursorWordBackward(true);
-
-                    if (hasSelectedText())
-                        del();
-                }
+                if (!isReadOnly())
+                    deleteStartOfWord();
                 break;
 #if QT_CONFIG(completer)
             case Qt::Key_Up:
