@@ -4589,10 +4589,10 @@ void QRhiD3D12::enqueueResourceUpdates(QD3D12CommandBuffer *cbD, QRhiResourceUpd
             // if stays alive while the frame is possibly still in flight.
 
             QD3D12StagingArea::Allocation stagingAlloc;
-            const quint32 allocSize = QD3D12StagingArea::allocSizeForArray(bufD->m_size, 1);
+            const quint32 allocSize = QD3D12StagingArea::allocSizeForArray(u.data.size(), 1);
             recordSmallStagingAreaDemand(allocSize);
             if (smallStagingAreas[currentFrameSlot].remainingCapacity() >= allocSize)
-                stagingAlloc = smallStagingAreas[currentFrameSlot].get(bufD->m_size);
+                stagingAlloc = smallStagingAreas[currentFrameSlot].get(allocSize);
 
             std::optional<QD3D12StagingArea> ownStagingArea;
             if (!stagingAlloc.isValid()) {
@@ -4606,7 +4606,7 @@ void QRhiD3D12::enqueueResourceUpdates(QD3D12CommandBuffer *cbD, QRhiResourceUpd
                 }
             }
 
-            memcpy(stagingAlloc.p + u.offset, u.data.constData(), u.data.size());
+            memcpy(stagingAlloc.p, u.data.constData(), u.data.size());
 
             barrierGen.addTransitionBarrier(bufD->handles[0], D3D12_RESOURCE_STATE_COPY_DEST);
             barrierGen.enqueueBufferedTransitionBarriers(cbD);
@@ -4615,7 +4615,7 @@ void QRhiD3D12::enqueueResourceUpdates(QD3D12CommandBuffer *cbD, QRhiResourceUpd
                 cbD->cmdList->CopyBufferRegion(res->resource,
                                                u.offset,
                                                stagingAlloc.buffer,
-                                               stagingAlloc.bufferOffset + u.offset,
+                                               stagingAlloc.bufferOffset,
                                                u.data.size());
             }
 
