@@ -734,6 +734,83 @@ void tst_QRangeModel::autoConnectPolicy()
     }
 }
 
+class NotifyMixObject : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QString constantName MEMBER m_constantName CONSTANT)
+    Q_PROPERTY(bool flag MEMBER m_flag NOTIFY flagChanged)
+    Q_PROPERTY(int plain MEMBER m_plain) // neither NOTIFY nor CONSTANT
+public:
+    template <typename Signal>
+    bool isConnected(Signal &&signal) const
+    {
+        return isSignalConnected(QMetaMethod::fromSignal(signal));
+    }
+
+    QString m_constantName = u"constant"_s;
+    bool m_flag = true;
+    int m_plain = 1;
+
+Q_SIGNALS:
+    void flagChanged();
+};
+
+void tst_QRangeModel::autoConnectWarnings_data()
+{
+    QTest::addColumn<QRangeModel::AutoConnectPolicy>("policy");
+
+    QTest::addRow("Full") << QRangeModel::AutoConnectPolicy::Full;
+    QTest::addRow("OnRead") << QRangeModel::AutoConnectPolicy::OnRead;
+}
+
+void tst_QRangeModel::autoConnectWarnings()
+{
+    // QTBUG-153153: CONSTANT properties don't need a notify signal, so connecting
+    // must not warn about them; mutable properties without notify signal still warn
+    // with the Full policy.
+    QFETCH(const QRangeModel::AutoConnectPolicy, policy);
+    const bool full = policy == QRangeModel::AutoConnectPolicy::Full;
+
+    QTest::failOnWarning(QRegularExpression(u"Property constantName .*has no notify signal"_s));
+    QTest::failOnWarning(QRegularExpression(u"Property flag .*has no notify signal"_s));
+    if (!full)
+        QTest::failOnWarning(QRegularExpression(u"has no notify signal"_s));
+
+    const QRegularExpression plainWarning(u"^Property plain for .* has no notify signal$"_s);
+
+    { // items are QObjects: properties map to roles
+        NotifyMixObject item;
+        std::vector<std::vector<NotifyMixObject *>> table{{&item}};
+        QRangeModel model(&table);
+        model.setRoleNames({{Qt::UserRole + 1, "constantName"},
+                            {Qt::UserRole + 2, "flag"},
+                            {Qt::UserRole + 3, "plain"}});
+        if (full)
+            QTest::ignoreMessage(QtWarningMsg, plainWarning);
+        model.setAutoConnectPolicy(policy);
+
+        const QModelIndex index = model.index(0, 0);
+        QCOMPARE(model.data(index, Qt::UserRole + 1), u"constant"_s);
+        QCOMPARE(model.data(index, Qt::UserRole + 2), true);
+        QCOMPARE(model.data(index, Qt::UserRole + 3), 1);
+        QVERIFY(item.isConnected(&NotifyMixObject::flagChanged));
+    }
+
+    { // rows are QObjects: properties map to columns
+        NotifyMixObject item;
+        std::vector<NotifyMixObject *> rows{&item};
+        QRangeModel model(&rows);
+        QCOMPARE(model.columnCount(), 3);
+        if (full)
+            QTest::ignoreMessage(QtWarningMsg, plainWarning);
+        model.setAutoConnectPolicy(policy);
+
+        for (int column = 0; column < model.columnCount(); ++column)
+            QVERIFY(model.data(model.index(0, column)).isValid());
+        QVERIFY(item.isConnected(&NotifyMixObject::flagChanged));
+    }
+}
+
 void tst_QRangeModel::dimensions()
 {
     QFETCH(Factory, factory);
