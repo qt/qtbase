@@ -808,13 +808,8 @@ function(qt_internal_add_test name)
                 QUICK_TEST_SOURCE_DIR=":/"
         )
 
-        # Android requires Qt::Gui so add it by default for tests
-        qt_internal_extend_target("${name}" CONDITION ANDROID
-            LIBRARIES ${QT_CMAKE_EXPORT_NAMESPACE}::Gui
-        )
-
-        # Wasm requires Qt::Gui so add it by default for tests
-        qt_internal_extend_target("${name}" CONDITION EMSCRIPTEN
+        # Android and wasm require Qt::Gui so add it by default for tests
+        qt_internal_extend_target("${name}" CONDITION ANDROID OR EMSCRIPTEN
             LIBRARIES ${QT_CMAKE_EXPORT_NAMESPACE}::Gui
         )
 
