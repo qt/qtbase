@@ -4130,9 +4130,10 @@ void QTreeView::currentChanged(const QModelIndex &current, const QModelIndex &pr
     }
 #if QT_CONFIG(accessibility)
     if (QAccessible::isActive() && current.isValid() && hasFocus()) {
-        Q_D(QTreeView);
-
         const int entry = d->accessibleChildIndex(current);
+        // Getting the index of the child might have laid out the items,
+        // invalidating data cached in the a11y bridge.
+        d->updateAccessibility();
         if (entry >= 0) {
             QAccessibleEvent event(this, QAccessible::Focus);
             event.setChild(entry);
@@ -4157,6 +4158,7 @@ void QTreeView::selectionChanged(const QItemSelection &selected,
         QModelIndex sel = selected.indexes().value(0);
         if (sel.isValid()) {
             int entry = d->accessibleChildIndex(sel);
+            d->updateAccessibility();
             if (entry >= 0) {
                 QAccessibleEvent event(this, QAccessible::SelectionAdd);
                 event.setChild(entry);
@@ -4166,6 +4168,7 @@ void QTreeView::selectionChanged(const QItemSelection &selected,
         QModelIndex desel = deselected.indexes().value(0);
         if (desel.isValid()) {
             int entry = d->accessibleChildIndex(desel);
+            d->updateAccessibility();
             if (entry >= 0) {
                 QAccessibleEvent event(this, QAccessible::SelectionRemove);
                 event.setChild(entry);
