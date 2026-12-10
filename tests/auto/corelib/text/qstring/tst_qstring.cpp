@@ -9255,6 +9255,19 @@ void tst_QString::reserve()
     nil2.reserve(0);
     QVERIFY(!nil1.isDetached());
     QVERIFY(!nil2.isDetached());
+
+    QString string;
+    string.reserve(4);
+    QVERIFY(!string.isNull());
+    QCOMPARE(string.size(), 0);
+    QCOMPARE(string.capacity(), 4);
+
+    // reserving to the same capacity shouldn't reallocate
+    const void *olddata = string.constData();
+    string.reserve(string.capacity());
+    QCOMPARE(string.size(), 0);
+    QCOMPARE(string.capacity(), 4);
+    QCOMPARE_EQ(static_cast<const void *>(string.constData()), olddata);
 }
 
 void tst_QString::toHtmlEscaped_data()

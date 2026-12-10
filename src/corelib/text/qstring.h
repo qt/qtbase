@@ -1462,7 +1462,7 @@ QString::~QString() {}
 
 void QString::reserve(qsizetype asize)
 {
-    if (d.needsDetach() || asize >= capacity() - d.freeSpaceAtBegin())
+    if (d.needsDetach() || asize > capacity() - d.freeSpaceAtBegin())
         reallocData(qMax(asize, size()), QArrayData::KeepSize);
     if (d.constAllocatedCapacity())
         d.setFlag(Data::CapacityReserved);
