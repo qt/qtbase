@@ -694,7 +694,8 @@ QList<QSslCertificate> QSslCertificate::fromPath(const QString &path,
 #endif
 
     using F = QDirListing::IteratorFlag;
-    constexpr auto iterFlags = F::FollowDirSymlinks | F::Recursive | F::FilesOnly;
+    constexpr auto iterFlags = F::FollowDirSymlinks | F::Recursive | F::FilesOnly
+                               | F::ResolveSymlinks;
     for (const auto &dirEntry : QDirListing(pathPrefixString, iterFlags)) {
         QString filePath = dirEntry.filePath();
         if (startIndex > 0)
