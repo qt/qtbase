@@ -16,4 +16,5 @@ qt_internal_add_test(tst_qcursor
         tst_qcursor.cpp
     LIBRARIES
         Qt::Gui
+        Qt::GuiPrivate
 )
