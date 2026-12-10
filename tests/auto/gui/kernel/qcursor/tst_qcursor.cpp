@@ -13,6 +13,13 @@
 #include <QtGui/qscreen.h>
 #endif
 
+#if defined(Q_OS_MACOS)
+#include <QtGui/qguiapplication.h>
+#include <QtGui/qscreen.h>
+#include <QtGui/qpa/qplatformcursor.h>
+#include <QtGui/qpa/qplatformscreen.h>
+#endif
+
 class tst_QCursor : public QObject
 {
     Q_OBJECT
@@ -21,6 +28,9 @@ private slots:
     void equality();
 #if defined(Q_OS_WIN)
     void overrideCursorScalesOnMixedDpiScreens();
+#endif
+#if defined(Q_OS_MACOS)
+    void platformCursorSize();
 #endif
 };
 
@@ -154,6 +164,28 @@ void tst_QCursor::overrideCursorScalesOnMixedDpiScreens()
                         .arg(wa).arg(wb)));
 }
 #endif // Q_OS_WIN
+
+#if defined(Q_OS_MACOS)
+void tst_QCursor::platformCursorSize()
+{
+    // QTBUG-143784: Since macOS 26, the cursor images have a canvas much
+    // larger than the visible cursor (28x40 for the arrow cursor).
+    // QPlatformCursor::size() must return the size of the visible cursor,
+    // which is used e.g. to place tool tips below the mouse pointer.
+    // This assumes the default pointer size in the accessibility settings.
+    QScreen *screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    QPlatformCursor *platformCursor = screen->handle()->cursor();
+    if (!platformCursor)
+        QSKIP("The platform has no cursor.");
+
+    const QSize size = platformCursor->size();
+    QVERIFY(!size.isEmpty());
+    QVERIFY2(size.width() <= 32 && size.height() <= 32,
+             qPrintable(QString("Cursor size %1x%2 exceeds the size of a visible cursor")
+                        .arg(size.width()).arg(size.height())));
+}
+#endif // Q_OS_MACOS
 
 QTEST_MAIN(tst_QCursor)
 #include "tst_qcursor.moc"
