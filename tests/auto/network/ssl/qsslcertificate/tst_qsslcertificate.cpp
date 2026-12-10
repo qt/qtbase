@@ -75,6 +75,7 @@ private slots:
     void fromDevice();
     void fromPath_qregularexpression_data();
     void fromPath_qregularexpression();
+    void fromPath_symlinks();
     void certInfo();
     void certInfoQByteArray();
     void task256066toPem();
@@ -886,6 +887,36 @@ void tst_QSslCertificate::certInfo_helper(const char *methodName)
 
     QCOMPARE(cert, QSslCertificate(pem, QSsl::Pem));
     QCOMPARE(cert, QSslCertificate(QByteArray::fromHex(der), QSsl::Der));
+}
+
+void tst_QSslCertificate::fromPath_symlinks()
+{
+#ifndef Q_OS_UNIX
+    QSKIP("This test requires symbolic links.");
+#else
+    QTemporaryDir targetDir;
+    QVERIFY2(targetDir.isValid(), qPrintable(targetDir.errorString()));
+    const QString target = targetDir.filePath(u"target.pem"_s);
+    QVERIFY(QFile::copy(testDataDir + "certificates/cert.pem", target));
+
+    QTemporaryDir dir;
+    QVERIFY2(dir.isValid(), qPrintable(dir.errorString()));
+    QVERIFY(QDir(dir.path()).mkdir(u"sub"_s));
+    QVERIFY(QFile::copy(testDataDir + "certificates/ca-cert.pem", dir.filePath(u"real.pem"_s)));
+    QVERIFY(QFile::link(target, dir.filePath(u"link.pem"_s)));
+    QVERIFY(QFile::link(target, dir.filePath(u"sub/link.pem"_s)));
+    QVERIFY(QFile::link(dir.filePath(u"does-not-exist.pem"_s), dir.filePath(u"broken.pem"_s)));
+
+    using PS = QSslCertificate::PatternSyntax;
+
+    // A symlinked file given directly
+    QCOMPARE(QSslCertificate::fromPath(dir.filePath(u"link.pem"_s), QSsl::Pem, PS::FixedString).size(), 1);
+
+    // Wildcards ('*' doesn't match '/'): real.pem and link.pem, the broken symlink is ignored
+    QCOMPARE(QSslCertificate::fromPath(dir.path() + "/*.pem"_L1, QSsl::Pem, PS::Wildcard).size(), 2);
+    QCOMPARE(QSslCertificate::fromPath(dir.path() + "/l*.pem"_L1, QSsl::Pem, PS::Wildcard).size(), 1);
+    QCOMPARE(QSslCertificate::fromPath(dir.path() + "/sub/*"_L1, QSsl::Pem, PS::Wildcard).size(), 1);
+#endif
 }
 
 void tst_QSslCertificate::certInfo()
