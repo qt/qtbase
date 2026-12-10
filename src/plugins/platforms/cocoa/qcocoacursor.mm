@@ -66,6 +66,47 @@ void QCocoaCursor::setPos(const QPoint &position)
 }
 
 
+/*
+    Returns the size of the visible (non-transparent) part of \a image,
+    or an invalid size, if it can't be determined.
+
+    Cursor images may be drawn onto a canvas much larger than the cursor
+    itself. On macOS 26, the arrow cursor has a 28x40 canvas, while its
+    visible part, including the shadow, is only about 15x22.
+*/
+static QSizeF visibleImageSize(NSImage *image)
+{
+    QImage pixels = qt_mac_toQImage([image CGImageForProposedRect:nullptr context:nil hints:nil]);
+    if (pixels.isNull())
+        return {};
+    if (pixels.format() != QImage::Format_ARGB32_Premultiplied)
+        pixels.convertTo(QImage::Format_ARGB32_Premultiplied);
+
+    const int width = pixels.width();
+    const int height = pixels.height();
+    int left = width;
+    int right = -1;
+    int top = height;
+    int bottom = -1;
+    for (int y = 0; y < height; ++y) {
+        const QRgb *line = reinterpret_cast<const QRgb *>(pixels.constScanLine(y));
+        for (int x = 0; x < width; ++x) {
+            if (!qAlpha(line[x]))
+                continue;
+            left = qMin(left, x);
+            right = qMax(right, x);
+            top = qMin(top, y);
+            bottom = qMax(bottom, y);
+        }
+    }
+
+    if (right < left || bottom < top)
+        return {};
+
+    const qreal scale = width / image.size.width;
+    return QSizeF(right - left + 1, bottom - top + 1) / scale;
+}
+
 QSize QCocoaCursor::size() const
 {
     NSCursor *cocoaCursor = NSCursor.currentSystemCursor;
@@ -75,7 +116,9 @@ QSize QCocoaCursor::size() const
     if (!cursorImage)
         return QPlatformCursor::size();
 
-    QSizeF size = QSizeF::fromCGSize(cursorImage.size);
+    QSizeF size = visibleImageSize(cursorImage);
+    if (!size.isValid())
+        size = QSizeF::fromCGSize(cursorImage.size);
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     NSDictionary *accessSettings = [defaults persistentDomainForName:@"com.apple.universalaccess"];
     if (accessSettings == nil)
