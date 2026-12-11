@@ -99,6 +99,7 @@
 #include <QtGui/qscreen.h>
 
 #include <QtCore/private/qduplicatetracker_p.h>
+#include <QtCore/private/qoffsetstringarray_p.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -604,7 +605,7 @@ public:
 Q_DECLARE_TYPEINFO(QRenderRule, Q_RELOCATABLE_TYPE);
 
 ///////////////////////////////////////////////////////////////////////////////////////////
-static constexpr std::array<const char*, 90> knownStyleHints = {
+constexpr auto knownStyleHints = qOffsetStringArray(
     "activate-on-singleclick",
     "alignment",
     "arrow-keys-navigate-into-children",
@@ -695,7 +696,7 @@ static constexpr std::array<const char*, 90> knownStyleHints = {
     "trash-icon",
     "uparrow-icon",
     "widget-animation-duration"
-};
+);
 
 static QList<QVariant> subControlLayout(QByteArrayView layout)
 {
