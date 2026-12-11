@@ -87,6 +87,13 @@ public:
     using size_type = typename key_container_type::size_type;
     using key_compare = Compare;
 
+    using key_reference = typename std::iterator_traits<
+            typename key_container_type::const_iterator>::reference;
+    using mapped_reference = typename std::iterator_traits<
+            typename mapped_container_type::iterator>::reference;
+    using mapped_const_reference = typename std::iterator_traits<
+            typename mapped_container_type::const_iterator>::reference;
+
     struct containers
     {
         key_container_type keys;
@@ -98,7 +105,7 @@ public:
     public:
         using difference_type = ptrdiff_t;
         using value_type = std::pair<const Key, T>;
-        using reference = std::pair<const Key &, T &>;
+        using reference = std::pair<key_reference, mapped_reference>;
         using pointer = QtPrivate::ArrowProxy<reference>;
         using iterator_category = std::random_access_iterator_tag;
 
@@ -216,8 +223,8 @@ public:
             return i >= other.i;
         }
 
-        const Key &key() const { return c->keys[i]; }
-        T &value() const { return c->values[i]; }
+        key_reference key() const { return c->keys[i]; }
+        mapped_reference value() const { return c->values[i]; }
 
     private:
         containers *c = nullptr;
@@ -230,7 +237,7 @@ public:
     public:
         using difference_type = ptrdiff_t;
         using value_type = std::pair<const Key, const T>;
-        using reference = std::pair<const Key &, const T &>;
+        using reference = std::pair<key_reference, mapped_const_reference>;
         using pointer = QtPrivate::ArrowProxy<reference>;
         using iterator_category = std::random_access_iterator_tag;
 
@@ -353,8 +360,8 @@ public:
             return i >= other.i;
         }
 
-        const Key &key() const { return c->keys[i]; }
-        const T &value() const { return c->values[i]; }
+        key_reference key() const { return c->keys[i]; }
+        mapped_const_reference value() const { return c->values[i]; }
 
     private:
         const containers *c = nullptr;
@@ -624,12 +631,12 @@ public:
         return it.value();
     }
 
-    T &operator[](const Key &key)
+    mapped_reference operator[](const Key &key)
     {
         return try_emplace(key).first.value();
     }
 
-    T &operator[](Key &&key)
+    mapped_reference operator[](Key &&key)
     {
         return try_emplace(std::move(key)).first.value();
     }
