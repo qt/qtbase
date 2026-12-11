@@ -22,6 +22,10 @@
 #include <cstring>
 #include <cstddef>
 
+#ifndef Q_OS_WIN
+#  include <sys/time.h>
+#endif
+
 QT_BEGIN_NAMESPACE
 
 #define QT_DTLS_VERBOSE 0
