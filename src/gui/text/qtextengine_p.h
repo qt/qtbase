@@ -506,22 +506,31 @@ public:
     mutable QScriptLineArray lines;
 
 private:
+    // Non-owning: all engines referenced here are kept alive by usedFontEngines
     struct FontEngineCache {
         FontEngineCache();
         mutable QFontEngine *prevFontEngine;
         mutable QFontEngine *prevScaledFontEngine;
+        mutable QFontEngine *rawFontSmallCapsEngine;
         mutable int prevScript;
         mutable int prevPosition;
         mutable int prevLength;
         inline void reset() {
             prevFontEngine = nullptr;
             prevScaledFontEngine = nullptr;
+            rawFontSmallCapsEngine = nullptr;
             prevScript = -1;
             prevPosition = -1;
             prevLength = -1;
         }
     };
     mutable FontEngineCache feCache;
+
+    // The glyph indexes produced by a multi font engine are only valid for that particular
+    // instance, so every font engine handed out by fontEngine() has to stay alive for as long
+    // as the layout may refer to it. Otherwise, QFontCache may delete it while it is still in use.
+    mutable QVarLengthArray<QFontEngine *, 2> usedFontEngines;
+    void retainFontEngine(QFontEngine *fontEngine) const;
 
 public:
     QString text;
