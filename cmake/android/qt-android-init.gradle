@@ -11,6 +11,8 @@
 //   includeJars     Comma-separated JAR dependencies
 //   javacSource     Java source compatibility
 //   javacTarget     Java target compatibility
+//   compileSdk      Compile SDK API level
+//   compileSdkMinor Compile SDK minor API level
 
 allprojects {
     def buildDir = project.findProperty('buildDir')
@@ -21,6 +23,13 @@ allprojects {
         android {
             def buildTools = findProperty('buildToolsVersion')
             if (buildTools) buildToolsVersion = buildTools
+
+            // Runs before build.gradle, which keeps its compileSdk only as a fallback.
+            def sdk = findProperty('compileSdk')
+            if (sdk) {
+                compileSdk = sdk as int
+                compileSdkMinor = (findProperty('compileSdkMinor') ?: '0') as int
+            }
 
             compileOptions {
                 def javaSource = findProperty('javacSource')

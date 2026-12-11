@@ -79,7 +79,11 @@ function(qt_internal_add_jar target)
     # Android SDK versions
     set(compile_sdk "${QT_ANDROID_API_USED_FOR_JAVA}")
     string(REGEX REPLACE "^android-" "" compile_sdk "${compile_sdk}")
-    string(REGEX REPLACE "\\.[0-9]+$" "" compile_sdk "${compile_sdk}")
+    set(compile_sdk_minor 0)
+    if(compile_sdk MATCHES "^([0-9]+)\\.([0-9]+)$")
+        set(compile_sdk "${CMAKE_MATCH_1}")
+        set(compile_sdk_minor "${CMAKE_MATCH_2}")
+    endif()
     set(min_sdk "${ANDROID_PLATFORM}")
     string(REGEX REPLACE "^android-" "" min_sdk "${min_sdk}")
 
@@ -126,6 +130,7 @@ function(qt_internal_add_jar target)
         "-PjavacSource=${javac_source_version}"
         "-PjavacTarget=${javac_target_version}"
         "-PcompileSdk=${compile_sdk}"
+        "-PcompileSdkMinor=${compile_sdk_minor}"
         "-PminSdk=${min_sdk}"
         "-PisQtCMakeBuild=true"
     )
