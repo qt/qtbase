@@ -312,6 +312,7 @@ bool QWidgetWindow::event(QEvent *event)
     case QEvent::TouchUpdate:
     case QEvent::TouchEnd:
     case QEvent::TouchCancel:
+    case QEvent::TouchQuery:
         handleTouchEvent(static_cast<QTouchEvent *>(event));
         return true;
 
@@ -726,8 +727,9 @@ void QWidgetWindow::handleTouchEvent(QTouchEvent *event)
         QApplicationPrivate::translateTouchCancel(event->pointingDevice(), event->timestamp());
         event->accept();
     } else if (QApplication::activePopupWidget()) {
-        // Ignore touch events for popups. This will cause QGuiApplication to synthesise mouse
-        // events instead, which QWidgetWindow::handleMouseEvent will forward correctly:
+        // Ignore touch events for popups. This will cause QGuiApplication (or
+        // the platform, for a declined TouchQuery) to synthesise mouse events
+        // instead, which QWidgetWindow::handleMouseEvent will forward correctly:
         event->ignore();
     } else {
         event->setAccepted(QApplicationPrivate::translateRawTouchEvent(m_widget, event));
