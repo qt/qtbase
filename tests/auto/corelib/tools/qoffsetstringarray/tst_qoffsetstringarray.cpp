@@ -2,9 +2,14 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only
 
 #include <QTest>
+#include <QtTest/private/qcomparisontesthelper_p.h>
 
+#include <QtCore/qstdlibdetection.h>
 #include <private/qoffsetstringarray_p.h>
 
+#include <algorithm>
+#include <iterator>
+#include <type_traits>
 
 class tst_QOffsetStringArray : public QObject
 {
@@ -14,6 +19,12 @@ private slots:
     void init();
     void access();
     void contains();
+    void iteration();
+    void reverseIteration();
+    void randomAccessIterator();
+    void iteratorComparison();
+    void iteratorOrdering_data();
+    void iteratorOrdering();
 };
 
 
@@ -186,6 +197,265 @@ void tst_QOffsetStringArray::contains()
     QString ul4 = "Level - 4";
     QVERIFY( utf16Messages.contains(ul4, Qt::CaseInsensitive));
     QVERIFY(!utf16Messages.contains(ul4, Qt::CaseSensitive));
+}
+
+void tst_QOffsetStringArray::iteration()
+{
+    using It = decltype(messages)::const_iterator;
+    static_assert(std::is_same_v<It, decltype(messages)::iterator>);
+    static_assert(std::is_same_v<decltype(messages.begin()), It>);
+    static_assert(std::is_same_v<decltype(messages.cbegin()), It>);
+#ifdef __cpp_lib_ranges
+    static_assert(std::input_iterator<It>);
+    static_assert(std::random_access_iterator<It>);
+    static_assert(std::sentinel_for<It, It>);
+#endif
+
+    // char: iteration yields QByteArrayView
+    {
+        const QList seen(messages.begin(), messages.end()); // CTAD
+        static_assert(std::is_same_v<typename decltype(seen)::value_type, QByteArrayView>);
+        const QList<QByteArrayView> expected = {
+            "level - 0",
+            "level - 1",
+            "level - 2",
+            "level - 3",
+            "level - 4",
+        };
+        QCOMPARE_EQ(seen, expected);
+    }
+
+    // explicit iterator loop, post-increment
+    {
+        int n = 0;
+        for (auto it = messages.cbegin(); it != messages.cend(); it++)
+            QCOMPARE(*it, messages.viewAt(n++));
+        QCOMPARE(n, messages.count());
+    }
+
+    // operator-> gives access to the view's members
+    {
+        QCOMPARE(messages.begin()->size(), qsizetype(9));
+        QCOMPARE((messages.begin() + 4)->data()[8], '4');
+    }
+
+    // std algorithms work with the iterators
+    {
+        QCOMPARE(std::distance(messages.begin(), messages.end()),
+                 messages.count());
+        QCOMPARE(std::count_if(messages.begin(), messages.end(),
+                               [](QByteArrayView v) { return v.endsWith('2') || v.endsWith('3'); }),
+                 2);
+        auto found = std::find(messages.begin(), messages.end(), QByteArrayView("level - 3"));
+        QCOMPARE(found - messages.begin(), 3);
+    }
+
+    // iteration over the big array (uint16 offsets, with empty strings)
+    {
+        qsizetype total = 0;
+        qsizetype nonEmpty = 0;
+        for (QByteArrayView v : messages257) {
+            total += v.size();
+            nonEmpty += !v.isEmpty();
+        }
+        QCOMPARE(total, qsizetype(3));
+        QCOMPARE(nonEmpty, qsizetype(1));
+        QCOMPARE(qsizetype(std::distance(messages257.begin(), messages257.end())), qsizetype(257));
+        QCOMPARE(messages257.begin()[256], QByteArrayView("end"));
+    }
+
+    // UTF-16: iteration yields QStringView
+    {
+        const QList seen(utf16Messages.begin(), utf16Messages.end()); // CTAD
+        static_assert(std::is_same_v<typename decltype(seen)::value_type, QStringView>);
+        const QList<QStringView> expected = {
+            u"level - 0",
+            u"level - 1",
+            u"level - 2",
+            u"level - 3",
+            u"level - 4",
+        };
+        QCOMPARE(seen, expected);
+    }
+}
+
+void tst_QOffsetStringArray::reverseIteration()
+{
+    {
+        auto rit = messages.crbegin();
+        QCOMPARE(*rit, "level - 4");
+        QCOMPARE(*(rit + 1), "level - 3");
+        QCOMPARE(rit[4], "level - 0");
+        ++rit;
+        QCOMPARE(*rit, "level - 3");
+    }
+
+    {
+        const QList seen(messages.crbegin(), messages.crend()); // CTAD
+        static_assert(std::is_same_v<typename decltype(seen)::value_type, QByteArrayView>);
+        const QList<QByteArrayView> expected = {
+            "level - 4",
+            "level - 3",
+            "level - 2",
+            "level - 1",
+            "level - 0",
+        };
+        QCOMPARE(seen, expected);
+    }
+
+    // std algorithms work with the iterators
+    {
+        QCOMPARE(std::distance(messages.rbegin(), messages.rend()),
+                 messages.count());
+        QCOMPARE(std::distance(utf8Messages.rbegin(), utf8Messages.rend()),
+                 utf8Messages.count());
+        QCOMPARE(*utf8Messages.rbegin(), QUtf8StringView(u8"level - 4"));
+        QCOMPARE(*utf16Messages.rbegin(), QStringView(u"level - 4"));
+    }
+
+    // operator-> gives access to the view's members
+    {
+#ifdef __cpp_lib_ranges
+        // libc++ < 20 does not implement https://wg21.link/LWG3725
+# if !defined(Q_STL_LIBCPP) || _LIBCPP_VERSION >= 200000
+        // std::reverse_iterator::operator->() only works for iterators that return
+        // by value (like ours) since C++20 (it used to take the address of op*())
+        QCOMPARE(messages.rbegin()->size(), qsizetype(9));
+        QCOMPARE((messages.rbegin() + 4)->data()[8], '0');
+# endif // old libc++
+#endif
+    }
+}
+
+void tst_QOffsetStringArray::randomAccessIterator()
+{
+    const auto b = messages.begin();
+    const auto e = messages.end();
+
+    QCOMPARE(e - b, messages.count());
+    QCOMPARE(b - e, -messages.count());
+
+    {
+        auto it = b;
+        it += 2;
+        QCOMPARE(*it, "level - 2");
+        it -= 1;
+        QCOMPARE(*it, "level - 1");
+        QCOMPARE(*(it + 3), "level - 4");
+        QCOMPARE(*(3 + it), "level - 4");
+        QCOMPARE(*(it - 1), "level - 0");
+        QCOMPARE(it[0], "level - 1");
+        QCOMPARE(it[2], "level - 3");
+        QCOMPARE(it[-1], "level - 0");
+        QCOMPARE(it - b, 1);
+        QCOMPARE((it + 3) - it, 3);
+    }
+
+    // pre/post decrement
+    {
+        auto it = e;
+        QCOMPARE(*--it, "level - 4");
+        QCOMPARE(*it--, "level - 4");
+        QCOMPARE(*it,   "level - 3");
+        QCOMPARE(it - b, messages.count() - 2);
+    }
+
+    // pre/post increment
+    {
+        auto it = b;
+        QCOMPARE(*++it, "level - 1");
+        QCOMPARE(*it++, "level - 1");
+        QCOMPARE(*it,   "level - 2");
+        QCOMPARE(it - b, 2);
+    }
+
+    // stepping to end and back
+    {
+        auto it = b + messages.count();
+        QCOMPARE_EQ(it, e);
+        QCOMPARE(it - b, messages.count());
+        QCOMPARE(*(it - 1), "level - 4");
+    }
+
+    // reverse iterator arithmetic
+    {
+        auto rit = messages.rbegin();
+        QCOMPARE_EQ(rit + messages.count(), messages.rend());
+        QCOMPARE(messages.rend() - rit, messages.count());
+    }
+
+    // the big array: jump across the uint16-offset range
+    {
+        auto bigB = messages257.begin();
+        QCOMPARE_EQ(bigB + 257, messages257.end());
+        QCOMPARE((bigB + 256) - bigB, 256);
+        QCOMPARE(*(messages257.end() - 1), QByteArrayView("end"));
+    }
+}
+
+void tst_QOffsetStringArray::iteratorComparison()
+{
+    QTestPrivate::testAllComparisonOperatorsCompile<decltype(messages)::iterator>();
+
+    const auto b = messages.begin();
+    const auto e = messages.end();
+    auto mid = b + 2;
+
+    QCOMPARE_EQ(b, messages.cbegin());
+    QCOMPARE_NE(b, e);
+    QCOMPARE_EQ(mid, b + 2);
+    QCOMPARE_NE(mid, b + 3);
+
+    QCOMPARE_LT(b, mid);
+    QCOMPARE_LT(mid, e);
+    QCOMPARE_GT(e, mid);
+    QCOMPARE_LE(b, b);
+    QCOMPARE_GE(e, mid);
+    QVERIFY(!(mid < b));
+    QVERIFY(!(mid > e));
+
+    // value-initialized iterators compare equal to each other
+    decltype(messages)::iterator d1 = {}, d2 = {};
+    QCOMPARE_EQ(d1, d2);
+}
+
+constexpr auto one = qOffsetStringArray("one", "1");
+constexpr auto two = qOffsetStringArray("two", "2");
+
+void tst_QOffsetStringArray::iteratorOrdering_data()
+{
+    // two arrays with different content, but identical type:
+    using O = decltype(one);
+    static_assert(std::is_same_v<O, decltype(two)>);
+
+    QTest::addColumn<O::iterator>("lhs");
+    QTest::addColumn<O::iterator>("rhs");
+    QTest::addColumn<Qt::partial_ordering>("expected");
+
+    const auto b1 = one.begin();
+    const auto e1 = one.end();
+    const auto b2 = two.begin();
+    const auto e2 = two.end();
+
+    QTest::addRow("b1-b1") << b1 << b1 << Qt::partial_ordering::equivalent;
+    QTest::addRow("e1-b1") << e1 << b1 << Qt::partial_ordering::greater;
+    QTest::addRow("b1-e1") << b1 << e1 << Qt::partial_ordering::less;
+    QTest::addRow("e1-e1") << e1 << e1 << Qt::partial_ordering::equivalent;
+
+    QTest::addRow("b2-b1") << b2 << b1 << Qt::partial_ordering::unordered;
+    QTest::addRow("e1-b2") << e1 << b2 << Qt::partial_ordering::unordered;
+    QTest::addRow("b2-e1") << b2 << e1 << Qt::partial_ordering::unordered;
+    QTest::addRow("e1-e2") << e1 << e2 << Qt::partial_ordering::unordered;
+}
+
+void tst_QOffsetStringArray::iteratorOrdering()
+{
+    using O = decltype(one);
+    QFETCH(const O::iterator, lhs);
+    QFETCH(const O::iterator, rhs);
+    QFETCH(const Qt::partial_ordering, expected);
+
+    QTestPrivate::testAllComparisonOperators(lhs, rhs, expected);
 }
 
 QTEST_APPLESS_MAIN(tst_QOffsetStringArray)

@@ -20,6 +20,7 @@
 #include "private/qglobal_p.h"
 
 #include <QByteArrayView>
+#include <QtCore/qcontainertools_impl.h>
 
 #include <QtCore/q20algorithm.h>
 #include <array>
@@ -89,6 +90,69 @@ public:
         return false;
     }
 
+    class iterator
+    {
+        int m_idx;
+        const QOffsetStringArray *m_array;
+        friend class QOffsetStringArray;
+        Q_IMPLICIT constexpr iterator(int idx, const QOffsetStringArray *array)
+            : m_idx{idx}, m_array{array} {}
+    public:
+        iterator() = default;
+        // Rule Of Zero applies!
+
+        using iterator_category = std::input_iterator_tag; // op*() doesn't return a reference
+        using iterator_concept = std::random_access_iterator_tag;
+
+        using value_type = View;
+        using size_type = int;
+        using difference_type = size_type;
+        using reference = value_type;
+        using pointer = QtPrivate::ArrowProxy<value_type>;
+
+        constexpr reference operator*() const { return m_array->viewAt(m_idx); }
+        constexpr pointer operator->() const { return {operator*()}; }
+        constexpr reference operator[](difference_type n) const { return *(*this + n); }
+
+        constexpr iterator &operator++() { ++m_idx; return *this; }
+        constexpr iterator operator++(int) { iterator copy = *this; ++*this; return copy; }
+        constexpr iterator &operator--() { --m_idx; return *this; }
+        constexpr iterator operator--(int) { iterator copy = *this; --*this; return copy; }
+
+        constexpr iterator &operator+=(difference_type n) { m_idx += n; return *this; }
+        constexpr iterator &operator-=(difference_type n) { m_idx -= n; return *this; }
+
+        friend constexpr iterator operator+(iterator it, difference_type n) { return it += n; }
+        friend constexpr iterator operator+(difference_type n, iterator it) { return it += n; }
+        friend constexpr iterator operator-(iterator it, difference_type n) { return it -= n; }
+        friend constexpr difference_type operator-(iterator lhs, iterator rhs)
+        { Q_PRE(lhs.m_array == rhs.m_array); return lhs.m_idx - rhs.m_idx; }
+
+    private:
+        friend constexpr bool comparesEqual(iterator lhs, iterator rhs) noexcept
+        { return lhs.m_idx == rhs.m_idx && lhs.m_array == rhs.m_array; }
+        friend constexpr Qt::partial_ordering compareThreeWay(iterator lhs, iterator rhs) noexcept
+        {
+            return lhs.m_array != rhs.m_array ? Qt::partial_ordering::unordered
+                                              : Qt::compareThreeWay(lhs.m_idx, rhs.m_idx);
+        }
+        Q_DECLARE_PARTIALLY_ORDERED_LITERAL_TYPE(iterator)
+        friend void qHash(iterator) = delete;
+        friend void qHash(iterator, size_t) = delete;
+    };
+    using const_iterator = iterator;
+    using reverse_iterator = std::reverse_iterator<iterator>;
+    using const_reverse_iterator = reverse_iterator;
+
+    constexpr iterator begin() const noexcept { return {0, this}; }
+    constexpr iterator end() const noexcept { return {count(), this}; }
+    constexpr iterator cbegin() const noexcept { return begin(); }
+    constexpr iterator cend() const noexcept { return end(); }
+
+    constexpr reverse_iterator rbegin() const noexcept { return reverse_iterator{end()}; }
+    constexpr reverse_iterator rend() const noexcept { return reverse_iterator{begin()}; }
+    constexpr reverse_iterator crbegin() const noexcept { return rbegin(); }
+    constexpr reverse_iterator crend() const noexcept { return rend(); }
 private:
     StaticString m_string;
     OffsetList m_offsets;
