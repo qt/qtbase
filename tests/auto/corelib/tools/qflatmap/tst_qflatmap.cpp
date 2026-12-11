@@ -49,6 +49,7 @@ private slots:
     void try_emplace_and_insert_or_assign();
     void viewIterators();
     void varLengthArray();
+    void proxyReferences();
 
 private:
     template <typename Compare>
@@ -731,6 +732,109 @@ void tst_QFlatMap::varLengthArray()
     QVERIFY(!m.isEmpty());
     m.remove(2);
     QVERIFY(m.isEmpty());
+}
+
+void tst_QFlatMap::proxyReferences()
+{
+    using Map = QFlatMap<
+            bool,
+            bool,
+            std::less<int>,    // bools are otherwise not ordered
+            std::vector<bool>, // key- and
+            std::vector<bool>  // mapped_container with proxy references
+        >;
+    static_assert(std::less<int>{}(false, true));
+    {
+        Map m(Qt::OrderedUniqueRange, { {false, true} });
+        QCOMPARE(m.size(), 1);
+        m.insert_or_assign(true, false);
+        QCOMPARE(m.size(), 2);
+        QCOMPARE(m[true], false);
+        QCOMPARE(m[false], true);
+        m.remove(false);
+        QCOMPARE(m.size(), 1);
+        QCOMPARE(m[true], false);
+        QCOMPARE(m[false], false); // re-added with default value
+        QCOMPARE(m.size(), 2);
+        m.remove(true);
+        QCOMPARE(m.size(), 1);
+        QVERIFY(!m.isEmpty());
+        m.remove(false);
+        QVERIFY(m.isEmpty());
+    }
+
+    // take()
+    {
+        Map m;
+        m.insert_or_assign(false, true);
+        m.insert_or_assign(true, false);
+        QCOMPARE(m.take(false), true);
+        QCOMPARE(m.size(), 1);
+        QCOMPARE(m.take(false), false); // not there
+        QCOMPARE(m.take(true), false);
+        QVERIFY(m.isEmpty());
+    }
+
+    // erase()
+    {
+        Map m;
+        m.insert_or_assign(false, true);
+        m.insert_or_assign(true, true);
+        auto it = m.erase(m.find(false));
+        QCOMPARE(m.size(), 1);
+        QCOMPARE_EQ(it, m.begin());
+        QCOMPARE(it.key(), true);
+        QCOMPARE(it.value(), true);
+        it = m.erase(it);
+        QCOMPARE_EQ(it, m.end());
+        QVERIFY(m.isEmpty());
+    }
+
+    // remove_if(), all three predicate shapes:
+    {
+        Map m;
+        const auto fill = [&m] {
+            m.clear();
+            m.insert_or_assign(false, true);
+            m.insert_or_assign(true, false);
+        };
+        fill();
+        QCOMPARE(m.remove_if([](bool k, bool v) { return k && !v; }), 1); // key and value
+        QCOMPARE(m.size(), 1);
+        QVERIFY(m.contains(false));
+        fill();
+        QCOMPARE(m.remove_if([](bool k) { return !k; }), 1);              // key only
+        QCOMPARE(m.size(), 1);
+        QVERIFY(m.contains(true));
+        fill();
+        QCOMPARE(m.remove_if([](std::pair<bool, bool> kv) { return kv.second; }), 1);      // *it
+        QCOMPARE(m.size(), 1);
+        QVERIFY(m.contains(true));
+        QCOMPARE(m.remove_if([](bool, bool) { return true; }), 1);
+        QVERIFY(m.isEmpty());
+    }
+
+    // the same with more than two elements, so the remove_if() compaction loop actually
+    // moves proxy-referenced elements (std::vector<bool> mapped_container only):
+    {
+        QFlatMap<int, bool, std::less<int>, std::vector<int>, std::vector<bool>> m;
+        for (int i = 0; i < 8; ++i)
+            m.insert_or_assign(i, i % 3 == 0);
+        QCOMPARE(m.remove_if([](int k, bool v) { return k % 2 == 0 || v; }), 5); // keeps 1, 5, 7
+        QCOMPARE(m.size(), 3);
+        QCOMPARE(m.keys(), (std::vector<int>{1, 5, 7}));
+        QCOMPARE(m.values(), (std::vector<bool>{false, false, false}));
+        QCOMPARE(m.take(5), false);
+        QCOMPARE(m.keys(), (std::vector<int>{1, 7}));
+        m[7] = true;
+        QVERIFY(m.value(7));
+        auto it = m.erase(m.begin());
+        QCOMPARE(it.key(), 7);
+        QCOMPARE(it.value(), true);
+        it = m.erase(it);
+        QCOMPARE_EQ(it, m.end());
+        QVERIFY(m.isEmpty());
+    }
 }
 
 QTEST_APPLESS_MAIN(tst_QFlatMap)
