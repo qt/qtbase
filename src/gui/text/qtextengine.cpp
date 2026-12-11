@@ -1929,17 +1929,30 @@ void QTextEngine::shape(int item) const
     }
 }
 
-static inline void releaseCachedFontEngine(QFontEngine *fontEngine)
+void QTextEngine::retainFontEngine(QFontEngine *fontEngine) const
 {
-    if (fontEngine && !fontEngine->ref.deref())
-        delete fontEngine;
+    if (!fontEngine || usedFontEngines.contains(fontEngine))
+        return;
+
+    // GCC 12 gets confused about QFontEngine::ref, for some non-obvious reason
+    //  warning: ‘unsigned int __atomic_or_fetch_4(volatile void*, unsigned int, int)’ writing 4 bytes
+    //  into a region of size 0 overflows the destination [-Wstringop-overflow=]
+    QT_WARNING_PUSH
+    QT_WARNING_DISABLE_GCC("-Wstringop-overflow")
+    fontEngine->ref.ref();
+    QT_WARNING_POP
+
+    usedFontEngines.append(fontEngine);
 }
 
 void QTextEngine::resetFontEngineCache()
 {
-    releaseCachedFontEngine(feCache.prevFontEngine);
-    releaseCachedFontEngine(feCache.prevScaledFontEngine);
     feCache.reset();
+    for (QFontEngine *fontEngine : std::as_const(usedFontEngines)) {
+        if (!fontEngine->ref.deref())
+            delete fontEngine;
+    }
+    usedFontEngines.clear();
 }
 
 void QTextEngine::invalidate()
@@ -2490,36 +2503,24 @@ QFontEngine *QTextEngine::fontEngine(const QScriptItem &si, QFixed *ascent, QFix
             engine = feCache.prevFontEngine;
         } else {
             engine = QFontEngineMulti::createMultiFontEngine(rawFont.d->fontEngine, script);
-            engine->ref.ref();
-            if (feCache.prevFontEngine)
-                releaseCachedFontEngine(feCache.prevFontEngine);
+            retainFontEngine(engine);
             feCache.prevFontEngine = engine;
             feCache.prevScript = script;
-            if (feCache.prevScaledFontEngine) {
-                releaseCachedFontEngine(feCache.prevScaledFontEngine);
-                feCache.prevScaledFontEngine = nullptr;
-            }
+            feCache.prevScaledFontEngine = nullptr;
         }
         if (si.analysis.flags == QScriptAnalysis::SmallCaps) {
             if (feCache.prevScaledFontEngine) {
                 scaledEngine = feCache.prevScaledFontEngine;
             } else {
-                // GCC 12 gets confused about QFontEngine::ref, for some non-obvious reason
-                //  warning: ‘unsigned int __atomic_or_fetch_4(volatile void*, unsigned int, int)’ writing 4 bytes
-                //  into a region of size 0 overflows the destination [-Wstringop-overflow=]
-                QT_WARNING_PUSH
-                QT_WARNING_DISABLE_GCC("-Wstringop-overflow")
-
-                QFontEngine *scEngine = rawFont.d->fontEngine->cloneWithSize(smallCapsFraction * rawFont.pixelSize());
-                scEngine->ref.ref();
-                scaledEngine = QFontEngineMulti::createMultiFontEngine(scEngine, script);
-                scaledEngine->ref.ref();
+                // Reuse the same small caps engine for all scripts, so that the multi engines
+                // created for it can be found in the font cache instead of being recreated
+                if (!feCache.rawFontSmallCapsEngine) {
+                    feCache.rawFontSmallCapsEngine = rawFont.d->fontEngine->cloneWithSize(smallCapsFraction * rawFont.pixelSize());
+                    retainFontEngine(feCache.rawFontSmallCapsEngine);
+                }
+                scaledEngine = QFontEngineMulti::createMultiFontEngine(feCache.rawFontSmallCapsEngine, script);
+                retainFontEngine(scaledEngine);
                 feCache.prevScaledFontEngine = scaledEngine;
-                // If scEngine is not ref'ed by scaledEngine, make sure it is deallocated and not leaked.
-                if (!scEngine->ref.deref())
-                    delete scEngine;
-
-                QT_WARNING_POP
             }
         }
     } else
@@ -2543,7 +2544,7 @@ QFontEngine *QTextEngine::fontEngine(const QScriptItem &si, QFixed *ascent, QFix
                 }
                 engine = font.d->engineForScript(script);
                 Q_ASSERT(engine);
-                engine->ref.ref();
+                retainFontEngine(engine);
 
                 QTextCharFormat::VerticalAlignment valign = f.verticalAlignment();
                 if (valign == QTextCharFormat::AlignSuperScript || valign == QTextCharFormat::AlignSubScript) {
@@ -2552,18 +2553,11 @@ QFontEngine *QTextEngine::fontEngine(const QScriptItem &si, QFixed *ascent, QFix
                     else
                         font.setPixelSize((font.pixelSize() * 2) / 3);
                     scaledEngine = font.d->engineForScript(script);
-                    if (scaledEngine)
-                        scaledEngine->ref.ref();
+                    retainFontEngine(scaledEngine);
                 }
 
-                if (feCache.prevFontEngine)
-                    releaseCachedFontEngine(feCache.prevFontEngine);
                 feCache.prevFontEngine = engine;
-
-                if (feCache.prevScaledFontEngine)
-                    releaseCachedFontEngine(feCache.prevScaledFontEngine);
                 feCache.prevScaledFontEngine = scaledEngine;
-
                 feCache.prevScript = script;
                 feCache.prevPosition = si.position;
                 feCache.prevLength = length(&si);
@@ -2574,16 +2568,12 @@ QFontEngine *QTextEngine::fontEngine(const QScriptItem &si, QFixed *ascent, QFix
             } else {
                 engine = font.d->engineForScript(script);
                 Q_ASSERT(engine);
-                engine->ref.ref();
-                if (feCache.prevFontEngine)
-                    releaseCachedFontEngine(feCache.prevFontEngine);
+                retainFontEngine(engine);
                 feCache.prevFontEngine = engine;
 
                 feCache.prevScript = script;
                 feCache.prevPosition = -1;
                 feCache.prevLength = -1;
-                if (feCache.prevScaledFontEngine)
-                    releaseCachedFontEngine(feCache.prevScaledFontEngine);
                 feCache.prevScaledFontEngine = nullptr;
             }
         }
@@ -2591,6 +2581,7 @@ QFontEngine *QTextEngine::fontEngine(const QScriptItem &si, QFixed *ascent, QFix
         if (si.analysis.flags == QScriptAnalysis::SmallCaps) {
             QFontPrivate *p = font.d->smallCapsFontPrivate();
             scaledEngine = p->engineForScript(script);
+            retainFontEngine(scaledEngine);
         }
     }
 
