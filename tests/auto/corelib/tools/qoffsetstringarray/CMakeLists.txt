@@ -16,6 +16,7 @@ qt_internal_add_test(tst_qoffsetstringarray
         tst_qoffsetstringarray.cpp
     LIBRARIES
         Qt::CorePrivate
+        Qt::TestPrivate
 )
 if (NOT VXWORKS)
     set_property(TARGET tst_qoffsetstringarray PROPERTY CXX_STANDARD 20)
