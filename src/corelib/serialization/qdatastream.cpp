@@ -554,6 +554,7 @@ void QDataStream::setByteOrder(ByteOrder bo)
     \value Qt_6_11
     \value Qt_6_12
     \value Qt_6_13
+    \value Qt_6_14
     \omitvalue Qt_DefaultCompiledVersion
 
     \sa setVersion(), version()
