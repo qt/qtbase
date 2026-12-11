@@ -270,6 +270,8 @@ private slots:
     void pixelFormatByteOrder_data();
     void pixelFormatByteOrder();
 
+    void invalidPremultipliedFromFloat();
+
 private:
     const QString m_prefix;
 };
@@ -4819,6 +4821,27 @@ void tst_QImage::pixelFormatByteOrder()
     QCOMPARE(pixelFormat.byteOrder(), pixelFormat.typeInterpretation() == QPixelFormat::UnsignedByte
         ? QPixelFormat::BigEndian : hostByteOrder);
 }
+
+void tst_QImage::invalidPremultipliedFromFloat()
+{
+    QImage image(1, 1, QImage::Format_RGBA32FPx4);
+    auto* p = reinterpret_cast<float*>(image.bits());
+    p[0] = 1.1f;
+    p[1] = 1.1f;
+    p[2] = 1.1f;
+    p[3] = 0.375f;
+
+    QRgb pixel = image.pixel(0, 0);
+    QCOMPARE(qRed(pixel), 255);
+    QCOMPARE(qGreen(pixel), 255);
+    QCOMPARE(qBlue(pixel), 255);
+
+    pixel = image.convertedTo(QImage::Format_ARGB32).pixel(0, 0);
+    QCOMPARE(qRed(pixel), 255);
+    QCOMPARE(qGreen(pixel), 255);
+    QCOMPARE(qBlue(pixel), 255);
+}
+
 
 QTEST_GUILESS_MAIN(tst_QImage)
 #include "tst_qimage.moc"
