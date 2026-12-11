@@ -22,6 +22,7 @@ struct QOhosPixelMapInfo
     std::uint32_t width;
     std::uint32_t height;
     ::PIXEL_FORMAT pixelFormat;
+    ::PIXELMAP_ALPHA_TYPE alphaType;
 };
 
 QOhosPixelMapInfo getPixelMapInfo(::OH_PixelmapNative *pixelMap)
@@ -58,10 +59,16 @@ QOhosPixelMapInfo getPixelMapInfo(::OH_PixelmapNative *pixelMap)
         Q_OHOS_NAMED_FUNC(::OH_PixelmapImageInfo_GetPixelFormat),
         imageInfo.get(), &pixelFormat);
 
+    int alphaType;
+    QArkUi::callArkUiOrFailOnErrorResult(
+        Q_OHOS_NAMED_FUNC(::OH_PixelmapImageInfo_GetAlphaType),
+        imageInfo.get(), &alphaType);
+
     return {
         .width = width,
         .height = height,
         .pixelFormat = static_cast<::PIXEL_FORMAT>(pixelFormat),
+        .alphaType = static_cast<::PIXELMAP_ALPHA_TYPE>(alphaType),
     };
 }
 
@@ -106,13 +113,17 @@ void readPixelMapDataAsRgba(::OH_PixelmapNative *pixelMap, QSpan<std::uint8_t> o
 QImage createQImageFromNativePixelMap(::OH_PixelmapNative *pixelMap)
 {
     auto pixelMapInfo = getPixelMapInfo(pixelMap);
+    const bool reportedAsPremultiplied =
+        pixelMapInfo.alphaType == ::PIXELMAP_ALPHA_TYPE::PIXELMAP_ALPHA_TYPE_PREMULTIPLIED;
 
     QImage::Format qImagePixelFormat;
     void (*readPixelMapDataFunc)(::OH_PixelmapNative *, QSpan<std::uint8_t>);
     std::uint32_t pixelMapBytesPerPixel;
     switch (pixelMapInfo.pixelFormat) {
     case ::PIXEL_FORMAT::PIXEL_FORMAT_RGBA_8888:
-        qImagePixelFormat = QImage::Format_RGBA8888;
+        qImagePixelFormat = reportedAsPremultiplied
+            ? QImage::Format_RGBA8888_Premultiplied
+            : QImage::Format_RGBA8888;
         readPixelMapDataFunc = &readPixelMapData;
         pixelMapBytesPerPixel = 4;
         break;
@@ -128,7 +139,9 @@ QImage createQImageFromNativePixelMap(::OH_PixelmapNative *pixelMap)
         break;
     case ::PIXEL_FORMAT::PIXEL_FORMAT_BGRA_8888:
         if (QSysInfo::ByteOrder == QSysInfo::LittleEndian) {
-            qImagePixelFormat = QImage::Format_ARGB32;
+            qImagePixelFormat = reportedAsPremultiplied
+                ? QImage::Format_ARGB32_Premultiplied
+                : QImage::Format_ARGB32;
             readPixelMapDataFunc = &readPixelMapData;
         } else {
             qImagePixelFormat = QImage::Format_RGBA8888;
