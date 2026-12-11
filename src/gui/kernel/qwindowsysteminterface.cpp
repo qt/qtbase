@@ -663,6 +663,31 @@ QWindowSystemInterfacePrivate::toNativeTouchPoint(const QEventPoint &pt, const Q
     return p;
 }
 
+/*
+    Shared implementation of the touch event handlers.
+
+    Maps the native touch points to event points, and delivers them in
+    a touch event of the given \a type, or if \a type is QEvent::None,
+    of the type resulting from the states of the touch points.
+*/
+template<typename Delivery>
+static bool handleTouchEvent(QWindow *window, ulong timestamp, const QPointingDevice *device,
+    const QList<QWindowSystemInterface::TouchPoint> &points, Qt::KeyboardModifiers mods,
+    QEvent::Type type = QEvent::None)
+{
+    if (!QPointingDevicePrivate::isRegistered(device)) // Disallow passing bogus, non-registered devices.
+        return false;
+
+    QEvent::Type pointsType;
+    QList<QEventPoint> touchPoints =
+            QWindowSystemInterfacePrivate::fromNativeTouchPoints(points, window, &pointsType);
+    if (type == QEvent::None)
+        type = pointsType;
+
+    return handleWindowSystemEvent<QWindowSystemInterfacePrivate::TouchEvent, Delivery>(window,
+        timestamp, type, device, touchPoints, mods);
+}
+
 QT_DEFINE_QPA_EVENT_HANDLER(bool, handleTouchEvent, QWindow *window, const QPointingDevice *device,
                                               const QList<TouchPoint> &points, Qt::KeyboardModifiers mods)
 {
@@ -676,15 +701,8 @@ QT_DEFINE_QPA_EVENT_HANDLER(bool, handleTouchEvent, QWindow *window, ulong times
     if (!points.size()) // Touch events must have at least one point
         return false;
 
-    if (!QPointingDevicePrivate::isRegistered(device)) // Disallow passing bogus, non-registered devices.
-        return false;
-
-    QEvent::Type type;
-    QList<QEventPoint> touchPoints =
-            QWindowSystemInterfacePrivate::fromNativeTouchPoints(points, window, &type);
-
-    return handleWindowSystemEvent<QWindowSystemInterfacePrivate::TouchEvent, Delivery>(window,
-        timestamp, type, device, touchPoints, mods);
+    return QT_PREPEND_NAMESPACE(handleTouchEvent)<Delivery>(
+        window, timestamp, device, points, mods);
 }
 
 QT_DEFINE_QPA_EVENT_HANDLER(bool, handleTouchCancelEvent, QWindow *window, const QPointingDevice *device,
@@ -697,8 +715,8 @@ QT_DEFINE_QPA_EVENT_HANDLER(bool, handleTouchCancelEvent, QWindow *window, const
 QT_DEFINE_QPA_EVENT_HANDLER(bool, handleTouchCancelEvent, QWindow *window, ulong timestamp, const QPointingDevice *device,
                                                     Qt::KeyboardModifiers mods)
 {
-    return handleWindowSystemEvent<QWindowSystemInterfacePrivate::TouchEvent, Delivery>(window,
-        timestamp, QEvent::TouchCancel, device, QList<QEventPoint>(), mods);
+    return QT_PREPEND_NAMESPACE(handleTouchEvent)<Delivery>(
+        window, timestamp, device, {}, mods, QEvent::TouchCancel);
 }
 
 /*!
