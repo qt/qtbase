@@ -259,6 +259,8 @@ public:
 
     enum class GrabEnd { Ungrab, TouchCancel, ExplicitCancel };
     Q_ENUM(GrabEnd)
+    enum class TouchQueryBlocker { None, Popup, AppModal };
+    Q_ENUM(TouchQueryBlocker)
 
 private slots:
     void initTestCase();
@@ -282,6 +284,10 @@ private slots:
     void touchBeginWithGraphicsWidget();
     void testQGuiAppDelivery();
     void touchCancel();
+    void touchQueryAcceptedByDefault();
+    void touchQueryDoesNotActivatePoints();
+    void touchQueryWidgets_data();
+    void touchQueryWidgets();
     void touchEventAcceptance();
     void testMultiDevice();
     void grabbers_data();
@@ -1947,6 +1953,226 @@ void tst_QTouchEvent::touchCancel()
     QCOMPARE(filter.d.value(touchScreenDevice).lastSeenType, QEvent::TouchCancel);
     // and the cancelled points must not linger in the device's active points.
     QCOMPARE(devPriv->activePoints.count(), 0);
+}
+
+struct TouchQueryWindow : public QWindow
+{
+    bool declineQuery = false;
+    int touchQueryCount = 0;
+    int touchEventCount = 0;
+    QEvent::Type lastTouchEventType = QEvent::None;
+
+    bool event(QEvent *ev) override
+    {
+        if (ev->type() == QEvent::TouchQuery) {
+            ++touchQueryCount;
+            if (declineQuery) {
+                ev->ignore();
+                return true;
+            }
+        }
+        return QWindow::event(ev);
+    }
+
+    void touchEvent(QTouchEvent *ev) override
+    {
+        ++touchEventCount;
+        lastTouchEventType = ev->type();
+        ev->accept();
+    }
+};
+
+void tst_QTouchEvent::touchQueryAcceptedByDefault()
+{
+    TouchQueryWindow w;
+    w.setGeometry(100, 100, 100, 100);
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+
+    // A device where the platform falls back to its own mouse emulation
+    const std::unique_ptr<QPointingDevice> device{QTest::createTouchDevice(
+        QInputDevice::DeviceType::TouchScreen,
+        QInputDevice::Capability::Position | QInputDevice::Capability::MouseEmulation)};
+
+    QList<QWindowSystemInterface::TouchPoint> points;
+    QWindowSystemInterface::TouchPoint tp;
+    tp.id = 0;
+    tp.state = QEventPoint::State::Pressed;
+    tp.area = QRectF(120, 120, 20, 20);
+    points.append(tp);
+
+    // QWindow accepts the query by default
+    QVERIFY(QWindowSystemInterface::handleTouchQuery(&w, device.get(), points));
+    QCOMPARE(w.touchQueryCount, 1);
+    // without passing it on to touchEvent()
+    QCOMPARE(w.touchEventCount, 0);
+
+    // But the window can opt out of touch by ignoring the query
+    w.declineQuery = true;
+    QVERIFY(!QWindowSystemInterface::handleTouchQuery(&w, device.get(), points));
+    QCOMPARE(w.touchQueryCount, 2);
+    QCOMPARE(w.touchEventCount, 0);
+
+    // Unless the platform has no mouse emulation to fall back to, in which
+    // case the query is accepted without asking, so that Qt can synthesize
+    // mouse events for touches that end up not being accepted.
+    QVERIFY(!touchScreenDevice->capabilities().testFlag(QInputDevice::Capability::MouseEmulation));
+    QVERIFY(QWindowSystemInterface::handleTouchQuery(&w, touchScreenDevice, points));
+    QCOMPARE(w.touchQueryCount, 2);
+    QCOMPARE(w.touchEventCount, 0);
+}
+
+void tst_QTouchEvent::touchQueryDoesNotActivatePoints()
+{
+    TouchQueryWindow w;
+    w.setGeometry(100, 100, 100, 100);
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+
+    // A device where the platform falls back to its own mouse
+    // emulation, so that the query is delivered to the window.
+    const std::unique_ptr<QPointingDevice> device{QTest::createTouchDevice(
+        QInputDevice::DeviceType::TouchScreen,
+        QInputDevice::Capability::Position | QInputDevice::Capability::MouseEmulation)};
+    auto devPriv = QPointingDevicePrivate::get(device.get());
+
+    QList<QWindowSystemInterface::TouchPoint> points;
+    QWindowSystemInterface::TouchPoint tp;
+    tp.id = 0;
+    tp.state = QEventPoint::State::Pressed;
+    tp.area = QRectF(120, 120, 20, 20);
+    points.append(tp);
+
+    QVERIFY(QWindowSystemInterface::handleTouchQuery(&w, device.get(), points));
+    QCOMPARE(w.touchQueryCount, 1);
+    QCOMPARE(devPriv->activePoints.count(), 0);
+
+    // The query does not interfere with the subsequent touch sequence
+    QWindowSystemInterface::handleTouchEvent(&w, device.get(), points); // TouchBegin
+    QCoreApplication::processEvents();
+    QCOMPARE(w.lastTouchEventType, QEvent::TouchBegin);
+    QCOMPARE(devPriv->activePoints.count(), 1);
+
+    points[0].state = QEventPoint::State::Released;
+    QWindowSystemInterface::handleTouchEvent(&w, device.get(), points); // TouchEnd
+    QCoreApplication::processEvents();
+    QCOMPARE(w.lastTouchEventType, QEvent::TouchEnd);
+    QTRY_COMPARE(devPriv->activePoints.count(), 0);
+}
+
+void tst_QTouchEvent::touchQueryWidgets_data()
+{
+    QTest::addColumn<bool>("windowAcceptsTouch");
+    QTest::addColumn<bool>("childAcceptsTouch");
+    QTest::addColumn<bool>("childNoMousePropagation");
+    QTest::addColumn<bool>("childDisabled");
+    QTest::addColumn<bool>("childGrabsGesture");
+    QTest::addColumn<TouchQueryBlocker>("blocker");
+    QTest::addColumn<bool>("mouseEmulation");
+    QTest::addColumn<bool>("expectAccepted");
+
+    using B = TouchQueryBlocker;
+
+    // Devices with platform mouse emulation to fall back to
+
+    QTest::newRow("no touch")
+        << false << false << false << false << false << B::None << true << false;
+    QTest::newRow("child accepts")
+        << false << true << false << false << false << B::None << true << true;
+    QTest::newRow("window accepts")
+        << true << false << false << false << false << B::None << true << true;
+    QTest::newRow("window accepts, child blocks propagation")
+        << true << false << true << false << false << B::None << true << false;
+    QTest::newRow("child accepts, but is disabled")
+        << false << true << false << true << false << B::None << true << false;
+    QTest::newRow("child disabled, window accepts")
+        << true << true << false << true << false << B::None << true << true;
+#ifndef QT_NO_GESTURES
+    QTest::newRow("child grabs gesture")
+        << false << false << false << false << true << B::None << true << true;
+#endif
+    QTest::newRow("child accepts, popup open")
+        << false << true << false << false << false << B::Popup << true << false;
+    QTest::newRow("child accepts, app modal window open")
+        << false << true << false << false << false << B::AppModal << true << false;
+
+    // Devices without platform mouse emulation, where the query
+    // is accepted without asking, so Qt can synthesize mouse events.
+
+    QTest::newRow("no touch, no emulation")
+        << false << false << false << false << false << B::None << false << true;
+    QTest::newRow("child accepts, popup open, no emulation")
+        << false << true << false << false << false << B::Popup << false << true;
+}
+
+void tst_QTouchEvent::touchQueryWidgets()
+{
+    QFETCH(bool, windowAcceptsTouch);
+    QFETCH(bool, childAcceptsTouch);
+    QFETCH(bool, childNoMousePropagation);
+    QFETCH(bool, childDisabled);
+    QFETCH(bool, childGrabsGesture);
+    QFETCH(TouchQueryBlocker, blocker);
+    QFETCH(bool, mouseEmulation);
+    QFETCH(bool, expectAccepted);
+
+    tst_QTouchEventWidget window;
+    window.setObjectName("window");
+    window.setGeometry(100, 100, 200, 200);
+    window.setAttribute(Qt::WA_AcceptTouchEvents, windowAcceptsTouch);
+
+    tst_QTouchEventWidget child(&window);
+    child.setObjectName("child");
+    child.setGeometry(50, 50, 100, 100);
+    child.setAttribute(Qt::WA_AcceptTouchEvents, childAcceptsTouch);
+    child.setAttribute(Qt::WA_NoMousePropagation, childNoMousePropagation);
+    child.setEnabled(!childDisabled);
+#ifndef QT_NO_GESTURES
+    if (childGrabsGesture)
+        child.grabGesture(Qt::PanGesture);
+#else
+    Q_UNUSED(childGrabsGesture);
+#endif
+
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+    std::unique_ptr<QWidget> blockerWidget;
+    if (blocker == TouchQueryBlocker::Popup) {
+        blockerWidget.reset(new QWidget(nullptr, Qt::Popup));
+    } else if (blocker == TouchQueryBlocker::AppModal) {
+        blockerWidget.reset(new QWidget);
+        blockerWidget->setWindowModality(Qt::ApplicationModal);
+    }
+    if (blockerWidget) {
+        // Away from the touch point
+        blockerWidget->setGeometry(400, 100, 50, 50);
+        blockerWidget->show();
+        if (blocker == TouchQueryBlocker::Popup)
+            QCOMPARE(QApplication::activePopupWidget(), blockerWidget.get());
+        else
+            QCOMPARE(QGuiApplication::modalWindow(), blockerWidget->windowHandle());
+    }
+
+    QInputDevice::Capabilities caps = QInputDevice::Capability::Position;
+    if (mouseEmulation)
+        caps |= QInputDevice::Capability::MouseEmulation;
+    const std::unique_ptr<QPointingDevice> device{QTest::createTouchDevice(
+        QInputDevice::DeviceType::TouchScreen, caps)};
+
+    QWindowSystemInterface::TouchPoint tp;
+    tp.id = 0;
+    tp.state = QEventPoint::State::Pressed;
+    const QPointF globalPos = child.mapToGlobal(QPointF(child.rect().center()));
+    tp.area = QRectF(globalPos - QPointF(5, 5), QSizeF(10, 10));
+
+    QCOMPARE(QWindowSystemInterface::handleTouchQuery(window.windowHandle(), device.get(), {tp}),
+             expectAccepted);
+
+    // The query must not deliver touch events, or activate points
+    QVERIFY(!window.seenTouchBegin);
+    QVERIFY(!child.seenTouchBegin);
+    QCOMPARE(QPointingDevicePrivate::get(device.get())->activePoints.count(), 0);
 }
 
 struct TouchAcceptanceWindow : public QWindow

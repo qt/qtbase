@@ -208,6 +208,7 @@ Q_TRACE_POINT(qtcore, QEvent_dtor, QEvent *event, QEvent::Type type);
     \value ToolBarChange                    The toolbar button is toggled on \macos.
     \value ToolTip                          A tooltip was requested (QHelpEvent).
     \value ToolTipChange                    The widget's tooltip has changed.
+    \omitvalue TouchQuery                   The receiver should accept the event if it plans to handle the subsequent touch events
     \value TouchBegin                       Beginning of a sequence of touch-screen or track-pad events (QTouchEvent).
     \value TouchCancel                      Cancellation of touch-event sequence (QTouchEvent).
     \value TouchEnd                         End of touch-event sequence (QTouchEvent).

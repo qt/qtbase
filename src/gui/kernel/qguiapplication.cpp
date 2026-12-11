@@ -3114,6 +3114,20 @@ void QGuiApplicationPrivate::processTouchEvent(QWindowSystemInterfacePrivate::To
     if (!QInputDevicePrivate::isRegistered(e->device))
         return;
 
+    // A touch query asks whether the window would handle a touch sequence
+    // starting with the event's points, without starting the sequence.
+    const bool isQuery = e->touchType == QEvent::TouchQuery;
+
+    // Declining a query only makes sense if the platform has its own mouse
+    // emulation to fall back to. If not, the window's answer doesn't matter,
+    // as the touch sequence needs to be delivered for Qt to synthesize mouse
+    // events for touches that end up not being accepted.
+    if (isQuery && !e->device->capabilities().testFlag(QInputDevice::Capability::MouseEmulation)
+            && qApp->testAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents)) {
+        e->eventAccepted = true;
+        return;
+    }
+
     modifier_buttons = e->modifiers;
     QPointingDevice *device = const_cast<QPointingDevice *>(static_cast<const QPointingDevice *>(e->device));
     QPointingDevicePrivate *devPriv = QPointingDevicePrivate::get(device);
@@ -3165,11 +3179,13 @@ void QGuiApplicationPrivate::processTouchEvent(QWindowSystemInterfacePrivate::To
         return;
     }
 
-    // Prevent sending ill-formed event sequences: Cancel can only be followed by a Begin.
-    if (guiAppPrivate->lastTouchType == QEvent::TouchCancel && e->touchType != QEvent::TouchBegin)
-        return;
+    if (!isQuery) {
+        // Prevent sending ill-formed event sequences: Cancel can only be followed by a Begin.
+        if (guiAppPrivate->lastTouchType == QEvent::TouchCancel && e->touchType != QEvent::TouchBegin)
+            return;
 
-    guiAppPrivate->lastTouchType = e->touchType;
+        guiAppPrivate->lastTouchType = e->touchType;
+    }
 
     QPointer<QWindow> window = e->window;  // the platform hopefully tells us which window received the event
     QVarLengthArray<QMutableTouchEvent, 2> touchEvents;
@@ -3179,10 +3195,10 @@ void QGuiApplicationPrivate::processTouchEvent(QWindowSystemInterfacePrivate::To
     // - determine which window to deliver it to
     // - add it to the QTouchEvent instance for that window (QMutableTouchEvent::target() will be QWindow*, for now)
     for (auto &tempPt : e->points) {
-        // update state
-        auto epd = devPriv->pointById(tempPt.id());
-        auto &ep = epd->eventPoint;
-        epd->eventPoint.setAccepted(false);
+        // Update state, unless this is a query, which should not affect the device's active points
+        auto &ep = isQuery ? tempPt : devPriv->pointById(tempPt.id())->eventPoint;
+        ep.setAccepted(false);
+
         switch (tempPt.state()) {
         case QEventPoint::State::Pressed:
             // On touchpads, send all touch points to the same window.
@@ -3238,7 +3254,10 @@ void QGuiApplicationPrivate::processTouchEvent(QWindowSystemInterfacePrivate::To
         }
         if (!added) {
             QMutableTouchEvent mte(e->touchType, device, e->modifiers, {ep});
-            mte.setTimestamp(e->timestamp);
+            // The points have already been given the timestamp above, and
+            // QPointerEvent::setTimestamp() would add the points of a query
+            // to the device's active points, so set the event's timestamp only.
+            mte.QInputEvent::setTimestamp(e->timestamp);
             mte.setTarget(window.data());
             touchEvents.append(mte);
         }
@@ -3292,7 +3311,7 @@ void QGuiApplicationPrivate::processTouchEvent(QWindowSystemInterfacePrivate::To
         QGuiApplication::sendSpontaneousEvent(window, &touchEvent);
         e->eventAccepted |= touchEvent.isAccepted();
 
-        if (!e->synthetic() && !touchEvent.isAccepted() && qApp->testAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents)) {
+        if (!isQuery && !e->synthetic() && !touchEvent.isAccepted() && qApp->testAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents)) {
             // exclude devices which generate their own mouse events
             if (!(touchEvent.device()->capabilities().testFlag(QInputDevice::Capability::MouseEmulation))) {
 
