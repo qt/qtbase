@@ -2747,6 +2747,17 @@ bool QWindow::event(QEvent *ev)
         mouseDoubleClickEvent(static_cast<QMouseEvent*>(ev));
         break;
 
+    case QEvent::TouchQuery:
+        // We have to default to opting in to touch, as we don't know
+        // whether the QWindow subclass has implemented touchEvent().
+        // We can't tell by sending events through that function, as
+        // consumers may not be prepared for touch events with a new
+        // event type. FIXME: Perhaps we could send touch begin with
+        // zero points, or points in an unknown state, or simply a
+        // touch cancel.
+        ev->accept();
+        break;
+
     case QEvent::TouchBegin:
     case QEvent::TouchUpdate:
     case QEvent::TouchEnd:

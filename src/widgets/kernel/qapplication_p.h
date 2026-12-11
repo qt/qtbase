@@ -200,12 +200,14 @@ public:
     void cleanupMultitouch();
     void cleanupMultitouch_sys();
     QWidget *findClosestTouchPointTarget(const QPointingDevice *device, const QEventPoint &touchPoint);
+    static bool propagatesTouchBeginToParent(const QWidget *widget);
     void appendTouchPoint(const QEventPoint &touchPoint);
     void removeTouchPoint(int touchPointId);
     enum ImplicitTouchGrabMode { GrabAcceptedPoints, GrabAllPoints };
     void activateImplicitTouchGrab(QWidget *widget, QTouchEvent *touchBeginEvent,
                                    ImplicitTouchGrabMode grabMode = GrabAcceptedPoints);
     static bool translateRawTouchEvent(QWidget *widget, const QTouchEvent *touchEvent);
+    static bool wouldAcceptTouchBegin(QWidget *widget);
     static void translateTouchCancel(const QPointingDevice *device, ulong timestamp);
 
     QPixmap applyQIconStyleHelper(QIcon::Mode mode, const QPixmap& base) const override;

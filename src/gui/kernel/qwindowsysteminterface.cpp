@@ -17,6 +17,8 @@
 #include <QtCore/qscopedvaluerollback.h>
 #include <QtCore/private/qlocking_p.h>
 
+#include <algorithm>
+
 #if QT_CONFIG(draganddrop)
 #include <qpa/qplatformdrag.h>
 #endif
@@ -717,6 +719,37 @@ QT_DEFINE_QPA_EVENT_HANDLER(bool, handleTouchCancelEvent, QWindow *window, ulong
 {
     return QT_PREPEND_NAMESPACE(handleTouchEvent)<Delivery>(
         window, timestamp, device, {}, mods, QEvent::TouchCancel);
+}
+
+/*!
+    \internal
+
+    Asks \a window whether it would handle a touch sequence starting
+    with the given \a points, which must all be in the pressed state,
+    by sending it a QEvent::TouchQuery.
+
+    Returns whether the window accepted the query. The query does not
+    affect the tracking of active touch points, so the platform must
+    follow up with a regular touch event if it wants to deliver the
+    touch sequence.
+
+    If the platform falls back to its own mouse emulation when the
+    query is declined, the \a device should report
+    QInputDevice::Capability::MouseEmulation for the duration of the query.
+
+    The query is always delivered synchronously.
+*/
+bool QWindowSystemInterface::handleTouchQuery(QWindow *window, const QPointingDevice *device,
+                                              const QList<TouchPoint> &points, Qt::KeyboardModifiers mods)
+{
+    Q_ASSERT(!points.isEmpty());
+    Q_ASSERT(std::all_of(points.cbegin(), points.cend(), [](const TouchPoint &point) {
+        return point.state == QEventPoint::State::Pressed;
+    }));
+
+    unsigned long time = QWindowSystemInterfacePrivate::eventTime.elapsed();
+    return QT_PREPEND_NAMESPACE(handleTouchEvent)<SynchronousDelivery>(
+        window, time, device, points, mods, QEvent::TouchQuery);
 }
 
 /*!

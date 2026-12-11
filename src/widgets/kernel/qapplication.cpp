@@ -3095,7 +3095,7 @@ bool QApplication::notify(QObject *receiver, QEvent *e)
                 if (gesturePendingWidget.isNull() && w && QGestureManager::gesturePending(w))
                     gesturePendingWidget = w;
 #endif
-                if (!w || w->isWindow() || w->testAttribute(Qt::WA_NoMousePropagation))
+                if (!w || !QApplicationPrivate::propagatesTouchBeginToParent(w))
                     break;
 
                 const QPoint offset = w->pos();
@@ -3750,6 +3750,17 @@ QWidget *QApplicationPrivate::findClosestTouchPointTarget(const QPointingDevice 
     return static_cast<QWidget *>(closestTarget);
 }
 
+/*!
+    \internal
+
+    Returns whether a TouchBegin that was not accepted by \a widget
+    is propagated to its parent.
+*/
+bool QApplicationPrivate::propagatesTouchBeginToParent(const QWidget *widget)
+{
+    return !widget->isWindow() && !widget->testAttribute(Qt::WA_NoMousePropagation);
+}
+
 void QApplicationPrivate::activateImplicitTouchGrab(QWidget *widget, QTouchEvent *touchEvent,
                                                     ImplicitTouchGrabMode grabMode)
 {
@@ -3849,6 +3860,13 @@ bool QApplicationPrivate::translateRawTouchEvent(QWidget *window, const QTouchEv
         if (!QApplicationPrivate::tryModalHelper(widget, nullptr))
             continue;
 
+        if (te->type() == QEvent::TouchQuery) {
+            // Resolve whether the TouchBegin would be accepted,
+            // without delivering it, or affecting any state.
+            accepted |= wouldAcceptTouchBegin(widget);
+            continue;
+        }
+
         QEvent::Type eventType;
         switch (it.value().first) {
         case QEventPoint::State::Pressed:
@@ -3906,6 +3924,29 @@ bool QApplicationPrivate::translateRawTouchEvent(QWidget *window, const QTouchEv
         }
     }
     return accepted;
+}
+
+/*!
+    \internal
+
+    Returns whether a TouchBegin delivered to \a widget would be
+    accepted by it or one of the parents it propagates to, without
+    actually delivering anything.
+
+    \sa translateRawTouchEvent()
+*/
+bool QApplicationPrivate::wouldAcceptTouchBegin(QWidget *widget)
+{
+    for (; widget; widget = widget->parentWidget()) {
+        // Disabled widgets ignore touch events (see QWidget::event),
+        // which propagates them to their parent. Gestures that need
+        // touch will add WA_AcceptTouchEvents to the grabbing widget.
+        if (widget->isEnabled() && widget->testAttribute(Qt::WA_AcceptTouchEvents))
+            return true;
+        if (!propagatesTouchBeginToParent(widget))
+            break;
+    }
+    return false;
 }
 
 void QApplicationPrivate::translateTouchCancel(const QPointingDevice *device, ulong timestamp)
