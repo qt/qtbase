@@ -196,6 +196,12 @@ template<> constexpr QPixelLayout::BPP bitsPerPixel<QImage::Format_RGBX8888>() {
 template<> constexpr QPixelLayout::BPP bitsPerPixel<QImage::Format_RGBA8888>() { return QPixelLayout::BPP32; }
 template<> constexpr QPixelLayout::BPP bitsPerPixel<QImage::Format_RGBA8888_Premultiplied>() { return QPixelLayout::BPP32; }
 
+template<typename T>
+Q_ALWAYS_INLINE constexpr QRgbaFloat<T> clampPremultipliedForNonFloat(QRgbaFloat<T> in)
+{
+    return QRgbaFloat<T>{std::min(in.r, in.a), std::min(in.g, in.a), std::min(in.b, in.a), in.a};
+}
+
 template <QPixelLayout::BPP width> static
 void QT_FASTCALL storePixel(uchar *dest, int index, uint pixel);
 
@@ -1767,7 +1773,7 @@ static const uint *QT_FASTCALL fetchRGBA16FToARGB32PM(uint *buffer, const uchar 
 {
     const QRgbaFloat16 *s = reinterpret_cast<const QRgbaFloat16 *>(src) + index;
     for (int i = 0; i < count; ++i)
-        buffer[i] = s[i].premultiplied().toArgb32();
+        buffer[i] = clampPremultipliedForNonFloat(s[i].premultiplied()).toArgb32();
     return buffer;
 }
 
@@ -1776,7 +1782,7 @@ static const QRgba64 *QT_FASTCALL fetchRGBA16FToRGBA64PM(QRgba64 *buffer, const 
 {
     const QRgbaFloat16 *s = reinterpret_cast<const QRgbaFloat16 *>(src) + index;
     for (int i = 0; i < count; ++i) {
-        QRgbaFloat16 c = s[i].premultiplied();
+        QRgbaFloat16 c = clampPremultipliedForNonFloat(s[i].premultiplied());
         buffer[i] = QRgba64::fromRgba64(c.red16(), c.green16(), c.blue16(), c.alpha16());
     }
     return buffer;
@@ -1795,7 +1801,7 @@ static const QRgba64 *QT_FASTCALL fetchRGBA16FPMToRGBA64PM(QRgba64 *buffer, cons
 {
     const QRgbaFloat16 *s = reinterpret_cast<const QRgbaFloat16 *>(src) + index;
     for (int i = 0; i < count; ++i) {
-        QRgbaFloat16 c = s[i];
+        QRgbaFloat16 c = clampPremultipliedForNonFloat(s[i]);
         buffer[i] = QRgba64::fromRgba64(c.red16(), c.green16(), c.blue16(), c.alpha16());
     }
     return buffer;
@@ -1823,7 +1829,7 @@ static const uint *QT_FASTCALL fetchRGBA32FToARGB32PM(uint *buffer, const uchar 
 {
     const QRgbaFloat32 *s = reinterpret_cast<const QRgbaFloat32 *>(src) + index;
     for (int i = 0; i < count; ++i)
-        buffer[i] = s[i].premultiplied().toArgb32();
+        buffer[i] = clampPremultipliedForNonFloat(s[i].premultiplied()).toArgb32();
     return buffer;
 }
 
@@ -1832,7 +1838,7 @@ static const QRgba64 *QT_FASTCALL fetchRGBA32FToRGBA64PM(QRgba64 *buffer, const 
 {
     const QRgbaFloat32 *s = reinterpret_cast<const QRgbaFloat32 *>(src) + index;
     for (int i = 0; i < count; ++i) {
-        QRgbaFloat32 c = s[i].premultiplied();
+        QRgbaFloat32 c = clampPremultipliedForNonFloat(s[i].premultiplied());
         buffer[i] = QRgba64::fromRgba64(c.red16(), c.green16(), c.blue16(), c.alpha16());
     }
     return buffer;
@@ -1851,7 +1857,7 @@ static const QRgba64 *QT_FASTCALL fetchRGBA32FPMToRGBA64PM(QRgba64 *buffer, cons
 {
     const QRgbaFloat32 *s = reinterpret_cast<const QRgbaFloat32 *>(src) + index;
     for (int i = 0; i < count; ++i) {
-        QRgbaFloat32 c = s[i];
+        QRgbaFloat32 c = clampPremultipliedForNonFloat(s[i]);
         buffer[i] = QRgba64::fromRgba64(c.red16(), c.green16(), c.blue16(), c.alpha16());
     }
     return buffer;
