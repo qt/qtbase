@@ -193,6 +193,7 @@ static inline QString whatsThisConfigKey()     { return QStringLiteral("whatsthi
 // QtWidgets
 static inline QString statusTipConfigKey()     { return QStringLiteral("statustip"); }
 static inline QString toolTipConfigKey()       { return QStringLiteral("tooltip"); }
+static inline QString styleSheetConfigKey()    { return QStringLiteral("style_stylesheet"); }
 
 namespace CPP {
 
@@ -1206,6 +1207,8 @@ static QString configKeyForProperty(const QString &propertyName)
         return shortcutConfigKey();
     if (propertyName == "accessibleName"_L1 || propertyName == "accessibleDescription"_L1)
         return accessibilityConfigKey();
+    if (propertyName == "styleSheet"_L1)
+        return styleSheetConfigKey();
     return {};
 }
 

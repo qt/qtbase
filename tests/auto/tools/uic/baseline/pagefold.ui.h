@@ -259,7 +259,9 @@ public:
 #if QT_CONFIG(tooltip)
         nameCombo->setToolTip(QCoreApplication::translate("MainWindow", "Specify your name", nullptr));
 #endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(style_stylesheet)
         femaleRadioButton->setStyleSheet(QCoreApplication::translate("MainWindow", "Check this if you are female", nullptr));
+#endif // QT_CONFIG(style_stylesheet)
         femaleRadioButton->setText(QCoreApplication::translate("MainWindow", "&Female", nullptr));
         genderLabel->setText(QCoreApplication::translate("MainWindow", "Gender:", nullptr));
         ageLabel->setText(QCoreApplication::translate("MainWindow", "&Age:", nullptr));
