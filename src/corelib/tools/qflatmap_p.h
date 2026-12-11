@@ -428,6 +428,7 @@ public:
                       const mapped_container_type &values)
         : c{keys, values}
     {
+        Q_PRE(isOrderedUnique());
     }
 
     constexpr
@@ -435,6 +436,7 @@ public:
                       const mapped_container_type &values)
         : c{std::move(keys), values}
     {
+        Q_PRE(isOrderedUnique());
     }
 
     constexpr
@@ -442,6 +444,7 @@ public:
                       mapped_container_type &&values)
         : c{keys, std::move(values)}
     {
+        Q_PRE(isOrderedUnique());
     }
 
     constexpr
@@ -449,17 +452,20 @@ public:
                       mapped_container_type &&values)
         : c{std::move(keys), std::move(values)}
     {
+        Q_PRE(isOrderedUnique());
     }
 
     explicit QFlatMap(Qt::OrderedUniqueRange_t, std::initializer_list<value_type> lst)
         : QFlatMap(Qt::OrderedUniqueRange, lst.begin(), lst.end())
     {
+        Q_PRE(isOrderedUnique());
     }
 
     template <class InputIt, is_compatible_iterator<InputIt> = nullptr>
     explicit QFlatMap(Qt::OrderedUniqueRange_t, InputIt first, InputIt last)
     {
         initWithRange(first, last);
+        Q_PRE(isOrderedUnique());
     }
 
     explicit QFlatMap(const Compare &compare)
@@ -513,6 +519,7 @@ public:
                       const mapped_container_type &values, const Compare &compare)
         : value_compare(compare), c{keys, values}
     {
+        Q_PRE(isOrderedUnique());
     }
 
     constexpr
@@ -520,6 +527,7 @@ public:
                       const mapped_container_type &values, const Compare &compare)
         : value_compare(compare), c{std::move(keys), values}
     {
+        Q_PRE(isOrderedUnique());
     }
 
     constexpr
@@ -527,6 +535,7 @@ public:
                       mapped_container_type &&values, const Compare &compare)
         : value_compare(compare), c{keys, std::move(values)}
     {
+        Q_PRE(isOrderedUnique());
     }
 
     constexpr
@@ -534,12 +543,14 @@ public:
                       mapped_container_type &&values, const Compare &compare)
         : value_compare(compare), c{std::move(keys), std::move(values)}
     {
+        Q_PRE(isOrderedUnique());
     }
 
     explicit QFlatMap(Qt::OrderedUniqueRange_t, std::initializer_list<value_type> lst,
                       const Compare &compare)
         : QFlatMap(Qt::OrderedUniqueRange, lst.begin(), lst.end(), compare)
     {
+        Q_PRE(isOrderedUnique());
     }
 
     template <class InputIt, is_compatible_iterator<InputIt> = nullptr>
@@ -547,6 +558,7 @@ public:
         : value_compare(compare)
     {
         initWithRange(first, last);
+        Q_PRE(isOrderedUnique());
     }
 
     constexpr size_type count() const noexcept { return c.keys.size(); }
@@ -1014,6 +1026,17 @@ private:
         std::stable_sort(p.begin(), p.end(), IndexedKeyComparator(this));
         applyPermutation(p);
         makeUnique();
+    }
+
+    constexpr bool isOrderedUnique() const
+    {
+        const auto notStrictlyMonotonic = [&] (const auto &lhs, const auto &rhs) {
+            return !key_comp()(lhs, rhs);
+        };
+        using std::begin;
+        using std::end;
+        auto e = end(c.keys);
+        return q20::adjacent_find(begin(c.keys), e, notStrictlyMonotonic) == e;
     }
 
     void applyPermutation(const std::vector<size_type> &p)
