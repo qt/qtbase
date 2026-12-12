@@ -88,18 +88,14 @@ std::optional<MouseEvent> MouseEvent::createFromNativeEvent(const ::Input_MouseE
         return std::nullopt;
     }
 
-    auto displayId = QOhosDisplayInfo::JsDisplayId(::OH_Input_GetMouseEventDisplayId(event));
-    auto displayPosition =
-        QPoint(
-            ::OH_Input_GetMouseEventDisplayX(event),
-            ::OH_Input_GetMouseEventDisplayY(event));
-
     MouseEvent mouseEvent = {
         .jsWindowId = jsWindowId,
-        .jsDisplayId = displayId,
+        .jsDisplayId = JsDisplayId(::OH_Input_GetMouseEventDisplayId(event)),
         .button = optMappedButton.value(),
         .action = optMappedAction.value(),
-        .displayPosition = displayPosition,
+        .displayPosition = QPoint(
+            ::OH_Input_GetMouseEventDisplayX(event),
+            ::OH_Input_GetMouseEventDisplayY(event)),
         .globalPosition = QPoint(
             ::OH_Input_GetMouseEventGlobalX(event),
             ::OH_Input_GetMouseEventGlobalY(event)),
@@ -122,15 +118,12 @@ std::optional<TouchEvent> TouchEvent::createFromNativeEvent(const ::Input_TouchE
         return std::nullopt;
     }
 
-    auto displayId = JsDisplayId(::OH_Input_GetTouchEventDisplayId(event));
-    auto displayPosition = QPoint(
-        ::OH_Input_GetTouchEventDisplayX(event),
-        ::OH_Input_GetTouchEventDisplayY(event));
-
     TouchEvent keyEvent = {
         .jsWindowId = jsWindowId,
-        .jsDisplayId = displayId,
-        .displayPosition = displayPosition,
+        .jsDisplayId = JsDisplayId(::OH_Input_GetTouchEventDisplayId(event)),
+        .displayPosition = QPoint(
+            ::OH_Input_GetTouchEventDisplayX(event),
+            ::OH_Input_GetTouchEventDisplayY(event)),
         .globalPosition = QPoint(
             ::OH_Input_GetTouchEventGlobalX(event),
             ::OH_Input_GetTouchEventGlobalY(event)),
