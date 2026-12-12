@@ -1407,9 +1407,8 @@ int QPixmap::defaultDepth()
     functions that modify the pixmap (fill(), fromImage(),
     load(), etc.), and in QPainter::begin() on a pixmap.
 
-    There are two exceptions in which detach() must be called
-    explicitly, that is when calling the handle() or the
-    x11PictureHandle() function (only available on X11). Otherwise,
+    There is one exception in which detach() must be called
+    explicitly, that is when calling handle(). Otherwise,
     any modifications done using system calls, will be performed on
     the shared data.
 
