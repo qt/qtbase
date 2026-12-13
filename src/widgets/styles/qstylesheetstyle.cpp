@@ -5454,19 +5454,26 @@ QSize QStyleSheetStyle::sizeFromContents(ContentsType ct, const QStyleOption *op
 
     case CT_CheckBox:
     case CT_RadioButton:
-        if (const QStyleOptionButton *btn = qstyleoption_cast<const QStyleOptionButton *>(opt)) {
-            if (rule.hasBox() || rule.hasBorder() || hasStyleRule(w, PseudoElement_Indicator)) {
-                bool isRadio = (ct == CT_RadioButton);
-                int iw = pixelMetric(isRadio ? PM_ExclusiveIndicatorWidth
-                                             : PM_IndicatorWidth, btn, w);
-                int ih = pixelMetric(isRadio ? PM_ExclusiveIndicatorHeight
-                                             : PM_IndicatorHeight, btn, w);
-
-                int spacing = pixelMetric(isRadio ? PM_RadioButtonLabelSpacing
-                                                  : PM_CheckBoxLabelSpacing, btn, w);
-                sz.setWidth(sz.width() + iw + spacing);
-                sz.setHeight(qMax(sz.height(), ih));
+        if (const auto *buttonOpt = qstyleoption_cast<const QStyleOptionButton *>(opt)) {
+            const auto ctButton = [&](PixelMetric pmWidth, PixelMetric pmHeight,
+                                      PixelMetric pmSpacing) {
+                const int width = pixelMetric(pmWidth, buttonOpt, w);
+                const int height = pixelMetric(pmHeight, buttonOpt, w);
+                const int spacing = pixelMetric(pmSpacing, buttonOpt, w);
+                sz.setWidth(sz.width() + width + spacing);
+                sz.setHeight(qMax(sz.height(), height));
                 return rule.boxSize(sz);
+            };
+            switch (ct) {
+            case CT_RadioButton:
+                ctButton(PM_ExclusiveIndicatorWidth, PM_ExclusiveIndicatorHeight,
+                         PM_RadioButtonLabelSpacing);
+                break;
+            case CT_CheckBox:
+                ctButton(PM_IndicatorWidth, PM_IndicatorHeight, PM_CheckBoxLabelSpacing);
+                break;
+            default:
+                Q_UNREACHABLE();
             }
         }
         break;
