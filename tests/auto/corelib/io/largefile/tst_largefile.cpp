@@ -385,6 +385,8 @@ void tst_LargeFile::fdPositioning()
 {
     QFETCH( qint64, position );
 
+    if (!QFile::exists("qt_largefile.tmp"))
+        QSKIP("Needs the file created by the preceding test functions");
     fd_ = QT_OPEN("qt_largefile.tmp",
             QT_OPEN_RDONLY | QT_OPEN_LARGEFILE);
     QVERIFY( -1 != fd_ );
@@ -416,6 +418,8 @@ void tst_LargeFile::streamPositioning()
 {
     QFETCH( qint64, position );
 
+    if (!QFile::exists("qt_largefile.tmp"))
+        QSKIP("Needs the file created by the preceding test functions");
     stream_ = QT_FOPEN("qt_largefile.tmp", "rb");
     QVERIFY( 0 != stream_ );
 
