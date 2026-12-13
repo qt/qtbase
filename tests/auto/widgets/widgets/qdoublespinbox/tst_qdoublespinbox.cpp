@@ -24,6 +24,36 @@
 #include <QProxyStyle>
 
 #include <QtCore/private/qlocale_p.h> // for QSystemLocale
+#include <QtGui/private/qguiapplication_p.h>
+#include <QtGui/qpa/qplatformtheme.h>
+
+// Maps Home and End, which do nothing in a line edit with the keyboard scheme
+// of macOS, to the key combinations that move to the start or end of the line
+// there. The keyboard scheme depends on the platform theme, and not on the
+// operating system, so map at runtime.
+static QKeyCombination mapToPlatform(QKeyCombination combination)
+{
+    const QPlatformTheme *theme = QGuiApplicationPrivate::platformTheme();
+    if (!theme || theme->themeHint(QPlatformTheme::KeyboardScheme).toInt()
+                          != QPlatformTheme::MacKeyboardScheme) {
+        return combination;
+    }
+
+    return QKeyCombination(combination.keyboardModifiers() | Qt::ControlModifier,
+                           combination.key() == Qt::Key_Home ? Qt::Key_Left : Qt::Key_Right);
+}
+
+static void platformKeyClick(QWidget *target, QKeyCombination combination)
+{
+    combination = mapToPlatform(combination);
+    QTest::keyClick(target, combination.key(), combination.keyboardModifiers());
+}
+
+static void platformKeyClick(QTestEventList &keys, QKeyCombination combination)
+{
+    combination = mapToPlatform(combination);
+    keys.addKeyClick(combination.key(), combination.keyboardModifiers());
+}
 
 class DoubleSpinBox : public QDoubleSpinBox
 {
@@ -316,11 +346,7 @@ void tst_QDoubleSpinBox::setTracking_data()
     QTestEventList keys;
     QStringList texts1;
     QStringList texts2;
-#ifdef Q_OS_MACOS
-    keys.addKeyClick(Qt::Key_Right, Qt::ControlModifier);
-#else
-    keys.addKeyClick(Qt::Key_End);
-#endif
+    platformKeyClick(keys, Qt::Key_End);
     keys.addKeyClick(Qt::Key_Backspace);
     keys.addKeyClick(Qt::Key_Backspace);
     keys.addKeyClick(Qt::Key_Backspace);
@@ -389,11 +415,7 @@ void tst_QDoubleSpinBox::setWrapping_data()
 
     keys.clear();
     values.clear();
-#ifdef Q_OS_MACOS
-    keys.addKeyClick(Qt::Key_Right, Qt::ControlModifier);
-#else
-    keys.addKeyClick(Qt::Key_End);
-#endif
+    platformKeyClick(keys, Qt::Key_End);
     keys.addKeyClick(Qt::Key_Backspace);
     keys.addKeyClick('1');
     keys.addKeyClick(Qt::Key_Down);
@@ -404,11 +426,7 @@ void tst_QDoubleSpinBox::setWrapping_data()
 
     keys.clear();
     values.clear();
-#ifdef Q_OS_MACOS
-    keys.addKeyClick(Qt::Key_Left, Qt::ControlModifier);
-#else
-    keys.addKeyClick(Qt::Key_Home);
-#endif
+    platformKeyClick(keys, Qt::Key_Home);
     keys.addKeyClick(Qt::Key_Delete);
     keys.addKeyClick(Qt::Key_Delete);
     keys.addKeyClick(Qt::Key_Delete);
@@ -676,11 +694,7 @@ void tst_QDoubleSpinBox::setDecimals()
         QCOMPARE(spin.text(), expected);
 
     if (spin.decimals() > 0) {
-#ifdef Q_OS_MACOS
-        QTest::keyClick(&spin, Qt::Key_Right, Qt::ControlModifier);
-#else
-        QTest::keyClick(&spin, Qt::Key_End);
-#endif
+        platformKeyClick(&spin, Qt::Key_End);
         QTest::keyClick(&spin, Qt::Key_1); // just make sure we can't input more decimals than what is specified
         QTest::keyClick(&spin, Qt::Key_1);
         QTest::keyClick(&spin, Qt::Key_1);
@@ -899,17 +913,9 @@ void tst_QDoubleSpinBox::removeAll()
     spin.setValue(0.2);
     spin.setDecimals(1);
     spin.show();
-#ifdef Q_OS_MACOS
-    QTest::keyClick(&spin, Qt::Key_Left, Qt::ControlModifier);
-#else
-    QTest::keyClick(&spin, Qt::Key_Home);
-#endif
+    platformKeyClick(&spin, Qt::Key_Home);
 
-#ifdef Q_OS_MACOS
-    QTest::keyClick(&spin, Qt::Key_Right, Qt::ControlModifier|Qt::ShiftModifier);
-#else
-    QTest::keyClick(&spin, Qt::Key_End, Qt::ShiftModifier);
-#endif
+    platformKeyClick(&spin, Qt::ShiftModifier | Qt::Key_End);
 
     QCOMPARE(spin.lineEdit()->selectedText(), QString("foo0.2bar"));
     QTest::keyClick(&spin, Qt::Key_1);
@@ -955,11 +961,7 @@ void tst_QDoubleSpinBox::germanTest()
     DoubleSpinBox spin;
     spin.show();
     spin.setValue(2.12);
-#ifdef Q_OS_MACOS
-    QTest::keyClick(&spin, Qt::Key_Right, Qt::ControlModifier);
-#else
-    QTest::keyClick(&spin, Qt::Key_End);
-#endif
+    platformKeyClick(&spin, Qt::Key_End);
     QTest::keyClick(&spin, Qt::Key_Backspace);
     QCOMPARE(spin.text(), QString("2,1"));
     QTest::keyClick(&spin, Qt::Key_Enter);
@@ -973,11 +975,7 @@ void tst_QDoubleSpinBox::doubleDot()
     spin.setValue(2.12);
     QTest::keyClick(&spin, Qt::Key_Backspace);
     QCOMPARE(spin.text(), QString("2.12"));
-#ifdef Q_OS_MACOS
-    QTest::keyClick(&spin, Qt::Key_Left, Qt::ControlModifier);
-#else
-    QTest::keyClick(&spin, Qt::Key_Home);
-#endif
+    platformKeyClick(&spin, Qt::Key_Home);
     QTest::keyClick(&spin, Qt::Key_Right, Qt::ShiftModifier);
     QCOMPARE(spin.lineEdit()->selectedText(), QString("2"));
     QTest::keyClick(&spin, Qt::Key_1);
