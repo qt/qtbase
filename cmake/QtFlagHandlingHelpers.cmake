@@ -128,6 +128,7 @@ function(qt_internal_add_linker_version_script target)
             -P "${QT_CMAKE_DIR}/QtGenerateVersionScript.cmake"
         )
         set(generator_dependencies
+            "${infile}"
             "${arg_PRIVATE_CONTENT_FILE}"
             "${QT_CMAKE_DIR}/QtGenerateVersionScript.cmake"
         )
