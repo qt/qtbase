@@ -312,8 +312,9 @@ protected slots:
 
 private:
     // keyClicks(..) is moved to QtTestCase
-    void psKeyClick(QWidget *target, Qt::Key key, Qt::KeyboardModifiers pressState = {});
-    void psKeyClick(QTestEventList &keys, Qt::Key key, Qt::KeyboardModifiers pressState = {});
+    QKeyCombination mapToPlatform(QKeyCombination combination) const;
+    void platformKeyClick(QWidget *target, QKeyCombination combination);
+    void platformKeyClick(QTestEventList &keys, QKeyCombination combination);
     bool unselectingWithLeftOrRightChangesCursorPosition();
 #if QT_CONFIG(shortcut)
     void addKeySequenceStandardKey(QTestEventList &keys, QKeySequence::StandardKey);
@@ -662,7 +663,7 @@ void tst_QLineEdit::setInputMask()
     if (insert_text) {
         testWidget->insert(input);
     } else {
-        psKeyClick(testWidget, Qt::Key_Home);
+        platformKeyClick(testWidget, Qt::Key_Home);
         for (int i=0; i<input.size(); i++)
             QTest::keyClick(testWidget, input.at(i).toLatin1());
     }
@@ -1272,7 +1273,7 @@ void tst_QLineEdit::undo_keypressevents_data()
         keys.addKeyClick('A');
         keys.addKeyClick('I');
         keys.addKeyClick('D');
-        psKeyClick(keys, Qt::Key_Home);
+        platformKeyClick(keys, Qt::Key_Home);
 
         keys.addKeyClick('V');
         keys.addKeyClick('E');
@@ -1286,7 +1287,7 @@ void tst_QLineEdit::undo_keypressevents_data()
 
         keys.addKeyClick('B');
         keys.addKeyClick('E');
-        psKeyClick(keys, Qt::Key_End);
+        platformKeyClick(keys, Qt::Key_End);
 
         keys.addKeyClick(Qt::Key_Exclam);
 
@@ -1307,7 +1308,7 @@ void tst_QLineEdit::undo_keypressevents_data()
         keys.addKeyClick(Qt::Key_2);
         keys.addKeyClick(Qt::Key_3);
         keys.addKeyClick(Qt::Key_4);
-        psKeyClick(keys, Qt::Key_Home);
+        platformKeyClick(keys, Qt::Key_Home);
 
         // skipping '12'
         keys.addKeyClick(Qt::Key_Right);
@@ -1337,7 +1338,7 @@ void tst_QLineEdit::undo_keypressevents_data()
         keys.addKeyClick(Qt::Key_1);
         keys.addKeyClick(Qt::Key_2);
 
-        psKeyClick(keys, Qt::Key_Home);
+        platformKeyClick(keys, Qt::Key_Home);
 
         // selecting 'AB'
         keys.addKeyClick(Qt::Key_Right, Qt::ShiftModifier);
@@ -1461,10 +1462,10 @@ void tst_QLineEdit::undo_keypressevents_data()
         keys.addKeyClick(Qt::Key_1);
         keys.addKeyClick(Qt::Key_2);
         keys.addKeyClick(Qt::Key_3);
-        psKeyClick(keys, Qt::Key_Home);
+        platformKeyClick(keys, Qt::Key_Home);
 
         // selecting '123'
-        psKeyClick(keys, Qt::Key_End, Qt::ShiftModifier);
+        platformKeyClick(keys, Qt::ShiftModifier | Qt::Key_End);
 
         // overwriting '123' with 'ABC'
         keys.addKeyClick('A');
@@ -1957,38 +1958,39 @@ void tst_QLineEdit::noCursorBlinkWhenReadOnly()
     QVERIFY(le.updates > 0);
 }
 
-static void figureOutProperKey(Qt::Key &key, Qt::KeyboardModifiers &pressState)
+// Maps Home and End, which do nothing with the keyboard scheme of macOS, to
+// one of the key combinations that move to the start or end of the line there.
+// The key bindings depend on the keyboard scheme of the platform theme, which
+// is not the one of macOS when running on e.g. the offscreen platform plugin.
+QKeyCombination tst_QLineEdit::mapToPlatform(QKeyCombination combination) const
 {
-#ifdef Q_OS_MACOS
-    long roll = QRandomGenerator::global()->bounded(3);
-    switch (roll) {
+    if (m_keyboardScheme != QPlatformTheme::MacKeyboardScheme)
+        return combination;
+
+    const bool home = combination.key() == Qt::Key_Home;
+    const Qt::KeyboardModifiers modifiers = combination.keyboardModifiers();
+    switch (QRandomGenerator::global()->bounded(3)) {
     case 0:
-        key = key == Qt::Key_Home ? Qt::Key_Up : Qt::Key_Down;
-        break;
+        return QKeyCombination(modifiers, home ? Qt::Key_Up : Qt::Key_Down);
     case 1:
-    case 2:
-        key = key == Qt::Key_Home ? Qt::Key_Left : Qt::Key_Right;
-        pressState |= (roll == 1) ? Qt::ControlModifier : Qt::MetaModifier;
-        break;
+        return QKeyCombination(modifiers | Qt::ControlModifier,
+                               home ? Qt::Key_Left : Qt::Key_Right);
+    default:
+        return QKeyCombination(modifiers | Qt::MetaModifier,
+                               home ? Qt::Key_Left : Qt::Key_Right);
     }
-#else
-    Q_UNUSED(key);
-    Q_UNUSED(pressState);
-#endif
 }
 
-// Platform specific move. Home and End do nothing on the Mac,
-// so do something a bit smarter than tons of #ifdefs
-void tst_QLineEdit::psKeyClick(QWidget *target, Qt::Key key, Qt::KeyboardModifiers pressState)
+void tst_QLineEdit::platformKeyClick(QWidget *target, QKeyCombination combination)
 {
-    figureOutProperKey(key, pressState);
-    QTest::keyClick(target, key, pressState);
+    combination = mapToPlatform(combination);
+    QTest::keyClick(target, combination.key(), combination.keyboardModifiers());
 }
 
-void tst_QLineEdit::psKeyClick(QTestEventList &keys, Qt::Key key, Qt::KeyboardModifiers pressState)
+void tst_QLineEdit::platformKeyClick(QTestEventList &keys, QKeyCombination combination)
 {
-    figureOutProperKey(key, pressState);
-    keys.addKeyClick(key, pressState);
+    combination = mapToPlatform(combination);
+    keys.addKeyClick(combination.key(), combination.keyboardModifiers());
 }
 
 #if QT_CONFIG(shortcut)
@@ -2052,13 +2054,13 @@ void tst_QLineEdit::cursorPosition()
     for (i=0; i<5; i++)
         QTest::keyClick(testWidget, Qt::Key_Right);
     QCOMPARE(testWidget->cursorPosition(), 5);
-    psKeyClick(testWidget, Qt::Key_End);
+    platformKeyClick(testWidget, Qt::Key_End);
     QCOMPARE(testWidget->cursorPosition(), 43);
     QTest::keyClick(testWidget, Qt::Key_Left);
     QCOMPARE(testWidget->cursorPosition(), 42);
     QTest::keyClick(testWidget, Qt::Key_Left);
     QCOMPARE(testWidget->cursorPosition(), 41);
-    psKeyClick(testWidget, Qt::Key_Home);
+    platformKeyClick(testWidget, Qt::Key_Home);
     QCOMPARE(testWidget->cursorPosition(), 0);
 
     // cursorposition when maxlength is set
@@ -2068,9 +2070,9 @@ void tst_QLineEdit::cursorPosition()
     QCOMPARE(testWidget->cursorPosition() , 0);
     QTest::keyClicks(testWidget, "123ABC123");
     QCOMPARE(testWidget->cursorPosition() , maxLength);
-    psKeyClick(testWidget, Qt::Key_Home);
+    platformKeyClick(testWidget, Qt::Key_Home);
     QCOMPARE(testWidget->cursorPosition() , 0);
-    psKeyClick(testWidget, Qt::Key_End);
+    platformKeyClick(testWidget, Qt::Key_End);
     QCOMPARE(testWidget->cursorPosition() , maxLength);
 }
 
@@ -2091,6 +2093,8 @@ void tst_QLineEdit::cursorPositionChanged_data()
     QTest::addColumn<int>("lastPos");
     QTest::addColumn<int>("newPos");
 
+    const bool macKeyboardScheme = m_keyboardScheme == QPlatformTheme::MacKeyboardScheme;
+
     QTestEventList keys;
     keys.addKeyClick(Qt::Key_A);
     QTest::newRow("a") << keys << -1 << 1;
@@ -2099,7 +2103,7 @@ void tst_QLineEdit::cursorPositionChanged_data()
     keys.addKeyClick(Qt::Key_A);
     keys.addKeyClick(Qt::Key_B);
     keys.addKeyClick(Qt::Key_C);
-    psKeyClick(keys, Qt::Key_Home);
+    platformKeyClick(keys, Qt::Key_Home);
     QTest::newRow("abc<home>") << keys << 3 << 0;
     keys.clear();
 
@@ -2120,7 +2124,7 @@ void tst_QLineEdit::cursorPositionChanged_data()
     keys.addKeyClick(Qt::Key_A);
     keys.addKeyClick(Qt::Key_B);
     keys.addKeyClick(Qt::Key_C);
-    psKeyClick(keys, Qt::Key_Home);
+    platformKeyClick(keys, Qt::Key_Home);
     keys.addKeyClick(Qt::Key_Right);
     QTest::newRow("abc<home><right>") << keys << 0 << 1;
     keys.clear();
@@ -2150,8 +2154,8 @@ void tst_QLineEdit::cursorPositionChanged_data()
     keys.addKeyClick(Qt::Key_A);
     keys.addKeyClick(Qt::Key_B);
     keys.addKeyClick(Qt::Key_C);
-    psKeyClick(keys, Qt::Key_Home);
-    psKeyClick(keys, Qt::Key_End);
+    platformKeyClick(keys, Qt::Key_Home);
+    platformKeyClick(keys, Qt::Key_End);
     QTest::newRow("abc<home><end>") << keys << 0 << 3;
     keys.clear();
 
@@ -2164,27 +2168,25 @@ void tst_QLineEdit::cursorPositionChanged_data()
     keys.addKeyClick(Qt::Key_F);
     keys.addKeyClick(Qt::Key_Home);
     keys.addKeyClick(Qt::Key_Right, Qt::ControlModifier);
-    QTest::newRow("abc efg<home><ctrl-right>") << keys
-#ifndef Q_OS_MACOS
-        << 0 << 4;
-#else
-        << 6 << 7;
-#endif
+    if (macKeyboardScheme)
+        QTest::newRow("abc efg<home><ctrl-right>") << keys << 6 << 7;
+    else
+        QTest::newRow("abc efg<home><ctrl-right>") << keys << 0 << 4;
     keys.clear();
 
-#ifdef Q_OS_MACOS
-    keys.addKeyClick(Qt::Key_A);
-    keys.addKeyClick(Qt::Key_B);
-    keys.addKeyClick(Qt::Key_C);
-    keys.addKeyClick(Qt::Key_Space);
-    keys.addKeyClick(Qt::Key_D);
-    keys.addKeyClick(Qt::Key_E);
-    keys.addKeyClick(Qt::Key_F);
-    keys.addKeyClick(Qt::Key_Up);
-    keys.addKeyClick(Qt::Key_Right, Qt::AltModifier);
-    QTest::newRow("mac equivalent abc efg<up><option-right>") << keys << 0 << 4;
-    keys.clear();
-#endif
+    if (macKeyboardScheme) {
+        keys.addKeyClick(Qt::Key_A);
+        keys.addKeyClick(Qt::Key_B);
+        keys.addKeyClick(Qt::Key_C);
+        keys.addKeyClick(Qt::Key_Space);
+        keys.addKeyClick(Qt::Key_D);
+        keys.addKeyClick(Qt::Key_E);
+        keys.addKeyClick(Qt::Key_F);
+        keys.addKeyClick(Qt::Key_Up);
+        keys.addKeyClick(Qt::Key_Right, Qt::AltModifier);
+        QTest::newRow("mac equivalent abc efg<up><option-right>") << keys << 0 << 4;
+        keys.clear();
+    }
 
     keys.addKeyClick(Qt::Key_A);
     keys.addKeyClick(Qt::Key_B);
@@ -2194,25 +2196,21 @@ void tst_QLineEdit::cursorPositionChanged_data()
     keys.addKeyClick(Qt::Key_E);
     keys.addKeyClick(Qt::Key_F);
     keys.addKeyClick(Qt::Key_Left, Qt::ControlModifier);
-    QTest::newRow("abc efg<ctrl-left>") << keys << 7
-#ifndef Q_OS_MACOS
-        << 4;
-#else
-        << 0;
-#endif
+    QTest::newRow("abc efg<ctrl-left>") << keys << 7 << (macKeyboardScheme ? 0 : 4);
     keys.clear();
-#ifdef Q_OS_MACOS
-    keys.addKeyClick(Qt::Key_A);
-    keys.addKeyClick(Qt::Key_B);
-    keys.addKeyClick(Qt::Key_C);
-    keys.addKeyClick(Qt::Key_Space);
-    keys.addKeyClick(Qt::Key_D);
-    keys.addKeyClick(Qt::Key_E);
-    keys.addKeyClick(Qt::Key_F);
-    keys.addKeyClick(Qt::Key_Left, Qt::AltModifier);
-    QTest::newRow("mac equivalent abc efg<option-left>") << keys << 7 << 4;
-    keys.clear();
-#endif
+
+    if (macKeyboardScheme) {
+        keys.addKeyClick(Qt::Key_A);
+        keys.addKeyClick(Qt::Key_B);
+        keys.addKeyClick(Qt::Key_C);
+        keys.addKeyClick(Qt::Key_Space);
+        keys.addKeyClick(Qt::Key_D);
+        keys.addKeyClick(Qt::Key_E);
+        keys.addKeyClick(Qt::Key_F);
+        keys.addKeyClick(Qt::Key_Left, Qt::AltModifier);
+        QTest::newRow("mac equivalent abc efg<option-left>") << keys << 7 << 4;
+        keys.clear();
+    }
 }
 
 
@@ -2413,9 +2411,9 @@ void tst_QLineEdit::returnPressed()
     QCOMPARE(return_count, 0);
     QTest::keyClick(testWidget, 'd');
     QCOMPARE(return_count, 0);
-    psKeyClick(testWidget, Qt::Key_Home);
+    platformKeyClick(testWidget, Qt::Key_Home);
     QCOMPARE(return_count, 0);
-    psKeyClick(testWidget, Qt::Key_End);
+    platformKeyClick(testWidget, Qt::Key_End);
     QCOMPARE(return_count, 0);
     QTest::keyClick(testWidget, Qt::Key_Escape);
     QCOMPARE(return_count, 0);
@@ -2802,7 +2800,7 @@ void tst_QLineEdit::isModified()
     testWidget->setText("bla");
     QVERIFY(!testWidget->isModified());
 
-    psKeyClick(testWidget, Qt::Key_Home);
+    platformKeyClick(testWidget, Qt::Key_Home);
     QVERIFY(!testWidget->isModified());
     QTest::keyClick(testWidget, Qt::Key_Right);
     QVERIFY(!testWidget->isModified());
@@ -2812,7 +2810,7 @@ void tst_QLineEdit::isModified()
     QVERIFY(!testWidget->isModified());
     QTest::keyClick(testWidget, Qt::Key_Left);
     QVERIFY(!testWidget->isModified());
-    psKeyClick(testWidget, Qt::Key_End);
+    platformKeyClick(testWidget, Qt::Key_End);
     QVERIFY(!testWidget->isModified());
 
     QTest::keyClicks(testWidget, "T");
@@ -2837,7 +2835,7 @@ void tst_QLineEdit::edited()
     testWidget->setText("bla");
     QVERIFY(!testWidget->isModified());
 
-    psKeyClick(testWidget, Qt::Key_Home);
+    platformKeyClick(testWidget, Qt::Key_Home);
     QVERIFY(!testWidget->isModified());
     QTest::keyClick(testWidget, Qt::Key_Right);
     QVERIFY(!testWidget->isModified());
@@ -2847,7 +2845,7 @@ void tst_QLineEdit::edited()
     QVERIFY(!testWidget->isModified());
     QTest::keyClick(testWidget, Qt::Key_Left);
     QVERIFY(!testWidget->isModified());
-    psKeyClick(testWidget, Qt::Key_End);
+    platformKeyClick(testWidget, Qt::Key_End);
     QVERIFY(!testWidget->isModified());
 
     QTest::keyClicks(testWidget, "T");
@@ -2989,7 +2987,7 @@ void tst_QLineEdit::cut()
     testWidget->setText("A\nB\nC\n");
     testWidget->setSelection(0, 6);
     testWidget->cut();
-    psKeyClick(testWidget, Qt::Key_Home);
+    platformKeyClick(testWidget, Qt::Key_Home);
     testWidget->paste();
     QCOMPARE(testWidget->text(), QString("A\nB\nC\n"));
     //                              1         2         3         4
@@ -3000,17 +2998,17 @@ void tst_QLineEdit::cut()
     testWidget->cut();
     QCOMPARE(testWidget->text(), QString(" defg hijklmno"));
 
-    psKeyClick(testWidget, Qt::Key_End);
+    platformKeyClick(testWidget, Qt::Key_End);
     testWidget->paste();
     QCOMPARE(testWidget->text(), QString(" defg hijklmnoAbc"));
 
-    psKeyClick(testWidget, Qt::Key_Home);
+    platformKeyClick(testWidget, Qt::Key_Home);
     testWidget->del();
     QCOMPARE(testWidget->text(), QString("defg hijklmnoAbc"));
 
     testWidget->setSelection(0, 4);
     testWidget->copy();
-    psKeyClick(testWidget, Qt::Key_End);
+    platformKeyClick(testWidget, Qt::Key_End);
     testWidget->paste();
     QCOMPARE(testWidget->text(), QString("defg hijklmnoAbcdefg"));
 
@@ -3899,7 +3897,9 @@ void tst_QLineEdit::taskQTBUG_4401_enterKeyClearsPassword()
 
 void tst_QLineEdit::taskQTBUG_4679_moveToStartEndOfBlock()
 {
-#ifdef Q_OS_MACOS
+    if (m_keyboardScheme != QPlatformTheme::MacKeyboardScheme)
+        QSKIP("This test requires the keyboard scheme of macOS");
+
     const QString text("there are no blocks for lineEdit");
     QLineEdit *testWidget = ensureTestWidget();
     testWidget->setText(text);
@@ -3910,12 +3910,13 @@ void tst_QLineEdit::taskQTBUG_4679_moveToStartEndOfBlock()
     QCOMPARE(testWidget->cursorPosition(), 0);
     QTest::keyPress(testWidget, Qt::Key_E, Qt::MetaModifier);
     QCOMPARE(testWidget->cursorPosition(), text.size());
-#endif // Q_OS_MACOS
 }
 
 void tst_QLineEdit::taskQTBUG_4679_selectToStartEndOfBlock()
 {
-#ifdef Q_OS_MACOS
+    if (m_keyboardScheme != QPlatformTheme::MacKeyboardScheme)
+        QSKIP("This test requires the keyboard scheme of macOS");
+
     const QString text("there are no blocks for lineEdit, select all");
     QLineEdit *testWidget = ensureTestWidget();
     testWidget->setText(text);
@@ -3931,7 +3932,6 @@ void tst_QLineEdit::taskQTBUG_4679_selectToStartEndOfBlock()
     QCOMPARE(testWidget->cursorPosition(), text.size());
     QVERIFY(testWidget->hasSelectedText());
     QCOMPARE(testWidget->selectedText(), text.mid(5));
-#endif // Q_OS_MACOS
 }
 
 #ifndef QT_NO_CONTEXTMENU
