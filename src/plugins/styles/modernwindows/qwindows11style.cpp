@@ -207,18 +207,18 @@ static constexpr QColor shellCaptionCloseTextFillColorPrimary(0xFF,0xFF,0xFF,0xF
 static constexpr QColor shellCaptionCloseFillColorSecondary(0xC4,0x2B,0x1C,0xE6);
 static constexpr QColor shellCaptionCloseTextFillColorSecondary(0xFF,0xFF,0xFF,0xB3);
 
-static qreal radioButtonInnerRadius(QStyle::State state)
+static inline qreal radioButtonInnerRadius(QStyle::State state, qreal outerRadius)
 {
-    qreal radius = 7.0;
+    qreal factor = 7;
     if (state & QStyle::State_Sunken)
-        radius = 4.0f;
+        factor = 4;
     else if (state & QStyle::State_MouseOver && !(state & QStyle::State_On))
-        radius = 7.0f;
+        factor = 7;
     else if (state & QStyle::State_MouseOver && (state & QStyle::State_On))
-        radius = 5.0f;
+        factor = 5;
     else if (state & QStyle::State_On)
-        radius = 4.0f;
-    return radius;
+        factor = 4;
+    return outerRadius / 8 * factor;
 }
 
 static qreal sliderInnerRadius(QStyle::State state, bool insideHandle)
@@ -852,9 +852,11 @@ void QWindows11Style::drawPrimitive(PrimitiveElement element, const QStyleOption
                 const State is = state & (State_Sunken | State_MouseOver | State_On);
                 const State was = oldState & (State_Sunken | State_MouseOver | State_On);
                 if (is != was) {
+                    const qreal outerRadius =
+                            proxy()->pixelMetric(PM_IndicatorHeight, option, widget) / 2. - 0.5;
                     QNumberStyleAnimation *t = new QNumberStyleAnimation(styleObject);
                     t->setStartValue(styleObject->property("_q_inner_radius").toFloat());
-                    t->setEndValue(radioButtonInnerRadius(state));
+                    t->setEndValue(radioButtonInnerRadius(state, outerRadius));
                     styleObject->setProperty("_q_end_radius", t->endValue());
                     t->setStartTime(d->animationTime());
                     t->setDuration(150);
@@ -1041,8 +1043,10 @@ void QWindows11Style::drawPrimitive(PrimitiveElement element, const QStyleOption
     case PE_IndicatorRadioButton: {
             const auto *animation =
                     qobject_cast<QNumberStyleAnimation *>(d->animation(option->styleObject));
-            const qreal innerRadius =
-                    animation ? animation->currentValue() : radioButtonInnerRadius(state);
+            const qreal outerRadius =
+                    proxy()->pixelMetric(PM_IndicatorHeight, option, widget) / 2 - 0.5;
+            const qreal innerRadius = animation ? animation->currentValue()
+                                                : radioButtonInnerRadius(state, outerRadius);
             const QRectF rect = option->rect;
             const QPointF center = rect.center();
 
@@ -1052,14 +1056,14 @@ void QWindows11Style::drawPrimitive(PrimitiveElement element, const QStyleOption
             painter->setBrush(controlFillBrush(option, ControlType::ControlAlt));
             if (option->state.testFlag(State_On)) {
                 QPainterPath path;
-                path.addEllipse(center, 7.5, 7.5);
+                path.addEllipse(center, outerRadius, outerRadius);
                 path.addEllipse(center, innerRadius, innerRadius);
                 painter->drawPath(path);
                 // Text On Accent/Primary
                 painter->setBrush(option->palette.window().color());
                 painter->drawEllipse(center, innerRadius, innerRadius);
             } else {
-                painter->drawEllipse(center, 7.5, 7.5);
+                painter->drawEllipse(center, outerRadius, outerRadius);
             }
         }
         break;
