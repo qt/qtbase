@@ -59,7 +59,7 @@ qt_feature("sql-ibase" PRIVATE
 )
 qt_feature("sql-firebird" PRIVATE
     LABEL "Firebird"
-    CONDITION Firebird_FOUND AND QT_FEATURE_exceptions
+    CONDITION Firebird_FOUND
 )
 qt_feature("sql-mysql" PRIVATE
     LABEL "MySql"
