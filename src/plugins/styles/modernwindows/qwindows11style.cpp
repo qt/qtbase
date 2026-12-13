@@ -995,10 +995,10 @@ void QWindows11Style::drawPrimitive(PrimitiveElement element, const QStyleOption
             const bool isOn = option->state & State_On;
             const bool isPartial = option->state & State_NoChange;
 
-            const QRectF rect = option->rect;
+            const QRectF rect = QRectF(option->rect).marginsRemoved({ 0.5, 0.5, 0.5, 0.5 });
             const QPointF center = rect.center();
 
-            drawRoundedRect(painter, option->rect, borderPenControlAlt(option),
+            drawRoundedRect(painter, rect, borderPenControlAlt(option),
                             controlFillBrush(option, ControlType::ControlAlt));
 
             if (isOn) {
