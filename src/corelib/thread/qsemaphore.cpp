@@ -69,6 +69,12 @@ using namespace QtFutex;
     seated (taking the available seats to 5, making the party of 10
     people wait longer).
 
+    \note QSemaphore does not guarantee fairness. The order in which waiting
+    threads acquire resources is unspecified, and a thread calling acquire()
+    or tryAcquire() may obtain resources ahead of threads that are already
+    waiting. In particular, a request for a large number of resources may be
+    delayed indefinitely if other threads keep acquiring smaller amounts.
+
     \sa QSemaphoreReleaser, QMutex, QWaitCondition, QThread,
         {Producer and Consumer using Semaphores}
 */
@@ -315,8 +321,8 @@ QSemaphore::~QSemaphore()
 
 /*!
     Tries to acquire \c n resources guarded by the semaphore. If \a n
-    > available(), this call will block until enough resources are
-    available.
+    > available(), this call will block until it is able to acquire
+    them.
 
     \sa release(), available(), tryAcquire()
 */
