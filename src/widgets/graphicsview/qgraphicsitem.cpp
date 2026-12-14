@@ -6514,9 +6514,19 @@ void QGraphicsItem::setData(int key, const QVariant &value)
     Returns the given \a item cast to type T if \a item is of type T;
     otherwise, \nullptr is returned.
 
-    \note To make this function work correctly with custom items, reimplement
-    the \l{QGraphicsItem::}{type()} function for each custom QGraphicsItem
-    subclass.
+    The check compares the \c Type enum value of the class that T points to
+    with the value that the item's \l{QGraphicsItem::}{type()} function
+    returns. T must therefore point to a class that declares its own
+    \c Type, which every standard item class does. Casting to an intermediate
+    base class that declares no \c Type of its own, such as QGraphicsObject
+    or QAbstractGraphicsShapeItem, is not supported: the comparison is then
+    made against QGraphicsItem::Type, which succeeds for every item, so the
+    returned pointer may be invalid. Use \c dynamic_cast or
+    \l{QGraphicsItem::}{toGraphicsObject()} for such casts.
+
+    \note To make this function work correctly with custom items, declare a
+    \c Type enum and reimplement the \l{QGraphicsItem::}{type()} function
+    for each custom QGraphicsItem subclass.
 
     \sa QGraphicsItem::type(), QGraphicsItem::UserType
 */
