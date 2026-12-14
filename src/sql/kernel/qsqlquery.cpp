@@ -1228,7 +1228,9 @@ QString QSqlQuery::boundValueName(int pos) const
   does not support it, the preparation of this query is emulated. The
   placeholders in the original query are replaced with their bound
   values to form a new query. This function returns the modified
-  query. It is mostly useful for debugging purposes.
+  query. On a DBMS that supports prepared queries natively, the
+  placeholders are not replaced, and the returned string still contains
+  them. It is mostly useful for debugging purposes.
 
   \sa lastQuery()
 */
