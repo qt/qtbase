@@ -57,5 +57,6 @@ qt_internal_add_test(tst_static_qapplication
         ../../../corelib/kernel/qcoreapplication/maybeshow.h
     LIBRARIES
         Qt::CorePrivate
+        Qt::Gui
         Qt::Widgets
 )
