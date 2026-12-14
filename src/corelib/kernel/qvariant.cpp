@@ -1592,7 +1592,11 @@ QStringList QVariant::toStringList() const
     Calling QVariant::toString() on an unsupported variant returns an empty
     string.
 
-    \sa canConvert(), convert()
+    To make this function work for a custom type, register a converter from
+    that type to QString with QMetaType::registerConverter(). This function
+    and convert() then use the registered converter.
+
+    \sa canConvert(), convert(), QMetaType::registerConverter()
 */
 QString QVariant::toString() const
 {
