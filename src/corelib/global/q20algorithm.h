@@ -151,7 +151,7 @@ using std::ranges::none_of;
     [[maybe_unused]] constexpr bool operator()(InputIterator first, Sentinel last, Predicate pred, Projection proj = {}) const
     {
         while (first != last) {
-            if (std::invoke(pred, std::invoke(proj, *first)))
+            if (q20::invoke(pred, q20::invoke(proj, *first)))
                 return true;
             ++first;
         }
@@ -164,7 +164,7 @@ using std::ranges::none_of;
     [[maybe_unused]] constexpr bool operator()(InputIterator first, Sentinel last, Predicate pred, Projection proj = {}) const
     {
         while (first != last) {
-            if (!std::invoke(pred, std::invoke(proj, *first)))
+            if (!q20::invoke(pred, q20::invoke(proj, *first)))
                 return false;
             ++first;
         }
@@ -177,7 +177,7 @@ using std::ranges::none_of;
     [[maybe_unused]] constexpr bool operator()(InputIterator first, Sentinel last, Predicate pred, Projection proj = {}) const
     {
         while (first != last) {
-            if (std::invoke(pred, std::invoke(proj, *first)))
+            if (q20::invoke(pred, q20::invoke(proj, *first)))
                 return false;
             ++first;
         }

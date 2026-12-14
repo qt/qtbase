@@ -15,6 +15,7 @@
 #include <QtCore/qtclasshelpermacros.h>
 
 #include <algorithm>
+#include <QtCore/q20functional.h>
 #include <QtCore/q20memory.h>
 #include <type_traits>
 #include <tuple>
@@ -224,7 +225,7 @@ public:
 
             auto invoke = [&subclass](auto &&...params)
             {
-                return std::invoke(overridden, &subclass, std::forward<decltype(params)>(params)...);
+                return q20::invoke(overridden, &subclass, std::forward<decltype(params)>(params)...);
             };
 
             if constexpr (std::is_void_v<Return>) {
