@@ -255,11 +255,13 @@ Component selection:
                          output for additional options that can be passed
                          to configure.
   -make <part> ......... Add <part> to the list of parts to be built.
-                         Specifying this option clears the default list first.
+                         This does not affect the parts built by default; use
+                         -nomake to exclude those.
                          (allowed values: examples, tests,
                          benchmarks, manual-tests, minimal-static-tests,
                          doc-snippets)
-                         [default: tests and doc-snippets if -developer-build]
+                         [default: tests and doc-snippets if -developer-build,
+                         also benchmarks if not a debug build]
   -nomake <part> ....... Exclude <part> from the list of parts to be built.
   -install-examples-sources Installs examples source code into the Qt prefix
                          Only possible when -make examples is also passed
