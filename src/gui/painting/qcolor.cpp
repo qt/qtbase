@@ -2934,8 +2934,10 @@ QColor QColor::fromCmykF(float c, float m, float y, float k, float a)
     is 0 or negative, the return value is unspecified.
 
     The function converts the current color to HSV, multiplies the value
-    (V) component by \a factor and converts the color back to it's original
-    color spec.
+    (V) component by \a factor and converts the color back to its original
+    color spec. If the multiplied value exceeds the maximum, the excess is
+    subtracted from the saturation (S) component, so a large \a factor
+    brightens the color towards white rather than only clamping its value.
 
     \sa darker(), isValid()
 */
