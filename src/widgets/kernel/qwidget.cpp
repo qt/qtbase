@@ -235,8 +235,10 @@ void QWidgetPrivate::updateWidgetTransform(QEvent *event)
     \since 4.1
 
     If enabled, this property will cause Qt to fill the background of the
-    widget before invoking the paint event. The color used is defined by the
-    QPalette::Window color role from the widget's \l{QPalette}{palette}.
+    widget before invoking the paint event. The brush used is the one that
+    the widget's \l{QPalette}{palette} holds for the widget's
+    \l backgroundRole(), which is QPalette::Window unless the role has been
+    changed.
 
     In addition, Windows are always filled with QPalette::Window, unless the
     WA_OpaquePaintEvent or WA_NoSystemBackground attributes are set.
