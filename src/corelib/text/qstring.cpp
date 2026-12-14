@@ -4015,6 +4015,126 @@ QString &QString::replace(QChar c, QLatin1StringView after, Qt::CaseSensitivity 
     returns \c false.
 */
 
+/*!
+    \fn bool QString::operator==(const QString &lhs, const QChar &rhs)
+    \since 5.8
+
+    \overload operator==()
+
+    Returns \c true if \a lhs consists of the single character \a rhs;
+    otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator==(const QChar &lhs, const QString &rhs)
+    \since 5.8
+
+    \overload operator==()
+
+    Returns \c true if \a rhs consists of the single character \a lhs;
+    otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator!=(const QString &lhs, const QChar &rhs)
+    \since 5.8
+
+    \overload operator!=()
+
+    Returns \c true if \a lhs does not consist of the single character
+    \a rhs; otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator!=(const QChar &lhs, const QString &rhs)
+    \since 5.8
+
+    \overload operator!=()
+
+    Returns \c true if \a rhs does not consist of the single character
+    \a lhs; otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator<(const QString &lhs, const QChar &rhs)
+    \since 5.8
+
+    \overload operator<()
+
+    Returns \c true if \a lhs is lexically less than the single-character
+    string \a rhs; otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator<(const QChar &lhs, const QString &rhs)
+    \since 5.8
+
+    \overload operator<()
+
+    Returns \c true if the single-character string \a lhs is lexically
+    less than \a rhs; otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator<=(const QString &lhs, const QChar &rhs)
+    \since 5.8
+
+    \overload operator<=()
+
+    Returns \c true if \a lhs is lexically less than or equal to the
+    single-character string \a rhs; otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator<=(const QChar &lhs, const QString &rhs)
+    \since 5.8
+
+    \overload operator<=()
+
+    Returns \c true if the single-character string \a lhs is lexically
+    less than or equal to \a rhs; otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator>(const QString &lhs, const QChar &rhs)
+    \since 5.8
+
+    \overload operator>()
+
+    Returns \c true if \a lhs is lexically greater than the
+    single-character string \a rhs; otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator>(const QChar &lhs, const QString &rhs)
+    \since 5.8
+
+    \overload operator>()
+
+    Returns \c true if the single-character string \a lhs is lexically
+    greater than \a rhs; otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator>=(const QString &lhs, const QChar &rhs)
+    \since 5.8
+
+    \overload operator>=()
+
+    Returns \c true if \a lhs is lexically greater than or equal to the
+    single-character string \a rhs; otherwise returns \c false.
+*/
+
+/*!
+    \fn bool QString::operator>=(const QChar &lhs, const QString &rhs)
+    \since 5.8
+
+    \overload operator>=()
+
+    Returns \c true if the single-character string \a lhs is lexically
+    greater than or equal to \a rhs; otherwise returns \c false.
+*/
+
 /*! \fn bool QString::operator==(const QString &lhs, const QByteArray &rhs)
 
     \overload operator==()
