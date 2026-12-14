@@ -1366,21 +1366,24 @@ bool QSqlTableModel::setRecord(int row, const QSqlRecord &values)
         map[i] = idx;
     }
 
-    QSqlTableModelPrivate::ModifiedRow &mrow = d->cache[row];
-    if (mrow.op() == QSqlTableModelPrivate::None)
-        mrow = QSqlTableModelPrivate::ModifiedRow(QSqlTableModelPrivate::Update,
-                                                  QSqlQueryModel::record(row));
-
     for (const auto i : map.asKeyValueRange()) {
         // have to use virtual setData() here rather than mrow.setValue()
         EditStrategy strategy = d->strategy;
         d->strategy = OnManualSubmit;
         QModelIndex cIndex = createIndex(row, i.second);
-        setData(cIndex, values.value(i.first));
+        const QVariant currentValue = QSqlTableModel::data(cIndex, Qt::EditRole);
+        const QVariant newValue = values.value(i.first);
+        const bool unchanged = (currentValue == newValue
+                                && currentValue.isNull() == newValue.isNull());
+        setData(cIndex, newValue);
         d->strategy = strategy;
-        // setData() sets generated to TRUE, but source record should prevail.
-        if (!values.isGenerated(i.first))
-            mrow.recRef().setGenerated(i.second, false);
+        // setData() sets generated to TRUE, but source record should prevail
+        // for fields that were not actually changed by this call.
+        if (unchanged && !values.isGenerated(i.first)) {
+            auto it = d->cache.find(row);
+            if (it != d->cache.end())
+                it->recRef().setGenerated(i.second, false);
+        }
     }
 
     if (d->strategy != OnManualSubmit)
