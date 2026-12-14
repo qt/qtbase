@@ -7,6 +7,7 @@
 #include <QtCore/qglobal.h>
 
 #include <functional>
+#include <QtCore/q20type_traits.h>
 
 //
 //  W A R N I N G
@@ -38,6 +39,67 @@ struct identity
     constexpr T &&operator()(T&& t) const noexcept { return std::forward<T>(t); }
 };
 #endif // __cpp_lib_ranges
+} // namespace q20
+
+namespace q20 {
+// like std::invoke in C++20 (= C++17 + constexpr)
+#ifdef __cpp_lib_constexpr_functional
+using std::invoke;
+#else
+namespace invoke_detail {
+template <typename T> struct is_reference_wrapper : std::false_type {};
+template <typename T> struct is_reference_wrapper<std::reference_wrapper<T>> : std::true_type {};
+
+template <typename C, typename O>
+constexpr decltype(auto) unwrap(O &&o)
+{
+    using OO = q20::remove_cvref_t<O>;
+    if constexpr (std::is_base_of_v<C, OO>) {
+        // https://eel.is/c++draft/func.require#1 (1.1), (1.4)
+        return std::forward<O>(o);
+    } else if constexpr (invoke_detail::is_reference_wrapper<OO>::value) {
+        // https://eel.is/c++draft/func.require#1 (1.2), (1.5)
+        return o.get();
+    } else {
+        // https://eel.is/c++draft/func.require#1 (1.3), (1.6)
+        return *std::forward<O>(o);
+    }
+}
+
+template <typename R, typename C, typename O, typename...Args>
+constexpr decltype(auto) invoke_memfn(R C::*m, O &&o, Args&&...args)
+{
+    return (invoke_detail::unwrap<C>(std::forward<O>(o)).*m)(std::forward<Args>(args)...);
+}
+
+template <typename R, typename C, typename O>
+constexpr decltype(auto) invoke_memob(R C::*m, O &&o)
+{
+    return invoke_detail::unwrap<C>(std::forward<O>(o)).*m;
+}
+
+} // namespace invoke_detail
+
+template <typename F, typename...Args>
+constexpr std::invoke_result_t<F, Args...>
+invoke(F &&f, Args&&...args)
+    noexcept(std::is_nothrow_invocable_v<F, Args...>)
+{
+    using FF = q20::remove_cvref_t<F>;
+
+    if constexpr (std::is_member_function_pointer_v<FF>) {
+        // https://eel.is/c++draft/func.require#1 (1.1)-(1.3)
+        return invoke_detail::invoke_memfn(std::forward<F>(f), std::forward<Args>(args)...);
+    } else if constexpr (sizeof...(Args) == 1 && std::is_member_object_pointer_v<FF>) {
+        // https://eel.is/c++draft/func.require#1 (1.4)-(1.6)
+        return invoke_detail::invoke_memob(std::forward<F>(f), std::forward<Args>(args)...);
+    } else {
+        // https://eel.is/c++draft/func.require#1 (1.7)
+        return std::forward<F>(f)(std::forward<Args>(args)...);
+    }
+}
+
+#endif // __cpp_lib_constexpr_functional
 } // namespace q20
 
 QT_END_NAMESPACE

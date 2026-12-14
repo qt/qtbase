@@ -13,7 +13,7 @@
 #include <QtCore/qvarlengtharray.h>
 
 #include <algorithm>
-#include <functional>
+#include <QtCore/q20functional.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -29,8 +29,8 @@ OutputIterator transform_if(InputIterator first, InputIterator last,
                             UnaryPredicate pred, UnaryFunction map)
 {
     while (first != last) {
-        if (std::invoke(pred, *first)) {
-            *dst = std::invoke(map, *first);
+        if (q20::invoke(pred, *first)) {
+            *dst = q20::invoke(map, *first);
             ++dst;
         }
         ++first;

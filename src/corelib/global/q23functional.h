@@ -36,11 +36,10 @@ std::enable_if_t<std::is_invocable_r_v<R, F, Args...>, R>
 invoke_r(F&& f, Args&&... args)
     noexcept(std::is_nothrow_invocable_r_v<R, F, Args...>)
 {
-    // ### use q20::invoke for a constexpr std::invoke
     if constexpr (std::is_void_v<R>)
-        std::invoke(std::forward<F>(f), std::forward<Args>(args)...);
+        q20::invoke(std::forward<F>(f), std::forward<Args>(args)...);
     else
-        return std::invoke(std::forward<F>(f), std::forward<Args>(args)...);
+        return q20::invoke(std::forward<F>(f), std::forward<Args>(args)...);
 }
 #endif // __cpp_lib_invoke_r
 } // namespace q23
