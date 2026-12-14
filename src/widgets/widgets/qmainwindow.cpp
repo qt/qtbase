@@ -232,6 +232,12 @@ void QMainWindowPrivate::init()
     is the position and size (relative to the size of the main window)
     of the toolbars and dock widgets that are stored.
 
+    restoreState() only places the toolbars and dock widgets that exist
+    when it is called. For a dock widget that is created later, call
+    restoreDockWidget() rather than addDockWidget(): it places the dock
+    widget as the restored state describes, and returns \c false if the
+    state holds no entry for it.
+
     \section1 Security Considerations
 
     The restoreState() function deserializes a versioned binary blob that
