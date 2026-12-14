@@ -1033,6 +1033,11 @@ bool QSqlTableModel::removeColumns(int column, int count, const QModelIndex &par
     Inserted but not yet successfully submitted rows in the range to be
     removed are immediately removed from the model.
 
+    With the OnManualSubmit edit strategy, the other rows stay in the model
+    until the change is submitted, and headerData() returns an exclamation
+    mark (!) as their vertical header, which a view such as QTableView
+    shows in place of the row number.
+
     Before a row is deleted from the database, the beforeDelete()
     signal is emitted.
 
@@ -1089,7 +1094,10 @@ bool QSqlTableModel::removeRows(int row, int count, const QModelIndex &parent)
     Connect to it if you want to initialize the new row with default
     values.
 
-    Does not submit rows, regardless of edit strategy.
+    Does not submit rows, regardless of edit strategy. Until the rows are
+    submitted, headerData() returns an asterisk (*) as the vertical header
+    of each inserted row, which a view such as QTableView shows in place of
+    the row number.
 
     Returns \c false if the parameters are out of bounds or the row cannot be
     inserted; otherwise returns \c true.
