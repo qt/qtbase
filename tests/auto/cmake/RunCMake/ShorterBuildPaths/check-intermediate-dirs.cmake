@@ -23,9 +23,9 @@ foreach(var IN ITEMS CMAKE_INTERMEDIATE_DIR_STRATEGY CMAKE_AUTOGEN_INTERMEDIATE_
 endforeach()
 
 if(expected_strategy STREQUAL "SHORT")
-    set(metatypes_glob "[._]o/*/meta_types/qt6metatypetest_metatypes.json")
+    set(metatypes_glob "[._]o/*/meta_types/qt6metatypetest*_metatypes.json")
 else()
-    set(metatypes_glob "meta_types/qt6metatypetest_metatypes.json")
+    set(metatypes_glob "meta_types/qt6metatypetest*_metatypes.json")
 endif()
 
 if(expected_autogen_strategy STREQUAL "SHORT")
