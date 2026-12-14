@@ -353,6 +353,14 @@
 
     \snippet code/doc_src_resources.cpp 5
 
+    Resources in a \e{shared} library are registered when the library is
+    loaded, so the application does not need to do anything for them. The
+    initializer that \l Q_INIT_RESOURCE() calls is not exported from the
+    library, so calling the macro for a library's resources from the
+    application fails to link. If a library has to register its resources
+    explicitly, give it an exported function that calls
+    \l Q_INIT_RESOURCE() and call that function from the application.
+
     You can also explicitly remove registered resources from the application,
     for instance when unloading a plugin. Use \l Q_CLEANUP_RESOURCE() for this.
 
