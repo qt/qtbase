@@ -16,9 +16,6 @@
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDir>
 #include <QtCore/QEventLoop>
-#if QT_CONFIG(process)
-#include <QtCore/QProcess>
-#endif
 #include <QtCore/QtGlobal>
 #include <QtCore/QThread>
 #include <QtCore/QScopeGuard>
@@ -28,6 +25,7 @@
 #endif
 
 #include <cctype>
+#include <optional>
 #include <stdlib.h>
 #if defined(Q_OS_WIN) && defined(Q_CC_GNU)
 // need for unlink on mingw
@@ -876,56 +874,61 @@ void tst_QSettings::testErrorHandling_data()
     QSKIP("Windows doesn't support most file modes, including read-only directories, so this test is moot.");
 #elif defined(Q_OS_VXWORKS)
     QSKIP("VxWorks doesn't have users/groups, so this test is moot.");
-#elif !QT_CONFIG(process)
-    QSKIP("No QProcess available. Skipping the test.");
 #else
-    QTest::addColumn<int>("filePerms"); // -1 means file should not exist
-    QTest::addColumn<int>("dirPerms");
+    using FilePerms = std::optional<QFile::Permissions>;
+    constexpr auto R = QFile::ReadOwner;
+    constexpr auto W = QFile::WriteOwner;
+    constexpr auto X = QFile::ExeOwner;
+    const FilePerms noFile;
+
+    QTest::addColumn<FilePerms>("filePerms"); // no value means file should not exist
+    QTest::addColumn<QFile::Permissions>("dirPerms");
     QTest::addColumn<int>("statusAfterCtor");
     QTest::addColumn<bool>("shouldBeEmpty");
     QTest::addColumn<int>("statusAfterGet");
     QTest::addColumn<int>("statusAfterSetAndSync");
 
     //                            file    dir     afterCtor                      empty     afterGet                      afterSetAndSync
-    QTest::newRow("0600 0700") << 0600 << 0700 << (int)QSettings::NoError     << false << (int)QSettings::NoError     << (int)QSettings::NoError;
+    QTest::newRow("0600 0700") << FilePerms(R | W) << (R | W | X) << (int)QSettings::NoError     << false << (int)QSettings::NoError     << (int)QSettings::NoError;
 
-    QTest::newRow("0400 0700") << 0400 << 0700 << (int)QSettings::NoError
+    QTest::newRow("0400 0700") << FilePerms(R) << (R | W | X) << (int)QSettings::NoError
         << false << (int)QSettings::NoError     << (int)QSettings::AccessError;
-    QTest::newRow("0200 0700") << 0200 << 0700 << (int)QSettings::AccessError
+    QTest::newRow("0200 0700") << FilePerms(W) << (R | W | X) << (int)QSettings::AccessError
         << true  << (int)QSettings::AccessError << (int)QSettings::AccessError;
 
-    QTest::newRow("  -1 0700") <<   -1 << 0700 << (int)QSettings::NoError     << true  << (int)QSettings::NoError     << (int)QSettings::NoError;
+    QTest::newRow("  -1 0700") << noFile << (R | W | X) << (int)QSettings::NoError     << true  << (int)QSettings::NoError     << (int)QSettings::NoError;
 
-    QTest::newRow("  -1 0000") <<   -1 << 0000 << (int)QSettings::NoError     << true  << (int)QSettings::NoError     << (int)QSettings::AccessError;
-    QTest::newRow("  -1 0100") <<   -1 << 0100 << (int)QSettings::NoError     << true  << (int)QSettings::NoError     << (int)QSettings::AccessError;
-    QTest::newRow("0600 0100") << 0600 << 0100 << (int)QSettings::NoError     << false << (int)QSettings::NoError     << (int)QSettings::AccessError;
-    QTest::newRow("  -1 0300") <<   -1 << 0300 << (int)QSettings::NoError     << true  << (int)QSettings::NoError     << (int)QSettings::NoError;
-    QTest::newRow("0600 0300") << 0600 << 0300 << (int)QSettings::NoError     << false << (int)QSettings::NoError     << (int)QSettings::NoError;
-    QTest::newRow("  -1 0500") <<   -1 << 0500 << (int)QSettings::NoError     << true  << (int)QSettings::NoError     << (int)QSettings::AccessError;
-    QTest::newRow("0600 0500") << 0600 << 0500 << (int)QSettings::NoError     << false << (int)QSettings::NoError     << (int)QSettings::AccessError;
-#endif // !QT_CONFIG(process)
+    QTest::newRow("  -1 0000") << noFile << QFile::Permissions() << (int)QSettings::NoError     << true  << (int)QSettings::NoError     << (int)QSettings::AccessError;
+    QTest::newRow("  -1 0100") << noFile << QFile::Permissions(X) << (int)QSettings::NoError     << true  << (int)QSettings::NoError     << (int)QSettings::AccessError;
+    QTest::newRow("0600 0100") << FilePerms(R | W) << QFile::Permissions(X) << (int)QSettings::NoError     << false << (int)QSettings::NoError     << (int)QSettings::AccessError;
+    QTest::newRow("  -1 0300") << noFile << (W | X) << (int)QSettings::NoError     << true  << (int)QSettings::NoError     << (int)QSettings::NoError;
+    QTest::newRow("0600 0300") << FilePerms(R | W) << (W | X) << (int)QSettings::NoError     << false << (int)QSettings::NoError     << (int)QSettings::NoError;
+    QTest::newRow("  -1 0500") << noFile << (R | X) << (int)QSettings::NoError     << true  << (int)QSettings::NoError     << (int)QSettings::AccessError;
+    QTest::newRow("0600 0500") << FilePerms(R | W) << (R | X) << (int)QSettings::NoError     << false << (int)QSettings::NoError     << (int)QSettings::AccessError;
+#endif
 }
 
 void tst_QSettings::testErrorHandling()
 {
-#if !defined(Q_OS_WIN) && !defined(Q_OS_VXWORKS) && QT_CONFIG(process)
+#if !defined(Q_OS_WIN) && !defined(Q_OS_VXWORKS)
     if (::getuid() == 0)
         QSKIP("Running this test as root doesn't work, since file perms do not bother him");
 
-    QFETCH(int, filePerms);
-    QFETCH(int, dirPerms);
+    QFETCH(std::optional<QFile::Permissions>, filePerms);
+    QFETCH(QFile::Permissions, dirPerms);
     QFETCH(int, statusAfterCtor);
     QFETCH(bool, shouldBeEmpty);
     QFETCH(int, statusAfterGet);
     QFETCH(int, statusAfterSetAndSync);
 
     auto freer = qScopeGuard([&] {
-        QProcess::execute("chmod", QStringList{u"-R"_s, u"u+rwx"_s, settingsPath("someDir")});
-        QProcess::execute("rm", QStringList{u"-fr"_s, settingsPath("someDir")});
+        QFile::setPermissions(settingsPath("someDir"),
+                              QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        QDir(settingsPath("someDir")).removeRecursively();
     });
     Q_UNUSED(freer)
     // prepare a file with some settings
-    if (filePerms != -1) {
+    if (filePerms) {
         QSettings settings(settingsPath("someDir/someSettings.ini"), QSettings::IniFormat);
         QCOMPARE((int) settings.status(), (int) QSettings::NoError);
 
@@ -938,14 +941,14 @@ void tst_QSettings::testErrorHandling()
         settings.endGroup();
         settings.setValue("alpha/gamma/splitter", 5);
     } else {
-        QProcess::execute("mkdir", QStringList{u"-p"_s, settingsPath("someDir")});
+        QVERIFY(QDir().mkpath(settingsPath("someDir")));
     }
 
-    if (filePerms != -1) {
-        QProcess::execute("chmod", QStringList{QString::number(filePerms, 8),
-                                                settingsPath("someDir/someSettings.ini")});
+    if (filePerms) {
+        QVERIFY(QFile::setPermissions(settingsPath("someDir/someSettings.ini"),
+                                      *filePerms));
     }
-    QProcess::execute("chmod", QStringList{QString::number(dirPerms, 8), settingsPath("someDir")});
+    QVERIFY(QFile::setPermissions(settingsPath("someDir"), dirPerms));
     // the test
     {
 #ifdef QT_BUILD_INTERNAL
@@ -967,7 +970,7 @@ void tst_QSettings::testErrorHandling()
         QCOMPARE((int)settings.status(), statusAfterSetAndSync);
 #endif // QT_BUILD_INTERNAL
     }
-#endif // !defined(Q_OS_WIN) && !defined(Q_OS_VXWORKS) && QT_CONFIG(process)
+#endif // !defined(Q_OS_WIN) && !defined(Q_OS_VXWORKS)
 }
 Q_DECLARE_METATYPE(QSettings::Status)
 
