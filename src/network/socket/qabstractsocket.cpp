@@ -178,10 +178,6 @@
     event loop. For example, use QChronoTimer::singleShot() with 0ns as
     the timeout.
 
-    QAbstractSocket::SocketError is not a registered metatype, so for queued
-    connections, you will have to register it with Q_DECLARE_METATYPE() and
-    qRegisterMetaType().
-
     \sa error(), errorString(), {Creating Custom Qt Types}
 */
 
@@ -190,10 +186,6 @@
 
     This signal is emitted whenever QAbstractSocket's state changes.
     The \a socketState parameter is the new state.
-
-    QAbstractSocket::SocketState is not a registered metatype, so for queued
-    connections, you will have to register it with Q_DECLARE_METATYPE() and
-    qRegisterMetaType().
 
     \sa state(), {Creating Custom Qt Types}
 */
