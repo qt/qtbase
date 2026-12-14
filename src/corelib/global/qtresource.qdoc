@@ -34,6 +34,11 @@
 
     \snippet code/src_corelib_io_qdir.cpp 14
 
+    \note The resource initializer is not exported from a shared library.
+    To initialize the resources of a shared library explicitly, call this
+    macro from code inside that library, not from the application that
+    loads it. See \l{The Qt Resource System} for details.
+
     \sa Q_CLEANUP_RESOURCE(), {The Qt Resource System}
 */
 
