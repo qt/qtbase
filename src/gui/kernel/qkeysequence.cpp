@@ -768,7 +768,7 @@ static constexpr int numKeyNames = sizeof keyname / sizeof *keyname;
     \value ZoomIn           Zoom in.
     \value ZoomOut          Zoom out.
     \value FullScreen       Toggle the window state to/from full screen.
-    \value Cancel           Cancel the current operation.
+    \value [since 5.6] Cancel Cancel the current operation.
 */
 
 /*!
