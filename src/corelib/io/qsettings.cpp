@@ -2140,9 +2140,11 @@ void QConfFileSettingsPrivate::ensureSectionParsed(QConfFile *confFile,
     \codeline
     \snippet settings/settings.cpp 17
 
-    See \l{Window Geometry} for a discussion on why it is better to
-    call QWidget::resize() and QWidget::move() rather than QWidget::setGeometry()
-    to restore a window's geometry.
+    See \l{Window Geometry} for an overview of how a window's position and
+    size relate to its frame. QWidget::saveGeometry() and
+    QWidget::restoreGeometry() store and restore a window's geometry and
+    state in a single value, and restoreGeometry() keeps the restored
+    window inside the available screen geometry.
 
     The \c readSettings() and \c writeSettings() functions must be
     called from the main window's constructor and close event handler
