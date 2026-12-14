@@ -117,13 +117,17 @@ The following table describes the mapping of configure options to CMake argument
 | -submodules <repo>,...,<repo_n>       | -DQT_BUILD_SUBMODULES=<repo>;...;<repo>           |                                                                 |
 | -make <part>                          | -DQT_BUILD_TESTS=ON                               | A way to turn on tools explicitly is missing. If tests/examples |
 |                                       | -DQT_BUILD_EXAMPLES=ON                            | are enabled, you can disable their building as part of the      |
-|                                       |                                                   | 'all' target by also passing -DQT_BUILD_TESTS_BY_DEFAULT=OFF or |
-|                                       |                                                   | -DQT_BUILD_EXAMPLES_BY_DEFAULT=OFF. Note that if you entirely   |
-|                                       |                                                   | disable tests/examples at configure time (by using              |
-|                                       |                                                   | -DQT_BUILD_TESTS=OFF or -DQT_BUILD_EXAMPLES=OFF) you can't then |
+|                                       | -DQT_BUILD_BENCHMARKS=ON                          | 'all' target by also passing -DQT_BUILD_TESTS_BY_DEFAULT=OFF or |
+|                                       | -DQT_BUILD_MANUAL_TESTS=ON                        | -DQT_BUILD_EXAMPLES_BY_DEFAULT=OFF. Note that if you entirely   |
+|                                       | -DQT_BUILD_MINIMAL_STATIC_TESTS=ON                | disable tests/examples at configure time (by using              |
+|                                       | -DQT_BUILD_DOC_SNIPPETS=ON                        | -DQT_BUILD_TESTS=OFF or -DQT_BUILD_EXAMPLES=OFF) you can't then |
 |                                       |                                                   | build them separately, after configuration.                     |
 | -nomake <part>                        | -DQT_BUILD_TESTS=OFF                              | A way to turn off tools explicitly is missing.                  |
 |                                       | -DQT_BUILD_EXAMPLES=OFF                           |                                                                 |
+|                                       | -DQT_BUILD_BENCHMARKS=OFF                         |                                                                 |
+|                                       | -DQT_BUILD_MANUAL_TESTS=OFF                       |                                                                 |
+|                                       | -DQT_BUILD_MINIMAL_STATIC_TESTS=OFF               |                                                                 |
+|                                       | -DQT_BUILD_DOC_SNIPPETS=OFF                       |                                                                 |
 | -install-examples-sources             | -DQT_INSTALL_EXAMPLES_SOURCES=ON                  |                                                                 |
 | -no-gui                               | -DFEATURE_gui=OFF                                 |                                                                 |
 | -no-widgets                           | -DFEATURE_widgets=OFF                             |                                                                 |
