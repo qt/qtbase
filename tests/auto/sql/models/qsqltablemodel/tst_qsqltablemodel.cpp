@@ -140,6 +140,11 @@ private slots:
 
     void sqlite_selectFromIdentifierWithDot_data() { generic_data("QSQLITE"); }
     void sqlite_selectFromIdentifierWithDot();
+
+    void setRecordReeditDirtyRow_data() { generic_data(); } // QTBUG-132708
+    void setRecordReeditDirtyRow();
+    void setRecordNoOpDirty_data() { generic_data(); }
+    void setRecordNoOpDirty();
 private:
     void generic_data(const QString& engine=QString());
     void generic_data_with_strategies(const QString& engine=QString());
@@ -2250,6 +2255,60 @@ void tst_QSqlTableModel::sqlite_selectFromIdentifierWithDot()
         QCOMPARE(model.data(model.index(0, 1)).toString(), QString("Andy"));
     }
 }
+
+void tst_QSqlTableModel::setRecordReeditDirtyRow()
+{
+    // QTBUG-132708: re-editing an unsubmitted row must not corrupt the cache
+    QFETCH(QString, dbName);
+    QSqlDatabase db = QSqlDatabase::database(dbName);
+    CHECK_DATABASE(db);
+    const auto test = qTableName("test1", __FILE__, db);
+
+    QSqlTableModel model(0, db);
+    model.setTable(test);
+    model.setEditStrategy(QSqlTableModel::OnManualSubmit);
+    QVERIFY_SQL(model, select());
+
+    // 1st setRecord on a clean row (no value change), not submitted
+    QSqlRecord rec = model.record(0);
+    QVERIFY_SQL(model, setRecord(0, rec));
+
+    // 2nd setRecord changes the same still-dirty row
+    rec = model.record(0);
+    rec.setValue(1, QString("joshua2"));
+    QVERIFY_SQL(model, setRecord(0, rec));
+    QVERIFY_SQL(model, submitAll());
+
+    QCOMPARE(model.data(model.index(0, 1)).toString(), QString("joshua2"));
+
+    QSqlQuery q(db);
+    QVERIFY_SQL(q, exec("SELECT name FROM " + test + " WHERE id = 1"));
+    QVERIFY_SQL(q, next());
+    QCOMPARE(q.value(0).toString(), QString("joshua2"));
+}
+
+void tst_QSqlTableModel::setRecordNoOpDirty()
+{
+    // A no-op setRecord must not mark the row dirty or clear generated flags
+    QFETCH(QString, dbName);
+    QSqlDatabase db = QSqlDatabase::database(dbName);
+    CHECK_DATABASE(db);
+    const auto test = qTableName("test1", __FILE__, db);
+
+    QSqlTableModel model(0, db);
+    model.setTable(test);
+    model.setEditStrategy(QSqlTableModel::OnManualSubmit);
+    QVERIFY_SQL(model, select());
+
+    QVERIFY(!model.isDirty());
+    QSqlRecord rec = model.record(0);
+    QVERIFY_SQL(model, setRecord(0, rec));
+
+    QVERIFY(!model.isDirty());
+    QVERIFY(rec.isGenerated(1));
+    QCOMPARE(model.record(0).isGenerated(1), rec.isGenerated(1));
+}
+
 
 QTEST_MAIN(tst_QSqlTableModel)
 #include "tst_qsqltablemodel.moc"
