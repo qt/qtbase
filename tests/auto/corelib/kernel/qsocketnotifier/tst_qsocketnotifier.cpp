@@ -406,15 +406,22 @@ void tst_QSocketNotifier::activationReason_data()
 }
 void tst_QSocketNotifier::activationReason()
 {
-    QSocketDescriptor fd = 15;
+    NATIVESOCKETENGINE socket;
+    QVERIFY(socket.initialize(QAbstractSocket::UdpSocket, QAbstractSocket::IPv4Protocol));
+    QSocketDescriptor fd = socket.socketDescriptor();
 
     QFETCH(QSocketNotifier::Type, type);
 
+    // What is tested here is the injected SockAct event below, not a real socket
+    // notification; the descriptor only has to be one the event dispatcher can
+    // poll. A genuine activation may arrive as well - a fresh UDP socket is
+    // writable, so the Write row can see one - but activated() always carries
+    // the notifier's own descriptor and type, so it delivers the same values.
     QSocketNotifier notifier(fd, type);
     auto activation = new QEvent(QEvent::SockAct);
     QCoreApplication::postEvent(&notifier, activation);
 
-    QSocketNotifier::Type notifierType;
+    QSocketNotifier::Type notifierType = QSocketNotifier::Type(-1);
     connect(&notifier, &QSocketNotifier::activated, this,
             [&notifierType, fd](QSocketDescriptor sockfd, QSocketNotifier::Type sntype) {
                 if (sockfd == fd)
@@ -431,7 +438,11 @@ void tst_QSocketNotifier::activationReason()
 // or qintptr.
 void tst_QSocketNotifier::legacyConnect()
 {
-    qintptr fd = 15;
+    NATIVESOCKETENGINE socket;
+    QVERIFY(socket.initialize(QAbstractSocket::UdpSocket, QAbstractSocket::IPv4Protocol));
+    qintptr fd = socket.socketDescriptor();
+    // As in activationReason(), the activation comes from the injected SockAct
+    // event below, not from real socket activity.
     QSocketNotifier notifier(fd, QSocketNotifier::Read);
     auto activation = new QEvent(QEvent::SockAct);
     QCoreApplication::postEvent(&notifier, activation);
