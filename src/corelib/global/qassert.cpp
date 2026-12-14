@@ -67,7 +67,8 @@ Q_NORETURN void qAbort()
 
     Q_ASSERT() is useful for testing pre- and post-conditions
     during development. It does nothing if \c QT_NO_DEBUG was defined
-    during compilation.
+    during compilation. The \a test expression is still compiled in that
+    case, so it must remain valid code, but it is not evaluated.
 
     Example:
 
@@ -92,7 +93,8 @@ Q_NORETURN void qAbort()
 
     Q_ASSERT_X is useful for testing pre- and post-conditions during
     development. It does nothing if \c QT_NO_DEBUG was defined during
-    compilation.
+    compilation. The \a test expression is still compiled in that case, so
+    it must remain valid code, but it is not evaluated.
 
     Example:
 
