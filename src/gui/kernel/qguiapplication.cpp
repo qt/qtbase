@@ -3307,8 +3307,10 @@ void QGuiApplicationPrivate::processTouchEvent(QWindowSystemInterfacePrivate::To
 
         if (activePopup && activePopup != window) {
             // If the popup handles the event, we're done.
-            if (window->d_func()->forwardToPopup(&touchEvent, active_popup_on_press))
+            if (window->d_func()->forwardToPopup(&touchEvent, active_popup_on_press)) {
+                e->eventAccepted |= touchEvent.isAccepted();
                 return;
+            }
         }
 
         // Note: after the call to sendSpontaneousEvent, touchEvent.position() will have
