@@ -431,6 +431,12 @@ bool QNativeSocketEnginePrivate::setOption(QNativeSocketEngine::SocketOption opt
     }
     case QNativeSocketEngine::BindExclusively:
         return true;
+#if defined(Q_OS_VXWORKS)
+    case QNativeSocketEngine::BroadcastSocketOption:
+        if (socketProtocol != QAbstractSocket::IPv4Protocol)
+            return true;
+        break;
+#endif
 
     case QNativeSocketEngine::ReceivePacketInformation:
         if (socketProtocol == QAbstractSocket::IPv4Protocol) {
