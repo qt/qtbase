@@ -1210,6 +1210,6 @@ endif()
 
 qt_internal_add_optimize_full_flags()
 
-if(QT_FEATURE_doc_snippets)
+if(QT_BUILD_DOC_SNIPPETS)
     add_subdirectory(doc/snippets)
 endif()
