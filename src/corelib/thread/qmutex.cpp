@@ -68,14 +68,17 @@ static inline QMutexPrivate *dummyFutexValue()
 
     \snippet code/src_corelib_thread_qmutex.cpp 2
 
-    If we add a mutex, we should get the result we want:
+    If we add a mutex, each method runs to completion before the other
+    one can touch \c number:
 
     \snippet code/src_corelib_thread_qmutex.cpp 3
 
-    Then only one thread can modify \c number at any given time and
-    the result is correct. This is a trivial example, of course, but
-    applies to any other case where things need to happen in a
-    particular sequence.
+    Then only one thread can modify \c number at any given time, and
+    the two operations of a method are applied as a unit. Which method
+    runs first is still up to the scheduler, so the final value is 10
+    or 11, but it is always the result of one complete method followed
+    by the other. This is a trivial example, of course, but applies to
+    any other case where several steps need to happen as a unit.
 
     When you call lock() in a thread, other threads that try to call
     lock() in the same place will block until the thread that got the
