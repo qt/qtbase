@@ -22,7 +22,7 @@
 #include <QtCore/qcontainerfwd.h>
 #include <QtCore/qttypetraits.h>
 
-#include <functional>
+#include <QtCore/q20functional.h>
 
 QT_BEGIN_NAMESPACE
 
@@ -179,13 +179,13 @@ struct BindingFunctionVTable
                     // we got an untyped callable
                     static_assert (std::is_invocable_r_v<bool, Callable, QMetaType, QUntypedPropertyData *> );
                     auto untypedEvaluationFunction = static_cast<Callable *>(f);
-                    return std::invoke(*untypedEvaluationFunction, metaType, dataPtr);
+                    return q20::invoke(*untypedEvaluationFunction, metaType, dataPtr);
                 } else if constexpr (!std::is_same_v<PropertyType, MSVCWorkAround>) {
                     Q_UNUSED(metaType);
                     QPropertyData<PropertyType> *propertyPtr = static_cast<QPropertyData<PropertyType> *>(dataPtr);
                     // That is allowed by POSIX even if Callable is a function pointer
                     auto evaluationFunction = static_cast<Callable *>(f);
-                    PropertyType newValue = std::invoke(*evaluationFunction);
+                    PropertyType newValue = q20::invoke(*evaluationFunction);
                     if constexpr (QTypeTraits::has_operator_equal_v<PropertyType>) {
                         if (newValue == propertyPtr->valueBypassingBindings())
                             return false;
