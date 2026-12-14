@@ -5107,16 +5107,13 @@ public:
     {
         QDeadlineTimer deadline(timeout);
         int count = -1;
-        while (!deadline.hasExpired() && count != paintEvents) {
+        while (count != paintEvents || (paintEvents == 0 && !deadline.hasExpired())) {
             count = paintEvents;
             QCoreApplication::processEvents();
-            if (count == paintEvents && count > 0) {
-                paintEvents = 0;
-                return true;
-            }
         }
+        const bool painted = paintEvents > 0;
         paintEvents = 0;
-        return false;
+        return painted;
     }
 private:
     int paintEvents = 0;
