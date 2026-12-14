@@ -21,6 +21,20 @@ using namespace Firebird;
 
 using namespace Qt::StringLiterals;
 
+/*! \internal
+    Read the SMALLINT at \a offset of a fetched message buffer. The offset
+    comes from the statement's output metadata; one that does not leave room
+    for the value inside \a msg reads as 0 instead of past the buffer's end.
+*/
+static short messageShort(const QByteArray &msg, unsigned offset)
+{
+    short value = 0;
+    const size_t size = size_t(msg.size());
+    if (offset <= size && size - offset >= sizeof(value))
+        std::memcpy(&value, msg.constData() + offset, sizeof(value));
+    return value;
+}
+
 // Query Firebird system tables to populate ISC_ARRAY_DESC using OO API directly
 static bool lookupArrayDesc(IAttachment *att, ITransaction *tra, IStatus *iStatus,
                             IMaster *master, const QByteArray &relName,
@@ -94,18 +108,13 @@ static bool lookupArrayDesc(IAttachment *att, ITransaction *tra, IStatus *iStatu
 
         bool found = false;
         runQuery(sql1, [&](const QByteArray &buf, IMessageMetadata *meta) {
-            const unsigned o0 = meta->getOffset(&st, 0);
-            const unsigned o1 = meta->getOffset(&st, 1);
-            const unsigned o2 = meta->getOffset(&st, 2);
-            const unsigned o3 = meta->getOffset(&st, 3);
             desc->array_desc_dtype = static_cast<ISC_UCHAR>(
-                *reinterpret_cast<const short *>(buf.constData() + o0));
+                messageShort(buf, meta->getOffset(&st, 0)));
             desc->array_desc_scale = static_cast<ISC_SCHAR>(
-                *reinterpret_cast<const short *>(buf.constData() + o1));
+                messageShort(buf, meta->getOffset(&st, 1)));
             desc->array_desc_length = static_cast<unsigned short>(
-                *reinterpret_cast<const short *>(buf.constData() + o2));
-            desc->array_desc_dimensions = static_cast<short>(
-                *reinterpret_cast<const short *>(buf.constData() + o3));
+                messageShort(buf, meta->getOffset(&st, 2)));
+            desc->array_desc_dimensions = messageShort(buf, meta->getOffset(&st, 3));
             found = true;
             return false; // only the first row is needed
         });
@@ -128,15 +137,12 @@ static bool lookupArrayDesc(IAttachment *att, ITransaction *tra, IStatus *iStatu
             "ORDER BY fd.RDB$DIMENSION");
 
         runQuery(sql2, [&](const QByteArray &buf, IMessageMetadata *meta) {
-            const unsigned d0 = meta->getOffset(&st, 0);
-            const unsigned d1 = meta->getOffset(&st, 1);
-            const unsigned d2 = meta->getOffset(&st, 2);
-            const int dim = *reinterpret_cast<const short *>(buf.constData() + d0);
+            const int dim = messageShort(buf, meta->getOffset(&st, 0));
             if (dim >= 0 && dim < 16) {
                 desc->array_desc_bounds[dim].array_bound_lower =
-                    *reinterpret_cast<const short *>(buf.constData() + d1);
+                    messageShort(buf, meta->getOffset(&st, 1));
                 desc->array_desc_bounds[dim].array_bound_upper =
-                    *reinterpret_cast<const short *>(buf.constData() + d2);
+                    messageShort(buf, meta->getOffset(&st, 2));
             }
             return true; // read every row
         });
