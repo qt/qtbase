@@ -42,6 +42,7 @@ static NSSearchPathDirectory searchPathDirectory(QStandardPaths::StandardLocatio
     case QStandardPaths::DesktopLocation:
         return NSDesktopDirectory;
     case QStandardPaths::DocumentsLocation:
+    case QStandardPaths::ProjectsLocation: // no separate projects directory on Apple platforms
         return NSDocumentDirectory;
     case QStandardPaths::ApplicationsLocation:
         return NSApplicationDirectory;

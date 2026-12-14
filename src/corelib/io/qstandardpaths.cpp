@@ -176,6 +176,9 @@ using namespace Qt::StringLiterals;
     \value [since 6.7] GenericStateLocation Directory where shared state
            data files across applications should be written. The returned
            path is never empty. Generic.
+    \value [since 6.14] ProjectsLocation Directory where the user's projects
+           can be stored. If the system has no concept of a projects
+           location, this is the same as DocumentsLocation. Generic.
 
     The following table gives examples of paths on different operating systems.
     The first path is the writable path (unless noted). Other, additional
@@ -252,6 +255,9 @@ using namespace Qt::StringLiterals;
     \row \li TemplatesLocation
          \li not supported
          \li "C:/Users/<USER>/AppData/Roaming/Microsoft/Windows/Templates"
+    \row \li ProjectsLocation
+         \li "~/Documents"
+         \li "C:/Users/<USER>/Documents"
     \endtable
 
     \note On macOS, when the application is sandboxed, the operating system
@@ -310,6 +316,9 @@ using namespace Qt::StringLiterals;
          \li "~/Public"
     \row \li TemplatesLocation
          \li "~/Templates"
+    \row \li ProjectsLocation
+         \li \c XDG_PROJECTS_DIR if set in \c user-dirs.dirs, otherwise
+             the same as DocumentsLocation
     \endtable
 
     \table
@@ -383,6 +392,9 @@ using namespace Qt::StringLiterals;
     \row \li TemplatesLocation
          \li not supported
          \li not supported
+    \row \li ProjectsLocation
+         \li "<USER>/Documents" [*], "<USER>/<APPNAME>/Documents"
+         \li "<APPROOT>/Documents"
     \endtable
 
     In the table above, \c <APPNAME> is usually the organization name, the
@@ -655,6 +667,8 @@ QString QStandardPaths::displayName(StandardLocation type)
         return QCoreApplication::translate("QStandardPaths", "Public");
     case TemplatesLocation:
         return QCoreApplication::translate("QStandardPaths", "Templates");
+    case ProjectsLocation:
+        return QCoreApplication::translate("QStandardPaths", "Projects");
     }
     // not reached
     return QString();

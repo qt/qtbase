@@ -104,6 +104,7 @@ QString QStandardPaths::writableLocation(StandardLocation type)
     case DownloadLocation:
     case PublicShareLocation:
     case TemplatesLocation:
+    case ProjectsLocation:
     case HomeLocation:
         return haikuStandardPath(B_USER_DIRECTORY);
     case FontsLocation:
@@ -149,6 +150,7 @@ QStringList QStandardPaths::standardLocations(StandardLocation type)
     case DownloadLocation:
     case PublicShareLocation:
     case TemplatesLocation:
+    case ProjectsLocation:
     case HomeLocation:
         paths += haikuStandardPath(B_USER_NONPACKAGED_DIRECTORY);
         break;

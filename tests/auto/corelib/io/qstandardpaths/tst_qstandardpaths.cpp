@@ -30,7 +30,7 @@
 using namespace Qt::StringLiterals;
 
 // Update this when adding new enum values; update enumNames too
-static const int MaxStandardLocation = QStandardPaths::GenericStateLocation;
+static const int MaxStandardLocation = QStandardPaths::ProjectsLocation;
 
 static QString genericCacheLoc()
 {
@@ -165,7 +165,8 @@ static const char * const enumNames[MaxStandardLocation + 1 - int(QStandardPaths
     "PublicShareLocation",
     "TemplatesLocation",
     "StateLocation",
-    "GenericStateLocation"
+    "GenericStateLocation",
+    "ProjectsLocation"
 };
 
 void tst_qstandardpaths::initTestCase()
@@ -837,6 +838,7 @@ void tst_qstandardpaths::testAllWritableLocations_data()
     QTest::newRow("HomeLocation") << QStandardPaths::HomeLocation;
     QTest::newRow("AppLocalDataLocation") << QStandardPaths::AppLocalDataLocation;
     QTest::newRow("DownloadLocation") << QStandardPaths::DownloadLocation;
+    QTest::newRow("ProjectsLocation") << QStandardPaths::ProjectsLocation;
 }
 
 void tst_qstandardpaths::testAllWritableLocations()

@@ -61,6 +61,7 @@ QString QStandardPaths::writableLocation(StandardLocation type)
         // NOTE: return empty string if the dir isn't available, even in the doc says otherwise
         return userDesktopDirFetcher.optValue().value_or(QLatin1String());
     case DocumentsLocation:
+    case ProjectsLocation: // no separate projects directory on OpenHarmony
         // NOTE: return empty string if the dir isn't available, even in the doc says otherwise
         return userDocumentDirFetcher.optValue().value_or(QLatin1String());
     case FontsLocation:

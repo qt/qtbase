@@ -42,6 +42,7 @@ public:
         TemplatesLocation,
         StateLocation,
         GenericStateLocation,
+        ProjectsLocation,
     };
     Q_ENUM(StandardLocation)
 

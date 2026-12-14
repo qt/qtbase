@@ -108,8 +108,9 @@ static GUID writableSpecialFolderId(QStandardPaths::StandardLocation type)
         FOLDERID_Templates,     // TemplatesLocation
         GUID(),                  // StateLocation
         GUID(),                  // GenericStateLocation
+        FOLDERID_Documents,      // ProjectsLocation (no dedicated known folder)
     };
-    static_assert(sizeof(folderIds) / sizeof(folderIds[0]) == size_t(QStandardPaths::GenericStateLocation + 1));
+    static_assert(sizeof(folderIds) / sizeof(folderIds[0]) == size_t(QStandardPaths::ProjectsLocation + 1));
 
     // folders for low integrity processes
     static const GUID folderIds_li[] = {
@@ -135,6 +136,7 @@ static GUID writableSpecialFolderId(QStandardPaths::StandardLocation type)
         FOLDERID_Templates,      // TemplatesLocation
         GUID(),                  // StateLocation
         GUID(),                  // GenericStateLocation
+        FOLDERID_Documents,      // ProjectsLocation (no dedicated known folder)
     };
     static_assert(sizeof(folderIds_li) == sizeof(folderIds));
 

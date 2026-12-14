@@ -188,6 +188,7 @@ QString QStandardPaths::writableLocation(StandardLocation type)
     case QStandardPaths::PicturesLocation:
         return getSdkBasedExternalDir("DIRECTORY_PICTURES");
     case QStandardPaths::DocumentsLocation:
+    case QStandardPaths::ProjectsLocation: // no separate projects directory on Android
         return getSdkBasedExternalDir("DIRECTORY_DOCUMENTS");
     case QStandardPaths::DownloadLocation:
         return getSdkBasedExternalDir("DIRECTORY_DOWNLOADS");
@@ -244,7 +245,7 @@ QStringList QStandardPaths::standardLocations(StandardLocation type)
         locations << getExternalFilesDir("DIRECTORY_MOVIES");
     } else if (type == PicturesLocation) {
         locations << getExternalFilesDir("DIRECTORY_PICTURES");
-    } else if (type == DocumentsLocation) {
+    } else if (type == DocumentsLocation || type == ProjectsLocation) {
         locations << getExternalFilesDir("DIRECTORY_DOCUMENTS");
     } else if (type == DownloadLocation) {
         locations << getExternalFilesDir("DIRECTORY_DOWNLOADS");

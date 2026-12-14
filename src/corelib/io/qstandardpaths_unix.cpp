@@ -60,6 +60,8 @@ static QLatin1StringView xdg_key_name(QStandardPaths::StandardLocation type)
         return "PUBLICSHARE"_L1;
     case QStandardPaths::TemplatesLocation:
         return "TEMPLATES"_L1;
+    case QStandardPaths::ProjectsLocation:
+        return "PROJECTS"_L1;
     default:
         return {};
     }
@@ -359,6 +361,10 @@ QString QStandardPaths::writableLocation(StandardLocation type)
 
     case TemplatesLocation:
         path = QDir::homePath() + "/Templates"_L1;
+        break;
+
+    case ProjectsLocation: // XDG_PROJECTS_DIR is not set, use documents
+        path = writableLocation(DocumentsLocation);
         break;
 
     default:
