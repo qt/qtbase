@@ -1609,8 +1609,13 @@ void QGraphicsSceneDragDropEvent::setDropAction(Qt::DropAction action)
 }
 
 /*!
-    This function returns the QGraphicsView that created the
-    QGraphicsSceneDragDropEvent.
+    Returns the widget that started the drag-and-drop operation, or
+    \nullptr if the drag did not start in a widget of this application.
+    This is the source of the QDropEvent that the QGraphicsView received
+    and translated into this event; it is not the view itself. The view's
+    viewport is available from widget().
+
+    \sa widget(), QDropEvent::source()
 */
 QWidget *QGraphicsSceneDragDropEvent::source() const
 {
