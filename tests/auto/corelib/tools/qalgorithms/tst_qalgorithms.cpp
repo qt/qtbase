@@ -6,6 +6,7 @@
 
 QT_WARNING_DISABLE_DEPRECATED
 
+#include <array>
 #include <sstream>
 #include <iterator>
 #include <algorithm>
@@ -43,6 +44,7 @@ private slots:
     void swap();
     void swap2();
     void convenienceAPI();
+    void constExpr();
 
     void popCount08_data() { popCount_data_impl(sizeof(quint8 )); }
     void popCount16_data() { popCount_data_impl(sizeof(quint16)); }
@@ -482,6 +484,16 @@ void tst_QAlgorithms::countLeading_impl()
     const T_Int value = static_cast<T_Int>(input);
     PrintIfFailed pf(value);
     QCOMPARE(qCountLeadingZeroBits(value), expected);
+}
+
+void tst_QAlgorithms::constExpr()
+{
+    // qJoin() with "+=" on int: sums the projected elements plus the separators
+    constexpr std::array a = {1, 2, 3};
+    constexpr auto twice = [](int i) constexpr { return 2 * i; };
+    static_assert(qJoin(a.begin(), a.end(), 0, 10, twice) == 2 + 10 + 4 + 10 + 6);
+    static_assert(qJoin(a.begin(), a.begin() + 1, 0, 10) == 1); // no separator
+    static_assert(qJoin(a.begin(), a.begin(), 5, 10) == 5);     // empty range: init
 }
 
 template <typename Container, typename Result, typename Separator, typename Projection>

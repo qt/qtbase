@@ -111,17 +111,18 @@ constexpr inline uint qCountLeadingZeroBits(unsigned long v) noexcept
 
 template <typename InputIterator, typename Result, typename Separator = Result,
           typename Projection = q20::identity>
+constexpr
 Result qJoin(InputIterator first, InputIterator last, Result init, const Separator &separator = {},
              Projection p = {})
 {
     if (first != last) {
-        init += std::invoke(p, *first);
+        init += q20::invoke(p, *first);
         ++first;
     }
 
     while (first != last) {
         init += separator;
-        init += std::invoke(p, *first);
+        init += q20::invoke(p, *first);
         ++first;
     }
 
