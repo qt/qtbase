@@ -76,13 +76,7 @@ void tst_QCssParser::scanner_data()
     QTest::addColumn<QString>("input");
     QTest::addColumn<QString>("output");
 
-#if defined(Q_OS_ANDROID) || defined(Q_OS_HARMONY)
-    QDir d(":/");
-#else
-    QDir d(QT_TESTCASE_SOURCEDIR);
-#endif
-    d.cd("testdata");
-    d.cd("scanner");
+    QDir d(QFINDTESTDATA("testdata/scanner"));
     const auto entries = d.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot);
     for (const QFileInfo &test : entries) {
         QString dir = test.absoluteFilePath() + QDir::separator();
