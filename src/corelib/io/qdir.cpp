@@ -1688,7 +1688,9 @@ bool QDir::rmdir(const QString &dirName) const
 }
 
 /*!
-    Creates a directory named \a dirPath.
+    Creates a directory named \a dirPath. A relative \a dirPath is resolved
+    against this directory's \l path(); an absolute \a dirPath is used as
+    given, regardless of this directory.
 
     If \a dirPath doesn't already exist, this method will create it - along with
     any nonexistent parent directories - with \a permissions.
