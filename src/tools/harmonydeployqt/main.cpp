@@ -1845,6 +1845,8 @@ static bool copyAllQtPlugins(const Options &options)
 // directory of each plugin source path (e.g. .../imageformats/libfoo.so ->
 // "imageformats/libfoo.so"); plugins without a usable parent directory name
 // are deployed flat under entry/libs/<arch>/.
+// A directory entry deploys every .so below it under the directory's own name,
+// keeping the relative path (e.g. .../old/bin/libfoo.so -> "old/bin/libfoo.so").
 static bool copyExtraPlugins(const Options &options)
 {
     if (options.extraPlugins.isEmpty())
@@ -1853,19 +1855,33 @@ static bool copyExtraPlugins(const Options &options)
     if (options.verbose)
         fprintf(stdout, "Copying extra plugins\n");
 
+    auto destUnder = [](const QString &category, const QString &relativePath) {
+        return category.isEmpty() || category == "plugins"_L1
+                ? relativePath : category + "/"_L1 + relativePath;
+    };
+
     for (const QString &pluginPath : options.extraPlugins) {
         const QFileInfo pluginInfo(pluginPath);
+        if (pluginInfo.isDir()) {
+            const QDir rootDir(pluginPath);
+            QDirIterator it(rootDir.path(), { "*.so"_L1 }, QDir::Files,
+                            QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                const QString pluginFile = it.next();
+                const QString relativeDestPath =
+                    destUnder(rootDir.dirName(), rootDir.relativeFilePath(pluginFile));
+                if (!copyFileToArchitectures(options, pluginFile, relativeDestPath))
+                    return false;
+            }
+            continue;
+        }
         if (!pluginInfo.exists() || !pluginInfo.isFile()) {
             fprintf(stderr, "Extra plugin does not exist: %s\n", qPrintable(pluginPath));
             return false;
         }
 
-        const QString category = pluginInfo.absoluteDir().dirName();
-        QString relativeDestPath;
-        if (category.isEmpty() || category == "plugins"_L1)
-            relativeDestPath = pluginInfo.fileName();
-        else
-            relativeDestPath = category + "/"_L1 + pluginInfo.fileName();
+        const QString relativeDestPath =
+            destUnder(pluginInfo.absoluteDir().dirName(), pluginInfo.fileName());
 
         if (options.verbose) {
             fprintf(stdout, "  Extra plugin: %s -> entry/libs/<arch>/%s\n",
