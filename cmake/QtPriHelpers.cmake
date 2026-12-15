@@ -616,9 +616,9 @@ function(qt_generate_3rdparty_lib_pri_file target lib pri_file_var)
     file(GENERATE
         OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/qt_ext_${lib}.cmake"
         CONTENT "set(cfg $<CONFIG>)
-set(incdir $<TARGET_PROPERTY:${target},INTERFACE_INCLUDE_DIRECTORIES>)
+set(incdir \"$<TARGET_PROPERTY:${target},INTERFACE_INCLUDE_DIRECTORIES>\")
 set(defines $<TARGET_PROPERTY:${target},INTERFACE_COMPILE_DEFINITIONS>)
-set(libs $<TARGET_FILE:${target}>)
+set(libs \"$<TARGET_FILE:${target}>\")
 ")
 
     set(inputs "")
@@ -635,6 +635,7 @@ set(libs $<TARGET_FILE:${target}>)
         COMMAND ${CMAKE_COMMAND} "-DIN_FILES=${inputs}" "-DOUT_FILE=${pri_file}" -DLIB=${lib}
                 "-DCONFIGS=${configs}"
                 "-DQT_BUILD_LIBDIR=${qt_build_libdir}"
+                "-DEXCLUDED_INCDIR_PREFIXES=${CMAKE_SOURCE_DIR};${CMAKE_BINARY_DIR}"
                 -P "${QT_CMAKE_DIR}/QtGenerateExtPri.cmake"
         VERBATIM)
     add_custom_target(${target}_ext_pri DEPENDS "${pri_file}")
