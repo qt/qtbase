@@ -18,6 +18,11 @@ if(ANDROID)
         OUTPUT_NAME "plugins_bin_tst_qfactoryloader_futureplugin")
 endif()
 
+if(OHOS)
+    set_property(TARGET tst_qfactoryloader APPEND PROPERTY
+        QT_HARMONYOS_EXTRA_PLUGINS "${CMAKE_CURRENT_BINARY_DIR}/../future")
+endif()
+
 add_dependencies(tst_qfactoryloader tst_qfactoryloader_futureplugin)
 
 qt_autogen_tools_initial_setup(tst_qfactoryloader_futureplugin)
