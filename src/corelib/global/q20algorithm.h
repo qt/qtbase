@@ -218,6 +218,7 @@ namespace q20::ranges {
 #ifdef __cpp_lib_ranges
 using std::ranges::lower_bound;
 using std::ranges::upper_bound;
+using std::ranges::binary_search;
 #else
 namespace lb_detail {
 // Adapted from EoP Chapter 6.6 "Forward Iterators":
@@ -295,6 +296,16 @@ upper_bound_n(ForwardIterator first, Size n, const T &value, Compare comp, Proje
     }
 } upper_bound;
 
+[[maybe_unused]] inline constexpr struct { // Niebloid
+    template <typename ForwardIterator, typename Sentinel,
+              typename T, typename Projection = q20::identity, typename Compare = std::less<>>
+    [[maybe_unused]] constexpr bool
+    operator()(ForwardIterator first, Sentinel last, const T &value, Compare comp = {}, Projection proj = {}) const
+    {
+        auto it = q20::ranges::lower_bound(first, last, value, comp, proj);
+        return it != last && !q20::invoke(comp, value, q20::invoke(proj, *it));
+    }
+} binary_search;
 
 #endif // __cpp_lib_ranges
 } // namespace q20::ranges
