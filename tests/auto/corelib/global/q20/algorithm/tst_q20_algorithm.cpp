@@ -328,6 +328,10 @@ template <typename It, typename T, typename Compare = std::less<>>
 constexpr std::ptrdiff_t upperIndex(It first, It last, const T &value, Compare comp = {})
 { return q20::ranges::distance(first, q20::ranges::upper_bound(first, last, value, comp)); }
 
+template <typename It, typename T, typename Compare = std::less<>>
+constexpr bool contains(It first, It last, const T &value, Compare comp = {})
+{ return q20::ranges::binary_search(first, last, value, comp); }
+
 void tst_q20_algorithm::constExpr()
 {
     // random-access, strict total order
@@ -349,6 +353,12 @@ void tst_q20_algorithm::constExpr()
         static_assert(upperIndex(b, e, 9) == 8);
         static_assert(lowerIndex(b, e, 10) == 8);
         static_assert(upperIndex(b, e, 10) == 8);
+        static_assert(!contains(b, e, 0));
+        static_assert(contains(b, e, 2));
+        static_assert(contains(b, e, 4));
+        static_assert(contains(b, e, 7));
+        static_assert(!contains(b, e, 8));
+        static_assert(!contains(b, e, 10));
         // with explicit comparator:
         static_assert(lowerIndex(b, e, 2, std::less<int>{}) == 1);
         static_assert(upperIndex(b, e, 2, std::less<int>{}) == 4);
@@ -385,6 +395,13 @@ void tst_q20_algorithm::constExpr()
         static_assert(upperIndex(b, e, 'd', ci) == 7);
         static_assert(lowerIndex(b, b, 'a', ci) == 0);
         static_assert(upperIndex(b, b, 'a', ci) == 0);
+        static_assert(!contains(b, e, ' ', ci));
+        static_assert(contains(b, e, 'a', ci));
+        static_assert(contains(q20::ranges::next(b), e, 'a', ci));
+        static_assert(contains(b, e, 'A', ci));
+        static_assert(contains(b, e, 'c', ci));
+        static_assert(!contains(e, e, 'a', ci));
+
         // under plain std::less, 'A' < 'B' < 'C' < 'a' < ...; the array isn't sorted, so
         // don't do that. Instead, show that the weak order is what makes a difference:
         static constexpr std::array<char, 4> t = {'A', 'B', 'a', 'b'}; // sorted by std::less
