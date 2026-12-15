@@ -1207,6 +1207,14 @@ to the plugin's library file) or an absolute path to a plugin library. The
 plugin's category in the HAP is derived from the name of the plugin library's
 parent directory, for example \c {imageformats}.
 
+An entry can also be a directory, for plugins that are found through an
+additional library path, such as one added with
+\l{QCoreApplication::addLibraryPath()}{addLibraryPath()}. Each plugin library
+below the directory is packaged under the directory's name, keeping its path
+relative to the directory. For example, the entry \c {/path/to/old} packages
+\c {/path/to/old/bin/libfoo.so} as \c {old/bin/libfoo.so}. A directory named
+\c plugins is not part of the packaged path.
+
 \badcode
 set_target_properties(myapp PROPERTIES
     QT_HARMONYOS_EXTRA_PLUGINS
