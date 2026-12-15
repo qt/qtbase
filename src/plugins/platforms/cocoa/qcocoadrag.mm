@@ -157,54 +157,11 @@ Qt::DropAction QCocoaDrag::drag(QDrag *o)
         return m_executed_drop_action;
     }
 
-    m_drag = o;
-
-    if (maybeDragMultipleItems())
-        return m_executed_drop_action;
-
-    QMacPasteboard dragBoard(CFStringRef(NSPasteboardNameDrag), QUtiMimeConverter::HandlerScopeFlag::DnD);
-    m_drag->mimeData()->setData("application/x-qt-mime-type-name"_L1, QByteArray("dummy"));
-    dragBoard.setMimeData(m_drag->mimeData(), QMacPasteboard::LazyRequest);
-
-    QPoint hotSpot = m_drag->hotSpot();
-    QPixmap pm = dragPixmap(m_drag, hotSpot);
-    NSImage *dragImage = [NSImage imageFromQImage:pm.toImage()];
-    Q_ASSERT(dragImage);
-
-    NSPoint event_location = [m_lastEvent locationInWindow];
-    NSWindow *theWindow = [m_lastEvent window];
-    Q_ASSERT(theWindow);
-    event_location.x -= hotSpot.x();
-    CGFloat flippedY = dragImage.size.height - hotSpot.y();
-    event_location.y -= flippedY;
-    NSSize mouseOffset_unused = NSMakeSize(0.0, 0.0);
-    NSPasteboard *pboard = [NSPasteboard pasteboardWithName:NSPasteboardNameDrag];
-
-    [theWindow dragImage:dragImage
-        at:event_location
-        offset:mouseOffset_unused
-        event:m_lastEvent
-        pasteboard:pboard
-        source:m_lastView
-        slideBack:YES];
-
-    m_drag = nullptr;
-    return m_executed_drop_action;
-}
-
-bool QCocoaDrag::maybeDragMultipleItems()
-{
-    Q_ASSERT(m_drag && m_drag->mimeData());
-    Q_ASSERT(m_executed_drop_action == Qt::IgnoreAction);
+    QNSView *sourceView = m_lastView;
 
     const QMacAutoReleasePool pool;
 
-    QNSView *sourceView = m_lastView;
-
-    if (m_drag->mimeData()->urls().size() <= 1) {
-        // Good old -dragImage: works perfectly for this ...
-        return false;
-    }
+    m_drag = o;
 
     // Let QMacPasteboard fill a private pasteboard, and build the dragging
     // items from that, as the dragging session writes the items to the drag
@@ -259,7 +216,8 @@ bool QCocoaDrag::maybeDragMultipleItems()
         eventLoop.exec();
     }
 
-    return true;
+    m_drag = nullptr;
+    return m_executed_drop_action;
 }
 
 void QCocoaDrag::setAcceptedAction(Qt::DropAction act)

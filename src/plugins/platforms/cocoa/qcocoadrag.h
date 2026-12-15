@@ -35,7 +35,7 @@ public:
                                  Qt::KeyboardModifiers modifiers) const override;
 
     /**
-    * to meet NSView dragImage:at guarantees, we need to record the original
+    * to start a dragging session, we need to record the original
     * event and view when handling an event in QNSView
     */
     void setLastInputEvent(NSEvent *event, QT_MANGLE_NAMESPACE(QNSView) *view);
@@ -48,8 +48,6 @@ private:
     QObjCWeakPointer<QT_MANGLE_NAMESPACE(QNSView)> m_lastView;
     Qt::DropAction m_executed_drop_action;
     QEventLoop *m_internalDragLoop = nullptr;
-
-    bool maybeDragMultipleItems();
 
     QPixmap dragPixmap(QDrag *drag, QPoint &hotSpot) const;
 };
