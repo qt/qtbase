@@ -31,6 +31,7 @@ QT_BEGIN_NAMESPACE
 namespace q20 {
 // like std::<algorithm> (ie. not ranged, but constexpr)
 #ifdef __cpp_lib_constexpr_algorithms
+using std::adjacent_find;
 using std::copy;
 using std::copy_if;
 using std::copy_n;
@@ -40,6 +41,21 @@ using std::is_sorted_until;
 using std::is_sorted;
 using std::transform;
 #else
+template <typename ForwardIterator, typename BinaryPredicate = std::equal_to<>>
+constexpr ForwardIterator
+adjacent_find(ForwardIterator first, ForwardIterator last, BinaryPredicate p = {})
+{
+    if (first == last)
+        return first;
+    auto prev = first;
+    while (++first != last) {
+        if (p(*prev, *first))
+            return prev;
+        prev = first;
+    }
+    return first;
+}
+
 template <typename InputIterator, typename OutputIterator>
 constexpr OutputIterator
 copy(InputIterator first, InputIterator last, OutputIterator dest)
@@ -101,18 +117,27 @@ fill_n(OutputIterator first, Size n, const Value &value)
     return first;
 }
 
+namespace isu_detail {
+// https://en.wikipedia.org/wiki/Converse_relation
+// ### move somewhere reusable
+template <typename BinaryFunction>
+constexpr auto converse_ref(BinaryFunction &f) {
+    return [&f](auto &&lhs, auto &&rhs) {
+        return f(std::forward<decltype(rhs)>(rhs),
+                 std::forward<decltype(lhs)>(lhs));
+    };
+}
+} // namespace isu_detail
+
 template <typename ForwardIterator, typename BinaryPredicate = std::less<>>
 constexpr ForwardIterator
 is_sorted_until(ForwardIterator first, ForwardIterator last, BinaryPredicate p = {})
 {
-    if (first == last)
-        return first;
-    auto prev = first;
-    while (++first != last) {
-        if (p(*first, *prev))
-            return first;
-        prev = first;
-    }
+    // is_sorted_until = adjacent_find with the converse predicate:
+    first = q20::adjacent_find(first, last, isu_detail::converse_ref(p));
+    // and returning the second of a found pair, not the first:
+    if (first != last)
+        ++first;
     return first;
 }
 
