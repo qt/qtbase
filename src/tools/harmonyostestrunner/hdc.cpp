@@ -3,6 +3,7 @@
 
 #include "hdc.h"
 
+#include <QtCore/qdir.h>
 #include <QtCore/qelapsedtimer.h>
 #include <QtCore/qprocess.h>
 
@@ -85,7 +86,7 @@ QString Hdc::shell(const QStringList &command) const
 
 QString Hdc::receiveFile(const QString &devicePath, const QString &localPath) const
 {
-    return run({ u"file"_s, u"recv"_s, devicePath, localPath });
+    return run({ u"file"_s, u"recv"_s, devicePath, QDir::toNativeSeparators(localPath) });
 }
 
 QString Hdc::version() const
