@@ -4,11 +4,13 @@
 # Generate a qt_ext_XXX.pri file.
 #
 # - Replaces occurrences of the build libdir with $$[QT_INSTALL_LIBDIR/get].
+# - Removes include directories that are located in the source or build tree.
 #
 # This file is to be used in CMake script mode with the following variables set:
 # IN_FILES: path to the qt_ext_XXX.cmake files
 # OUT_FILE: path to the generated qt_ext_XXX.pri file
 # QT_BUILD_LIBDIR: path to Qt's libdir when building (those paths get replaced)
+# EXCLUDED_INCDIR_PREFIXES: include directories below these paths are removed
 set(content "")
 string(TOUPPER "${LIB}" uclib)
 set(first_iteration TRUE)
@@ -18,7 +20,23 @@ foreach(in_file ${IN_FILES})
     if(first_iteration)
         # Add configuration-independent variables
         set(first_iteration FALSE)
-        list(JOIN incdir " " incdir)
+
+        # Bundled 3rdparty headers are not installed, and build paths make the .pri unreproducible.
+        set(installed_incdir "")
+        foreach(dir IN LISTS incdir)
+            set(keep TRUE)
+            foreach(prefix IN LISTS EXCLUDED_INCDIR_PREFIXES)
+                cmake_path(IS_PREFIX prefix "${dir}" NORMALIZE is_below_prefix)
+                if(is_below_prefix)
+                    set(keep FALSE)
+                    break()
+                endif()
+            endforeach()
+            if(keep)
+                list(APPEND installed_incdir "${dir}")
+            endif()
+        endforeach()
+        list(JOIN installed_incdir " " incdir)
         list(JOIN defines " " defines)
         string(APPEND content "QMAKE_INCDIR_${uclib} = ${incdir}
 QMAKE_DEFINES_${uclib} = ${defines}
