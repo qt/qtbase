@@ -266,6 +266,12 @@ static QPoint mapWindowCoordinates(QWindow *source, QWindow *target, QPoint poin
     if (!nativeDrag->currentDrag())
         nativeDrag->setAcceptedAction(qt_mac_mapNSDragOperation(operation));
 
+    // A drag started from a touch was not preceded by a mouse press,
+    // so there's no release to synthesize. The touch sequence itself
+    // is cancelled by AppKit when it takes over the touch for the drag.
+    if (nativeDrag->dragStartedByTouch())
+        return;
+
     // Qt starts drag-and-drop on a mouse button press event. Cococa in
     // this case won't send the matching release event, so we have to
     // synthesize it here.

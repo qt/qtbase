@@ -44,9 +44,12 @@ public:
 
     void setAcceptedAction(Qt::DropAction act);
     void exitDragLoop();
+
+    bool dragStartedByTouch() const { return m_dragStartedByTouch; }
 private:
     QDrag *m_drag;
     NSEvent *m_lastEvent;
+    bool m_dragStartedByTouch = false;
     QObjCWeakPointer<QT_MANGLE_NAMESPACE(QNSView)> m_lastView;
     Qt::DropAction m_executed_drop_action;
     QEventLoop *m_internalDragLoop = nullptr;
