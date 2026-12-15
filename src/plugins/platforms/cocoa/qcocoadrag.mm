@@ -3,6 +3,7 @@
 // Qt-Security score:significant reason:default
 
 #include <AppKit/AppKit.h>
+#include <Carbon/Carbon.h>
 
 #include "qcocoadrag.h"
 #include "qnsview.h"
@@ -218,6 +219,23 @@ Qt::DropAction QCocoaDrag::drag(QDrag *o)
 
     m_drag = nullptr;
     return m_executed_drop_action;
+}
+
+void QCocoaDrag::cancelDrag()
+{
+    if (!m_internalDragLoop)
+        return;
+
+    // AppKit has no API to cancel a dragging session, but the
+    // user can cancel it by pressing Escape, so simulate that.
+    QNSView *view = m_lastView;
+    NSEvent *escapeEvent = [NSEvent keyEventWithType:NSEventTypeKeyDown
+        location:NSZeroPoint modifierFlags:0
+        timestamp:NSProcessInfo.processInfo.systemUptime
+        windowNumber:view.window.windowNumber
+        context:nil characters:@"\e" charactersIgnoringModifiers:@"\e"
+        isARepeat:NO keyCode:kVK_Escape];
+    [NSApp postEvent:escapeEvent atStart:YES];
 }
 
 void QCocoaDrag::setAcceptedAction(Qt::DropAction act)

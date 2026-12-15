@@ -335,7 +335,8 @@ Qt::DropAction QDrag::defaultAction() const
 /*!
     Cancels a drag operation initiated by Qt.
 
-    \note This is currently implemented on Windows and X11.
+    \note This is currently implemented on Windows, macOS, X11,
+    Wayland, Android, and WebAssembly.
 
     \since 5.7
     \sa exec()
