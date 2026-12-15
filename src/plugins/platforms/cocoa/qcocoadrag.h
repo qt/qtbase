@@ -30,6 +30,7 @@ public:
 
     QMimeData *dragMimeData();
     Qt::DropAction drag(QDrag *m_drag) override;
+    void cancelDrag() override;
 
     Qt::DropAction defaultAction(Qt::DropActions possibleActions,
                                  Qt::KeyboardModifiers modifiers) const override;
