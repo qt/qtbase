@@ -2184,7 +2184,7 @@ QTextStream &QTextStream::operator>>(QByteArray &array)
 /*!
     \overload
 
-    \deprecated [6.12] Use the QByteArray overload. This function canot be used
+    \deprecated [6.12] Use the QByteArray overload. This function can't be used
     safely. This function will be removed in Qt 7.
 
     Converts the word to UTF-8 and stores it in \a c, terminated by a '\\0'
