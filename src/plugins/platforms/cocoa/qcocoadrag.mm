@@ -211,8 +211,13 @@ Qt::DropAction QCocoaDrag::drag(QDrag *o)
     }
 
     if (dragItems.count) {
+        // Remember how the drag was started, as m_lastEvent may be
+        // replaced by other input events while the drag is ongoing.
+        QScopedValueRollback touchGuard(m_dragStartedByTouch,
+            m_lastEvent.type == NSEventTypeDirectTouch);
+
         NSDraggingSession *session = nil;
-        if (m_lastEvent.type == NSEventTypeDirectTouch) {
+        if (m_dragStartedByTouch) {
 #if QT_APPLE_SDK_EQUAL_OR_ABOVE(MACOS(27))
             if (@available(macOS 27, *)) {
                 session = [sourceView beginDraggingSessionWithItems:dragItems
