@@ -467,6 +467,7 @@ Q_CONSTRUCTOR_FUNCTION(optInToThirdPartyTouchToMouseEmulation);
 
 @implementation QTouchEventRecognizer {
     NSMutableArray<NSEvent *> *m_outstandingEvents;
+    QMacKeyValueObserver m_modalSessionObserver;
 }
 
 @dynamic view;
@@ -489,10 +490,48 @@ Q_CONSTRUCTOR_FUNCTION(optInToThirdPartyTouchToMouseEmulation);
 {
     [self stashEventIfUnique:event];
 
-    if (self.state == NSGestureRecognizerStatePossible)
-       self.state = NSGestureRecognizerStateBegan;
-    else
-       self.state = NSGestureRecognizerStateChanged;
+    if (self.state == NSGestureRecognizerStatePossible) {
+        [self observeModalSessions];
+        self.state = NSGestureRecognizerStateBegan;
+    } else {
+        self.state = NSGestureRecognizerStateChanged;
+    }
+}
+
+/*
+    AppKit drops direct touch events for windows that are blocked by an
+    application modal session (NSAlert runModal, runModalForWindow:,
+    runModalSession:). If the modal session is started from within our
+    action, AppKit cancels the recognizer, but if it's started outside
+    of touch handling, for example from a timer, the recognizer is not
+    cancelled, and never sees the touch sequence end, leaving it active
+    (FB25997035).
+
+    To ensure Qt sees the end of the sequence we observe the application's
+    modal window while the recognizer is active, and cancel the recognizer
+    if a modal session that blocks our window begins. Sheets do not start
+    an application modal session, and do not block the touch sequence,
+    so those are left alone.
+*/
+- (void)observeModalSessions
+{
+    m_modalSessionObserver = QMacKeyValueObserver(NSApp, @"modalWindow", [self]{
+        NSWindow *modalWindow = NSApp.modalWindow;
+        if (!modalWindow)
+            return;
+
+        NSWindow *window = self.view.window;
+        if (modalWindow == window || window.worksWhenModal)
+            return;
+
+        if (self.state != NSGestureRecognizerStateBegan
+            && self.state != NSGestureRecognizerStateChanged)
+            return;
+
+        qCDebug(lcQpaTouch) << "✋ Cancelling" << self << "in" << self.view
+                            << "due to modal session for" << modalWindow;
+        self.state = NSGestureRecognizerStateCancelled;
+    });
 }
 
 - (void)touchesMovedWithEvent:(NSEvent *)event
@@ -604,6 +643,7 @@ Q_CONSTRUCTOR_FUNCTION(optInToThirdPartyTouchToMouseEmulation);
 
     self.activeDevice = nullptr;
     [m_outstandingEvents removeAllObjects];
+    m_modalSessionObserver.removeObserver();
 }
 
 - (NSPoint)locationInView:(NSView *)view
