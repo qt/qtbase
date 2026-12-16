@@ -22,6 +22,7 @@ public:
                                    QFont::Style style,
                                    QFont::StyleHint styleHint,
                                    QFontDatabasePrivate::ExtendedScript script) const override;
+    bool isPrivateFontFamily(const QString &family) const override;
     QFont defaultFont() const override;
 
 private:
