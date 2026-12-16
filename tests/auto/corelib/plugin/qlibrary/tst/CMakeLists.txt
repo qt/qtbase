@@ -24,6 +24,14 @@ qt_internal_add_test(tst_qlibrary
 
 add_dependencies(tst_qlibrary ${mylib_targets})
 
+# The test loads these at run time, but doesn't link to them:
+if(TARGET tst_qlibrary_myarchlib)
+    add_dependencies(tst_qlibrary tst_qlibrary_myarchlib)
+endif()
+if(TARGET tst_qlibrary_myarchlib_x86-64-v3)
+    add_dependencies(tst_qlibrary tst_qlibrary_myarchlib_x86-64-v3)
+endif()
+
 if(OHOS)
     set_target_properties(tst_qlibrary PROPERTIES
         BUILD_RPATH_USE_ORIGIN TRUE
