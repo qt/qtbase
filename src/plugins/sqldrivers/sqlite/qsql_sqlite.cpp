@@ -31,6 +31,7 @@
 
 #include <sqlite3.h>
 #include <functional>
+#include <limits>
 
 Q_DECLARE_OPAQUE_POINTER(sqlite3*)
 Q_DECLARE_METATYPE(sqlite3*)
@@ -177,7 +178,7 @@ public:
     QList<QVariant> firstRow;
     bool skippedStatus = false; // the status of the fetchNext() that's skipped
     bool skipRow = false; // skip the next fetchNext()?
-    int rowsAffected = -1; // number of rows affected by the last exec() of this result
+    int64_t rowsAffected = -1; // number of rows affected by the last exec() of this result
 };
 
 void QSQLiteResultPrivate::cleanup()
@@ -326,6 +327,7 @@ bool QSQLiteResultPrivate::fetchNext(QSqlCachedResult::ValueCache &values, int i
         }
         return true;
     case SQLITE_DONE:
+        rowsAffected = sqlite3_changes64(drv_d_func()->access);
         if (rInf.isEmpty())
             // must be first call.
             initColumns(true);
@@ -570,24 +572,12 @@ bool QSQLiteResult::exec()
                         "Parameter count mismatch"), QString(), QSqlError::StatementError));
         return false;
     }
-#if SQLITE_VERSION_NUMBER >= 3037000
-    const sqlite3_int64 totalBefore = sqlite3_total_changes64(d->drv_d_func()->access);
-#else
-    const int totalBefore = sqlite3_total_changes(d->drv_d_func()->access);
-#endif
     d->skippedStatus = d->fetchNext(d->firstRow, 0, true);
     if (lastError().isValid()) {
         setSelect(false);
         setActive(false);
         return false;
     }
-#if SQLITE_VERSION_NUMBER >= 3037000
-    const sqlite3_int64 totalAfter = sqlite3_total_changes64(d->drv_d_func()->access);
-#else
-    const int totalAfter = sqlite3_total_changes(d->drv_d_func()->access);
-#endif
-    d->rowsAffected = (totalAfter == totalBefore)
-            ? 0 : sqlite3_changes(d->drv_d_func()->access);
     setSelect(!d->rInf.isEmpty());
     setActive(true);
     return true;
@@ -607,7 +597,7 @@ int QSQLiteResult::size()
 int QSQLiteResult::numRowsAffected()
 {
     Q_D(const QSQLiteResult);
-    return d->rowsAffected;
+    return int(std::min(d->rowsAffected, int64_t(std::numeric_limits<int>::max())));
 }
 
 QVariant QSQLiteResult::lastInsertId() const

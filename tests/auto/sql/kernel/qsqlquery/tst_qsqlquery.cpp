@@ -1246,6 +1246,20 @@ void tst_QSqlQuery::numRowsAffected_isolation()
     QVERIFY_SQL(q4, exec(QLatin1String("INSERT INTO %1 (id, v) VALUES (1000, 0)").arg(t)));
     QCOMPARE(q4.numRowsAffected(), 1);
 
+    QSqlQuery q5(db);
+    QVERIFY_SQL(q5, exec(QLatin1String("UPDATE %1 SET v = v + 1 RETURNING id").arg(t)));
+    // SQlite only knows this after all rows are returned
+    QCOMPARE(q5.numRowsAffected(), -1);
+    while (q5.next()) { }
+    QCOMPARE(q5.numRowsAffected(), 4);
+
+    QSqlQuery q6(db);
+    QVERIFY_SQL(q6, exec(QLatin1String("INSERT INTO %1 (id, v) VALUES (1001, 0) RETURNING id").arg(t)));
+    // SQlite only knows this after all rows are returned
+    QCOMPARE(q6.numRowsAffected(), -1);
+    while (q6.next()) { }
+    QCOMPARE(q6.numRowsAffected(), 1);
+
     QCOMPARE(q3.numRowsAffected(), 3);
 }
 
