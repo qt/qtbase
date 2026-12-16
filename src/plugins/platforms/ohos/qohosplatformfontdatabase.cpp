@@ -153,10 +153,16 @@ QHash<QByteArray, QString> readGenericFontFamiliesByAlias()
     return familiesByAlias;
 }
 
-QByteArrayView genericFontAliasFor(const QString &family)
+QByteArrayView genericFontAliasFor(const QString &family, QFont::StyleHint styleHint)
 {
     if (family.compare(QLatin1String("monospace"), Qt::CaseInsensitive) == 0)
         return "monospace";
+    if (family.compare(QLatin1String("serif"), Qt::CaseInsensitive) == 0)
+        return "serif";
+    if (styleHint == QFont::Monospace || styleHint == QFont::Courier)
+        return "monospace";
+    if (styleHint == QFont::Serif)
+        return "serif";
     return {};
 }
 
@@ -209,7 +215,7 @@ QStringList QOhosPlatformFontDatabase::fallbacksForFamily(const QString &family,
     QStringList result;
 
     const QString genericFamily =
-        m_genericFontFamiliesByAlias.value(genericFontAliasFor(family));
+        m_genericFontFamiliesByAlias.value(genericFontAliasFor(family, styleHint));
     if (!genericFamily.isEmpty())
         result.append(genericFamily);
 
