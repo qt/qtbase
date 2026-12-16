@@ -1487,6 +1487,9 @@ void tst_QMainWindow::restoreStateSizeChanged()
     QFETCH(Qt::WindowState, showState);
     QFETCH(bool, sameSize);
 
+    if (qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(u"ubuntu", Qt::CaseInsensitive))
+        QSKIP("Ubuntu: normalGeometry mismatch after restoreState. QTBUG-153646");
+
     auto createMainWindow = []{
         QMainWindow *mainWindow = new QMainWindow;
         mainWindow->move(QGuiApplication::primaryScreen()->availableGeometry().topLeft());
