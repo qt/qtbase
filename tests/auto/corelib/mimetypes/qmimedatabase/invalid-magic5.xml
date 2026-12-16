@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns='http://www.freedesktop.org/standards/shared-mime-info'>
+  <mime-type type="text/invalid-magic5">
+      <comment>number mask isn't a number</comment>
+      <magic>
+          <match value="0x12" type="byte" mask="foo" offset="0"/>
+      </magic>
+  </mime-type>
+</mime-info>

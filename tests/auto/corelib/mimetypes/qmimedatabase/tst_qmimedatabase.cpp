@@ -51,6 +51,7 @@ static const std::array additionalLocalMimeFiles = {
     "invalid-magic2.xml",
     "invalid-magic3.xml",
     "invalid-magic4.xml",
+    "invalid-magic5.xml",
     "magic-and-hierarchy.xml",
     "circular-inheritance.xml",
     "webm-glob-deleteall.xml",
@@ -1227,6 +1228,7 @@ static void ignoreInvalidMimetypeWarnings(const QString &mimeDir)
     QTest::ignoreMessage(QtWarningMsg, ("QMimeDatabase: Error parsing " + basePath + "invalid-magic2.xml\nInvalid magic rule mask \"ffff\"").constData());
     QTest::ignoreMessage(QtWarningMsg, ("QMimeDatabase: Error parsing " + basePath + "invalid-magic3.xml\nInvalid magic rule mask size \"0xffff\"").constData());
     QTest::ignoreMessage(QtWarningMsg, ("QMimeDatabase: Error parsing " + basePath + "invalid-magic4.xml\nType regex is only supported in Qt's internal database").constData());
+    QTest::ignoreMessage(QtWarningMsg, ("QMimeDatabase: Error parsing " + basePath + "invalid-magic5.xml\nInvalid magic rule mask \"foo\"").constData());
 }
 
 void copyFiles(const QSpan<const char *const> &additionalMimeFiles, const QString &destDir)
@@ -1405,7 +1407,9 @@ void tst_QMimeDatabase::installNewLocalMimeType()
     QVERIFY(db.mimeTypeForName(QLatin1String("text/invalid-magic2")).isValid());
     QVERIFY(db.mimeTypeForName(QLatin1String("text/invalid-magic3")).isValid());
     QVERIFY(db.mimeTypeForName(QLatin1String("text/invalid-magic4")).isValid());
+    QVERIFY(db.mimeTypeForName(QLatin1String("text/invalid-magic5")).isValid());
     QCOMPARE(db.mimeTypeForData(QByteArray("regexmagic")).name(), u"text/plain");
+    QCOMPARE_NE(db.mimeTypeForData(QByteArray("\x12")).name(), u"text/invalid-magic5");
 
     QCOMPARE(db.mimeTypeForFile(QLatin1String("foo.ymu"), QMimeDatabase::MatchExtension).name(),
              QString::fromLatin1("text/x-SuSE-ymu"));
@@ -1475,7 +1479,7 @@ void tst_QMimeDatabase::installNewLocalMimeType()
         return;
 
     // Now test removing local mimetypes
-    for (int i = 1 ; i <= 4 ; ++i)
+    for (int i = 1 ; i <= 5 ; ++i)
         QFile::remove(destDir + QStringLiteral("invalid-magic%1.xml").arg(i));
     if (useLocalBinaryCache && !waitAndRunUpdateMimeDatabase(m_localMimeDir))
         QSKIP("shared-mime-info not found, skipping mime.cache test");
