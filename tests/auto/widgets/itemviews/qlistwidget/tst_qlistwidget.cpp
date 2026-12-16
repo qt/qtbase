@@ -1652,7 +1652,13 @@ void tst_QListWidget::fastScroll()
     // Make sure the widget gets the first full repaint. On
     // some WMs, we'll get two (first inactive exposure, then
     // active exposure.
-    QVERIFY(QTest::qWaitForWindowActive(&topLevel));
+    if (QGuiApplication::platformName() == "wayland") {
+        // Wayland clients cannot activate themselves, so the compositor may never
+        // make the window active. Waiting for exposure is sufficient for Wayland.
+        QVERIFY(QTest::qWaitForWindowExposed(&topLevel));
+    } else {
+        QVERIFY(QTest::qWaitForWindowActive(&topLevel));
+    }
 
     QSize itemSize = widget.visualItemRect(widget.item(0)).size();
     QVERIFY(!itemSize.isEmpty());
