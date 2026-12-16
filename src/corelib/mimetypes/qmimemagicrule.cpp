@@ -291,6 +291,12 @@ QMimeMagicRule::QMimeMagicRule(const QString &type,
             return;
         }
         m_numberMask = !m_mask.isEmpty() ? m_mask.toUInt(&ok, 0) : 0; // autodetect base
+        if (Q_UNLIKELY(!ok)) {
+            m_type = Invalid;
+            if (errorString)
+                *errorString = "Invalid magic rule mask \""_L1 + QLatin1StringView(m_mask) + u'"';
+            return;
+        }
     }
 
     switch (m_type) {
