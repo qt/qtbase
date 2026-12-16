@@ -986,9 +986,13 @@ function(qt_internal_export_additional_targets_file_finalizer id)
         set(export_release_configs_with_default_files TRUE)
     endif()
 
+    # Keep the default in a file-local variable, so that it doesn't leak into Qt packages found
+    # later, e.g. the host Qt tools packages of a cross-compiled Qt built with other configs.
     set(content "# Additional target information for ${arg_EXPORT_NAME_PREFIX}
-if(NOT DEFINED QT_DEFAULT_IMPORT_CONFIGURATION)
-    set(QT_DEFAULT_IMPORT_CONFIGURATION ${uc_default_cfg})
+if(DEFINED QT_DEFAULT_IMPORT_CONFIGURATION)
+    set(_qt_default_import_configuration \"$\{QT_DEFAULT_IMPORT_CONFIGURATION}\")
+else()
+    set(_qt_default_import_configuration ${uc_default_cfg})
 endif()
 ")
 
@@ -1152,30 +1156,35 @@ endif()\n")
         if(write_location)
             string(APPEND content
                 "get_target_property(_qt_imported_location_default ${full_target} "
-                "IMPORTED_LOCATION_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+                "IMPORTED_LOCATION_$\{_qt_default_import_configuration})\n")
         endif()
         if(write_implib)
             string(APPEND content
                 "get_target_property(_qt_imported_implib_default ${full_target} "
-                "IMPORTED_IMPLIB_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+                "IMPORTED_IMPLIB_$\{_qt_default_import_configuration})\n")
         endif()
         if(write_soname)
             string(APPEND content
                 "get_target_property(_qt_imported_soname_default ${full_target} "
-                "IMPORTED_SONAME_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+                "IMPORTED_SONAME_$\{_qt_default_import_configuration})\n")
         endif()
         if(write_link_dependencies)
             string(APPEND content
                 "get_target_property(_qt_imported_link_dependencies_default ${full_target} "
-                "IMPORTED_LINK_DEPENDENT_LIBRARIES_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+                "IMPORTED_LINK_DEPENDENT_LIBRARIES_$\{_qt_default_import_configuration})\n")
         endif()
         if(write_objects)
             string(APPEND content
                 "get_target_property(_qt_imported_objects_default ${full_target} "
-                "IMPORTED_OBJECTS_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+                "IMPORTED_OBJECTS_$\{_qt_default_import_configuration})\n")
             string(APPEND content
                 "get_target_property(_qt_imported_clr_default ${full_target} "
-                "IMPORTED_COMMON_LANGUAGE_RUNTIME_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+                "IMPORTED_COMMON_LANGUAGE_RUNTIME_$\{_qt_default_import_configuration})\n")
+        endif()
+        if(write_location)
+            set(default_files_var "_qt_imported_location_default")
+        else()
+            set(default_files_var "_qt_imported_objects_default")
         endif()
         foreach(config ${configurations_to_export} "")
             string(TOUPPER "${config}" ucconfig)
@@ -1190,7 +1199,7 @@ endif()\n")
                 string(APPEND content "
 # Import target \"${full_target}\" for configuration \"${config}\" using the files of the
 # default configuration
-if(NOT QT_NO_EXPORT_RELEASE_CONFIGS_IN_DEBUG_ONLY_BUILDS)
+if(NOT QT_NO_EXPORT_RELEASE_CONFIGS_IN_DEBUG_ONLY_BUILDS AND ${default_files_var})
 set_property(TARGET ${full_target} APPEND PROPERTY IMPORTED_CONFIGURATIONS ${ucconfig})
 ")
                 set(config_content_end "\nendif()")
@@ -1260,6 +1269,7 @@ unset(_qt_imported_clr)
 unset(_qt_imported_clr_default)
 unset(_qt_imported_configs)")
     endif()
+    string(APPEND content "\nunset(_qt_default_import_configuration)\n")
 
     qt_path_join(output_file "${arg_CONFIG_INSTALL_DIR}"
         "${arg_EXPORT_NAME_PREFIX}AdditionalTargetInfo.cmake")
