@@ -1119,39 +1119,63 @@ endif()\n")
 
         if(NOT "${uc_release_cfg}" STREQUAL "")
             if(write_location)
-                string(APPEND content "get_target_property(_qt_imported_location ${full_target} IMPORTED_LOCATION_${uc_release_cfg})\n")
+                string(APPEND content
+                    "get_target_property(_qt_imported_location ${full_target} "
+                    "IMPORTED_LOCATION_${uc_release_cfg})\n")
             endif()
             if(write_implib)
-                string(APPEND content "get_target_property(_qt_imported_implib ${full_target} IMPORTED_IMPLIB_${uc_release_cfg})\n")
+                string(APPEND content
+                    "get_target_property(_qt_imported_implib ${full_target} "
+                    "IMPORTED_IMPLIB_${uc_release_cfg})\n")
             endif()
             if(write_soname)
-                string(APPEND content "get_target_property(_qt_imported_soname ${full_target} IMPORTED_SONAME_${uc_release_cfg})\n")
+                string(APPEND content
+                    "get_target_property(_qt_imported_soname ${full_target} "
+                    "IMPORTED_SONAME_${uc_release_cfg})\n")
             endif()
             if(write_link_dependencies)
-                string(APPEND content "get_target_property(_qt_imported_link_dependencies ${full_target} IMPORTED_LINK_DEPENDENT_LIBRARIES_${uc_release_cfg})\n")
+                string(APPEND content
+                    "get_target_property(_qt_imported_link_dependencies ${full_target} "
+                    "IMPORTED_LINK_DEPENDENT_LIBRARIES_${uc_release_cfg})\n")
             endif()
             if(write_objects)
-                string(APPEND content "get_target_property(_qt_imported_objects ${full_target} IMPORTED_OBJECTS_${uc_release_cfg})\n")
+                string(APPEND content
+                    "get_target_property(_qt_imported_objects ${full_target} "
+                    "IMPORTED_OBJECTS_${uc_release_cfg})\n")
                 # We generate CLR props as well, because that's what CMake generates for object
                 # libraries with CMake 3.27. They are usually empty strings though, aka "".
-                string(APPEND content "get_target_property(_qt_imported_clr ${full_target} IMPORTED_COMMON_LANGUAGE_RUNTIME_${uc_release_cfg})\n")
+                string(APPEND content
+                    "get_target_property(_qt_imported_clr ${full_target} "
+                    "IMPORTED_COMMON_LANGUAGE_RUNTIME_${uc_release_cfg})\n")
             endif()
         endif()
         if(write_location)
-            string(APPEND content "get_target_property(_qt_imported_location_default ${full_target} IMPORTED_LOCATION_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+            string(APPEND content
+                "get_target_property(_qt_imported_location_default ${full_target} "
+                "IMPORTED_LOCATION_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
         endif()
         if(write_implib)
-            string(APPEND content "get_target_property(_qt_imported_implib_default ${full_target} IMPORTED_IMPLIB_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+            string(APPEND content
+                "get_target_property(_qt_imported_implib_default ${full_target} "
+                "IMPORTED_IMPLIB_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
         endif()
         if(write_soname)
-            string(APPEND content "get_target_property(_qt_imported_soname_default ${full_target} IMPORTED_SONAME_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+            string(APPEND content
+                "get_target_property(_qt_imported_soname_default ${full_target} "
+                "IMPORTED_SONAME_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
         endif()
         if(write_link_dependencies)
-            string(APPEND content "get_target_property(_qt_imported_link_dependencies_default ${full_target} IMPORTED_LINK_DEPENDENT_LIBRARIES_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+            string(APPEND content
+                "get_target_property(_qt_imported_link_dependencies_default ${full_target} "
+                "IMPORTED_LINK_DEPENDENT_LIBRARIES_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
         endif()
         if(write_objects)
-            string(APPEND content "get_target_property(_qt_imported_objects_default ${full_target} IMPORTED_OBJECTS_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
-            string(APPEND content "get_target_property(_qt_imported_clr_default ${full_target} IMPORTED_COMMON_LANGUAGE_RUNTIME_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+            string(APPEND content
+                "get_target_property(_qt_imported_objects_default ${full_target} "
+                "IMPORTED_OBJECTS_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
+            string(APPEND content
+                "get_target_property(_qt_imported_clr_default ${full_target} "
+                "IMPORTED_COMMON_LANGUAGE_RUNTIME_$\{QT_DEFAULT_IMPORT_CONFIGURATION})\n")
         endif()
         foreach(config ${configurations_to_export} "")
             string(TOUPPER "${config}" ucconfig)
@@ -1164,7 +1188,8 @@ endif()\n")
                 set(property_suffix "_${ucconfig}")
                 set(var_suffix "_default")
                 string(APPEND content "
-# Import target \"${full_target}\" for configuration \"${config}\" using the files of the default configuration
+# Import target \"${full_target}\" for configuration \"${config}\" using the files of the
+# default configuration
 if(NOT QT_NO_EXPORT_RELEASE_CONFIGS_IN_DEBUG_ONLY_BUILDS)
 set_property(TARGET ${full_target} APPEND PROPERTY IMPORTED_CONFIGURATIONS ${ucconfig})
 ")
@@ -1180,35 +1205,41 @@ set_property(TARGET ${full_target} APPEND PROPERTY IMPORTED_CONFIGURATIONS ${ucc
             if(write_location)
                 string(APPEND content "
 if(_qt_imported_location${var_suffix})
-    set_property(TARGET ${full_target} PROPERTY IMPORTED_LOCATION${property_suffix} \"$\{_qt_imported_location${var_suffix}}\")
+    set_property(TARGET ${full_target} PROPERTY IMPORTED_LOCATION${property_suffix}
+        \"$\{_qt_imported_location${var_suffix}}\")
 endif()")
             endif()
             if(write_implib)
                 string(APPEND content "
 if(_qt_imported_implib${var_suffix})
-    set_property(TARGET ${full_target} PROPERTY IMPORTED_IMPLIB${property_suffix} \"$\{_qt_imported_implib${var_suffix}}\")
+    set_property(TARGET ${full_target} PROPERTY IMPORTED_IMPLIB${property_suffix}
+        \"$\{_qt_imported_implib${var_suffix}}\")
 endif()")
             endif()
             if(write_soname)
                 string(APPEND content "
 if(_qt_imported_soname${var_suffix})
-    set_property(TARGET ${full_target} PROPERTY IMPORTED_SONAME${property_suffix} \"$\{_qt_imported_soname${var_suffix}}\")
+    set_property(TARGET ${full_target} PROPERTY IMPORTED_SONAME${property_suffix}
+        \"$\{_qt_imported_soname${var_suffix}}\")
 endif()")
             endif()
             if(write_link_dependencies)
                 string(APPEND content "
 if(_qt_imported_link_dependencies${var_suffix})
-    set_property(TARGET ${full_target} PROPERTY IMPORTED_LINK_DEPENDENT_LIBRARIES${property_suffix} \"$\{_qt_imported_link_dependencies${var_suffix}}\")
+    set_property(TARGET ${full_target} PROPERTY IMPORTED_LINK_DEPENDENT_LIBRARIES${property_suffix}
+        \"$\{_qt_imported_link_dependencies${var_suffix}}\")
 endif()")
             endif()
             if(write_objects)
                 string(APPEND content "
 if(_qt_imported_objects${var_suffix})
-    set_property(TARGET ${full_target} PROPERTY IMPORTED_OBJECTS${property_suffix} \"$\{_qt_imported_objects${var_suffix}}\")
+    set_property(TARGET ${full_target} PROPERTY IMPORTED_OBJECTS${property_suffix}
+        \"$\{_qt_imported_objects${var_suffix}}\")
 endif()")
             string(APPEND content "
 if(_qt_imported_clr${var_suffix})
-    set_property(TARGET ${full_target} PROPERTY IMPORTED_COMMON_LANGUAGE_RUNTIME${property_suffix} \"$\{_qt_imported_clr${var_suffix}}\")
+    set_property(TARGET ${full_target} PROPERTY IMPORTED_COMMON_LANGUAGE_RUNTIME${property_suffix}
+        \"$\{_qt_imported_clr${var_suffix}}\")
 endif()")
             endif()
             string(APPEND content "${config_content_end}\n")
