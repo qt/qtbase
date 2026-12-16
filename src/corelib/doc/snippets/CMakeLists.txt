@@ -73,6 +73,12 @@ endif()
 
 set_target_properties(corelib_snippets PROPERTIES COMPILE_OPTIONS "-w")
 
+if(MINGW)
+    # The QRangeModel snippets instantiate enough templates to exceed the
+    # 32768-section limit of regular COFF objects.
+    target_compile_options(corelib_snippets PRIVATE -Wa,-mbig-obj)
+endif()
+
 if ("${CMAKE_CXX_COMPILE_FEATURES}" MATCHES "cxx_std_23")
     set_property(TARGET corelib_snippets PROPERTY CXX_STANDARD 23)
 endif()
