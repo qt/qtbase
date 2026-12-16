@@ -9,6 +9,23 @@ SpreadSheetDelegate::SpreadSheetDelegate(QObject *parent)
     : QStyledItemDelegate(parent)
 {}
 
+void SpreadSheetDelegate::initStyleOption(QStyleOptionViewItem *option,
+                                          const QModelIndex &index) const
+{
+    QStyledItemDelegate::initStyleOption(option, index);
+
+    if (!index.data(Qt::ForegroundRole).isValid()) // leave default colors alone
+        return;
+
+    // Adapt custom text colors to dark mode
+    const bool darkBase = option->palette.color(QPalette::Base).lightness() < 128;
+    const QColor text = option->palette.color(QPalette::Text);
+    if (darkBase && text.lightness() < 170) {
+        const auto lightText = QColor::fromHsl(text.hslHue(), text.hslSaturation(), 170);
+        option->palette.setColor(QPalette::Text, lightText);
+    }
+}
+
 QWidget *SpreadSheetDelegate::createEditor(QWidget *parent,
                                            const QStyleOptionViewItem &,
                                            const QModelIndex &index) const
