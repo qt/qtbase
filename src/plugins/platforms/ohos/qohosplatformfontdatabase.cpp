@@ -156,12 +156,6 @@ QStringList QOhosPlatformFontDatabase::fallbacksForFamily(const QString &family,
     if (defaultFontSupportsScript)
         result.append(defaultFont().family());
 
-    if (styleHint == QFont::Monospace || styleHint == QFont::Courier)
-        result.append(QString::fromUtf8(qgetenv("Droid Sans Mono;Droid Sans;Noto Sans")).split(QLatin1Char(';')));
-    else if (styleHint == QFont::Serif)
-        result.append(QString::fromUtf8(qgetenv("Noto Serif")).split(QLatin1Char(';')));
-    else
-        result.append(QString::fromUtf8(qgetenv("Roboto;Droid Sans")).split(QLatin1Char(';')));
     result.append(QFontconfigDatabase::fallbacksForFamily(family, style, styleHint, script));
 
     return result;
