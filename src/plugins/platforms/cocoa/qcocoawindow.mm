@@ -1966,7 +1966,8 @@ void QCocoaWindow::setupPopupMonitor()
                                                 | NSEventMaskMouseMoved;
         s_globalMouseMonitor = [NSEvent addGlobalMonitorForEventsMatchingMask:mouseButtonMask
                                         handler:^(NSEvent *e){
-            if (!QGuiApplicationPrivate::instance()->activePopupWindow()) {
+            if (!QGuiApplicationPrivate::instance()->activePopupWindow()
+                || QGuiApplication::applicationState() != Qt::ApplicationInactive) {
                 removePopupMonitor();
                 return;
             }
