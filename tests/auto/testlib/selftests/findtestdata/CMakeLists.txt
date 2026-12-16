@@ -27,6 +27,19 @@ qt_internal_add_resource(findtestdata "findtestdata"
         ${findtestdata_resource_files}
 )
 
+set_source_files_properties(data/resource.txt PROPERTIES
+    QT_RESOURCE_ALIAS "../resdata/resource.txt")
+set_source_files_properties(data/resource_deep.txt PROPERTIES
+    QT_RESOURCE_ALIAS "../../../resdata/deep/resource.txt")
+
+qt_internal_add_resource(findtestdata "findtestdata_data"
+    PREFIX
+        "/"
+    FILES
+        data/resource.txt
+        data/resource_deep.txt
+)
+
 
 ## Scopes:
 #####################################################################

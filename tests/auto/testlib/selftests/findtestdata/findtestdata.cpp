@@ -6,6 +6,8 @@
 #include <QTest>
 #include <QLibraryInfo>
 
+using namespace Qt::StringLiterals;
+
 #define TESTFILE "testfile"
 
 class FindTestData: public QObject
@@ -125,6 +127,12 @@ void FindTestData::paths()
     }
     QVERIFY(QDir().rmpath(usrPath));
 #endif
+
+    QVERIFY(QFile::exists(":/resdata/resource.txt"));
+    QCOMPARE(QFINDTESTDATA("../resdata/resource.txt"), u":/resdata/resource.txt"_s);
+
+    QVERIFY(QFile::exists(":/resdata/deep/resource.txt"));
+    QCOMPARE(QFINDTESTDATA("../../../resdata/deep/resource.txt"), u":/resdata/deep/resource.txt"_s);
 
     // Note, this is expected to generate a warning.
     // We can't use ignoreMessage, because the warning comes from testlib,
