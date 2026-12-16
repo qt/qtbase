@@ -1000,6 +1000,7 @@ void tst_QWizard::setOption_IgnoreSubTitles()
     wizard2.addPage(page22);
 
     wizard1.show();
+    QVERIFY(QTest::qWaitForWindowActive(&wizard1));
     wizard2.show();
     QVERIFY(QTest::qWaitForWindowActive(&wizard2));
 
