@@ -2344,6 +2344,9 @@ void tst_QAbstractItemView::checkFocusAfterActivationChanges()
     if (!QGuiApplicationPrivate::platformIntegration()->hasCapability(QPlatformIntegration::WindowActivation))
         QSKIP("Window activation is not supported");
 
+    if (QGuiApplication::platformName().startsWith(QLatin1String("wayland")))
+        QSKIP("Wayland: window does not get active on Wayland"); // QTBUG-153807
+
     QFETCH(QByteArray, viewType);
 
     const QRect availableGeo = QGuiApplication::primaryScreen()->availableGeometry();
