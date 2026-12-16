@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns='http://www.freedesktop.org/standards/shared-mime-info'>
+    <mime-type type="application/x-zero-mask-byte">
+        <comment>Magic with a zero number mask, which only checks the data size</comment>
+        <magic>
+            <match type="string" value="ZEROMASK1" offset="0">
+                <match type="byte" value="0" mask="0x00" offset="10"/>
+            </match>
+        </magic>
+    </mime-type>
+    <mime-type type="application/x-zero-mask-little16">
+        <comment>Magic with a zero number mask, which only checks the data size</comment>
+        <magic>
+            <match type="string" value="ZEROMASK2" offset="0">
+                <match type="little16" value="0" mask="0" offset="10"/>
+            </match>
+        </magic>
+    </mime-type>
+    <mime-type type="application/x-zero-mask-big32">
+        <comment>Magic with a zero number mask, which only checks the data size</comment>
+        <magic>
+            <match type="string" value="ZEROMASK3" offset="0">
+                <match type="big32" value="0" mask="0" offset="10"/>
+            </match>
+        </magic>
+    </mime-type>
+</mime-info>

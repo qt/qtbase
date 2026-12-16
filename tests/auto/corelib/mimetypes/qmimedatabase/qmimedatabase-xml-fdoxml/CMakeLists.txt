@@ -48,6 +48,7 @@ set(testdata_resource_files
     "../text-plain-subclass.xml"
     "../webm-glob-deleteall.xml"
     "../yast2-metapackage-handler-mimetypes.xml"
+    "../zero-mask-magic.xml"
 )
 
 qt_internal_add_resource(tst_qmimedatabase-xml-fdoxml "testdata"
