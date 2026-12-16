@@ -7,8 +7,12 @@
 #include "qohosplatformfontdatabase_p.h"
 #include "qohosqpaenums.h"
 #include <QtCore/qset.h>
+#include <QtCore/qspan.h>
 #include <QtCore/private/qnapi_p.h>
 #include <fontconfig/fontconfig.h>
+#include <native_drawing/drawing_text_typography.h>
+
+#include <memory>
 
 using namespace std::string_literals;
 
@@ -106,6 +110,57 @@ std::string getDefaultFontFamily(QOhosJsState &jsState)
     return defaultFontFamily;
 }
 
+std::shared_ptr<::OH_Drawing_FontConfigInfo> tryGetSystemFontConfigInfo()
+{
+    ::OH_Drawing_FontConfigInfoErrorCode errorCode = ::SUCCESS_FONT_CONFIG_INFO;
+    std::shared_ptr<::OH_Drawing_FontConfigInfo> fontConfigInfo(
+        ::OH_Drawing_GetSystemFontConfigInfo(&errorCode),
+        [](::OH_Drawing_FontConfigInfo *configInfo) {
+            if (configInfo)
+                ::OH_Drawing_DestroySystemFontConfigInfo(configInfo);
+        });
+    if (errorCode != ::SUCCESS_FONT_CONFIG_INFO) {
+        qOhosPrintfWarning(
+            "%s: cannot get the system font configuration: %d", Q_FUNC_INFO, errorCode);
+        return nullptr;
+    }
+    if (!fontConfigInfo) {
+        qOhosPrintfWarning("%s: got no system font configuration", Q_FUNC_INFO);
+        return nullptr;
+    }
+
+    return fontConfigInfo;
+}
+
+QHash<QByteArray, QString> readGenericFontFamiliesByAlias()
+{
+    QHash<QByteArray, QString> familiesByAlias;
+    const auto fontConfigInfo = tryGetSystemFontConfigInfo();
+    if (!fontConfigInfo)
+        return familiesByAlias;
+
+    const QSpan genericFonts(
+        fontConfigInfo->fontGenericInfoSet, fontConfigInfo->fontGenericInfoSize);
+    for (const ::OH_Drawing_FontGenericInfo &genericFont : genericFonts) {
+        const QString familyName = QString::fromUtf8(genericFont.familyName);
+        const QSpan aliases(genericFont.aliasInfoSet, genericFont.aliasInfoSize);
+        for (const ::OH_Drawing_FontAliasInfo &alias : aliases) {
+            const QByteArrayView aliasName(alias.familyName);
+            if (!aliasName.isEmpty())
+                familiesByAlias.tryEmplace(aliasName.toByteArray(), familyName);
+        }
+    }
+
+    return familiesByAlias;
+}
+
+QByteArrayView genericFontAliasFor(const QString &family)
+{
+    if (family.compare(QLatin1String("monospace"), Qt::CaseInsensitive) == 0)
+        return "monospace";
+    return {};
+}
+
 void registerSystemFonts()
 {
     QStringList fontPaths = getAllFontPaths();
@@ -128,6 +183,11 @@ void registerSystemFonts()
 
 }
 
+QOhosPlatformFontDatabase::QOhosPlatformFontDatabase()
+    : m_genericFontFamiliesByAlias(readGenericFontFamiliesByAlias())
+{
+}
+
 void QOhosPlatformFontDatabase::setOhosNoUiChildMode()
 {
     ohosNoUiChildMode = true;
@@ -148,6 +208,11 @@ QStringList QOhosPlatformFontDatabase::fallbacksForFamily(const QString &family,
                                                              QFontDatabasePrivate::ExtendedScript script) const
 {
     QStringList result;
+
+    const QString genericFamily =
+        m_genericFontFamiliesByAlias.value(genericFontAliasFor(family));
+    if (!genericFamily.isEmpty())
+        result.append(genericFamily);
 
     const QFontDatabase::WritingSystem ws = qt_writing_system_for_script(script);
     const bool defaultFontSupportsScript =

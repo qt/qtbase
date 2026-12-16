@@ -4,6 +4,8 @@
 #ifndef QOHOSPLATFORMFONTDATABASE_H
 #define QOHOSPLATFORMFONTDATABASE_H
 
+#include <QtCore/qbytearray.h>
+#include <QtCore/qhash.h>
 #include <QtGui/private/qfontconfigdatabase_p.h>
 
 QT_BEGIN_NAMESPACE
@@ -11,6 +13,8 @@ QT_BEGIN_NAMESPACE
 class QOhosPlatformFontDatabase: public QFontconfigDatabase
 {
 public:
+    QOhosPlatformFontDatabase();
+
     static void setOhosNoUiChildMode();
 
     void populateFontDatabase() override;
@@ -19,6 +23,9 @@ public:
                                    QFont::StyleHint styleHint,
                                    QFontDatabasePrivate::ExtendedScript script) const override;
     QFont defaultFont() const override;
+
+private:
+    const QHash<QByteArray, QString> m_genericFontFamiliesByAlias;
 };
 
 QT_END_NAMESPACE
