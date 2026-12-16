@@ -2541,7 +2541,11 @@ QString QTest::qFindTestData(const QString& base, const char *file, int line, co
 
     // 4. Try resources
     if (found.isEmpty()) {
-        const QString candidate = ":/%1"_L1.arg(base);
+        // rcc drops the leading ../ of files embedded from outside the test dir
+        QStringView resourceBase = base;
+        while (resourceBase.startsWith("../"_L1))
+            resourceBase = resourceBase.sliced(3);
+        const QString candidate = ":/%1"_L1.arg(resourceBase);
         if (QFileInfo::exists(candidate)) {
             found = candidate;
         } else if (QTestLog::verboseLevel() >= 2) {
