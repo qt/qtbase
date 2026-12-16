@@ -15,6 +15,7 @@ PrintView::PrintView()
 {
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setPalette(QPalette(Qt::white)); // suitable for white paper background
 }
 
 void PrintView::print(QPrinter *printer)

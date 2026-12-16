@@ -440,7 +440,7 @@ void SpreadSheet::setupContextMenu()
 
 void SpreadSheet::setupContents()
 {
-    QBrush titleBackground(Qt::lightGray);
+    QBrush titleBackground(QColor(128, 128, 128, 96)); // fits both light and dark bases
     QFont titleFont = table->font();
     titleFont.setBold(true);
 
@@ -497,7 +497,7 @@ void SpreadSheet::setupContents()
     table->setItem(8, 2, new SpreadSheetItem("1240"));
 
     table->setItem(9, 2, new SpreadSheetItem());
-    table->item(9, 2)->setBackground(Qt::lightGray);
+    table->item(9, 2)->setBackground(titleBackground);
 
     // column 3
     table->setItem(0, 3, new SpreadSheetItem("Currency"));
@@ -515,7 +515,7 @@ void SpreadSheet::setupContents()
     table->setItem(8, 3, new SpreadSheetItem("USD"));
 
     table->setItem(9, 3, new SpreadSheetItem());
-    table->item(9, 3)->setBackground(Qt::lightGray);
+    table->item(9, 3)->setBackground(titleBackground);
 
     // column 4
     table->setItem(0, 4, new SpreadSheetItem("Ex. Rate"));

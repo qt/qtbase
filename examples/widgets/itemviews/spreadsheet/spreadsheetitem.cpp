@@ -23,17 +23,14 @@ QVariant SpreadSheetItem::data(int role) const
     if (role == Qt::ForegroundRole) {
         bool isNumber = false;
         const int number = t.toInt(&isNumber);
-        QColor color = Qt::black;
         if (isNumber)
-            color = (number < 0) ? Qt::red : Qt::blue;
-        return QVariant::fromValue(color);
-    }
-
-    if (role == Qt::TextAlignmentRole)
+            return QVariant::fromValue(QColor(number < 0 ? Qt::red : Qt::blue));
+    } else if (role == Qt::TextAlignmentRole) {
         if (!t.isEmpty() && (t.at(0).isNumber() || t.at(0) == '-'))
             return int(Qt::AlignRight | Qt::AlignVCenter);
+    }
 
-     return QTableWidgetItem::data(role);
+    return QTableWidgetItem::data(role);
  }
 
 void SpreadSheetItem::setData(int role, const QVariant &value)
