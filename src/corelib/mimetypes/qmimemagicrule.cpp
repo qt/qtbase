@@ -290,7 +290,7 @@ QMimeMagicRule::QMimeMagicRule(const QString &type,
                 *errorString = "Invalid magic rule value \""_L1 + QLatin1StringView(m_value) + u'"';
             return;
         }
-        m_numberMask = !m_mask.isEmpty() ? m_mask.toUInt(&ok, 0) : 0; // autodetect base
+        m_numberMask = !m_mask.isEmpty() ? m_mask.toUInt(&ok, 0) : quint32(-1); // autodetect base
         if (Q_UNLIKELY(!ok)) {
             m_type = Invalid;
             if (errorString)
@@ -326,36 +326,26 @@ QMimeMagicRule::QMimeMagicRule(const QString &type,
         m_matchFunction = &QMimeMagicRule::matchString;
         break;
     case Byte:
-        if (m_number <= quint8(-1)) {
-            if (m_numberMask == 0)
-                m_numberMask = quint8(-1);
+        if (m_number <= quint8(-1))
             m_matchFunction = &QMimeMagicRule::matchNumber<quint8>;
-        }
         break;
     case Big16:
     case Little16:
         if (m_number <= quint16(-1)) {
             m_number = m_type == Little16 ? qFromLittleEndian<quint16>(m_number) : qFromBigEndian<quint16>(m_number);
-            if (m_numberMask != 0)
-                m_numberMask = m_type == Little16 ? qFromLittleEndian<quint16>(m_numberMask) : qFromBigEndian<quint16>(m_numberMask);
+            m_numberMask = m_type == Little16 ? qFromLittleEndian<quint16>(m_numberMask) : qFromBigEndian<quint16>(m_numberMask);
         }
         Q_FALLTHROUGH();
     case Host16:
-        if (m_number <= quint16(-1)) {
-            if (m_numberMask == 0)
-                m_numberMask = quint16(-1);
+        if (m_number <= quint16(-1))
             m_matchFunction = &QMimeMagicRule::matchNumber<quint16>;
-        }
         break;
     case Big32:
     case Little32:
         m_number = m_type == Little32 ? qFromLittleEndian<quint32>(m_number) : qFromBigEndian<quint32>(m_number);
-        if (m_numberMask != 0)
-            m_numberMask = m_type == Little32 ? qFromLittleEndian<quint32>(m_numberMask) : qFromBigEndian<quint32>(m_numberMask);
+        m_numberMask = m_type == Little32 ? qFromLittleEndian<quint32>(m_numberMask) : qFromBigEndian<quint32>(m_numberMask);
         Q_FALLTHROUGH();
     case Host32:
-        if (m_numberMask == 0)
-            m_numberMask = quint32(-1);
         m_matchFunction = &QMimeMagicRule::matchNumber<quint32>;
         break;
     case Regex: {

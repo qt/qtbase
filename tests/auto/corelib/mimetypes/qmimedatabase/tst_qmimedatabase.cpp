@@ -39,6 +39,7 @@ static const std::array additionalGlobalMimeFiles = {
     "magic-and-hierarchy.xml",
     "hex-escape-magic.xml",
     "magic-tie-break.xml",
+    "zero-mask-magic.xml",
 };
 
 static const std::array additionalLocalMimeFiles = {
@@ -1300,6 +1301,14 @@ void tst_QMimeDatabase::installNewGlobalMimeType()
     // Hex escapes in a magic value: one digit, no digit, two digits in either case
     QCOMPARE(db.mimeTypeForData("\n\0\0\0HEX"_ba).name(), "application/x-hex-escape"_L1);
     QCOMPARE(db.mimeTypeForData("xZJJ\4\nHEX2"_ba).name(), "application/x-hex-escape"_L1);
+
+    // A zero number mask matches any value, as long as the data is long enough
+    QCOMPARE(db.mimeTypeForData("ZEROMASK1\0\xc0"_ba).name(), "application/x-zero-mask-byte"_L1);
+    QCOMPARE_NE(db.mimeTypeForData("ZEROMASK1\0"_ba).name(), "application/x-zero-mask-byte"_L1);
+    QCOMPARE(db.mimeTypeForData("ZEROMASK2\0\xc0\xc0"_ba).name(), "application/x-zero-mask-little16"_L1);
+    QCOMPARE_NE(db.mimeTypeForData("ZEROMASK2\0\xc0"_ba).name(), "application/x-zero-mask-little16"_L1);
+    QCOMPARE(db.mimeTypeForData("ZEROMASK3\0\xc0\xc0\xc0\xc0"_ba).name(), "application/x-zero-mask-big32"_L1);
+    QCOMPARE_NE(db.mimeTypeForData("ZEROMASK3\0\xc0\xc0\xc0"_ba).name(), "application/x-zero-mask-big32"_L1);
 
     // Magic rules of equal priority: the alphabetically first mimetype wins, in both providers
     QCOMPARE(db.mimeTypeForData("TIEBREAK-ORDER"_ba).name(), "application/x-tiebreak-order-a"_L1);
