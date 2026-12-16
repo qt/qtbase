@@ -233,6 +233,13 @@ QStringList QOhosPlatformFontDatabase::fallbacksForFamily(const QString &family,
     return result;
 }
 
+bool QOhosPlatformFontDatabase::isPrivateFontFamily(const QString &family) const
+{
+    const QString notdefFamily = m_genericFontFamiliesByAlias.value(QByteArrayView("notdef"));
+    return family.compare(notdefFamily, Qt::CaseInsensitive) == 0
+        || QFontconfigDatabase::isPrivateFontFamily(family);
+}
+
 QFont QOhosPlatformFontDatabase::defaultFont() const
 {
     static const char * const preferredDefaultFontFamily = "HarmonyOS Sans SC";
