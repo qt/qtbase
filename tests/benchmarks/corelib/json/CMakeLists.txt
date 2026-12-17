@@ -16,4 +16,5 @@ qt_internal_add_benchmark(tst_bench_qtjson
         tst_bench_qtjson.cpp
     LIBRARIES
         Qt::Test
+    TESTDATA numbers.json test.json
 )

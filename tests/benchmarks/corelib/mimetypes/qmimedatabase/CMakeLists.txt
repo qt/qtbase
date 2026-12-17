@@ -11,9 +11,12 @@ if(NOT QT_BUILD_STANDALONE_TESTS AND NOT QT_BUILDING_QT)
     find_package(Qt6BuildInternals REQUIRED COMPONENTS STANDALONE_TEST)
 endif()
 
+file(GLOB_RECURSE mimetypes_files RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} files/*)
+
 qt_internal_add_benchmark(tst_bench_qmimedatabase
     SOURCES
         tst_bench_qmimedatabase.cpp
     LIBRARIES
         Qt::Test
+    TESTDATA ${mimetypes_files}
 )

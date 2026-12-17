@@ -16,4 +16,5 @@ qt_internal_add_benchmark(tst_bench_qbytearray
         tst_bench_qbytearray.cpp
     LIBRARIES
         Qt::Test
+    TESTDATA tst_bench_qbytearray.cpp
 )

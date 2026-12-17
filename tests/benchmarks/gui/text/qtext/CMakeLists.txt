@@ -18,4 +18,5 @@ qt_internal_add_benchmark(tst_bench_QText
         Qt::Gui
         Qt::GuiPrivate
         Qt::Test
+    TESTDATA bidi.txt
 )

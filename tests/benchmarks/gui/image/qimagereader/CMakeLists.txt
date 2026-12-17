@@ -11,6 +11,8 @@ if(NOT QT_BUILD_STANDALONE_TESTS AND NOT QT_BUILDING_QT)
     find_package(Qt6BuildInternals REQUIRED COMPONENTS STANDALONE_TEST)
 endif()
 
+file(GLOB_RECURSE test_data RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} images/*)
+
 qt_internal_add_benchmark(tst_bench_qimagereader
     SOURCES
         tst_bench_qimagereader.cpp
@@ -18,6 +20,7 @@ qt_internal_add_benchmark(tst_bench_qimagereader
         Qt::CorePrivate
         Qt::Gui
         Qt::Test
+    TESTDATA ${test_data}
 )
 
 ## Scopes:
