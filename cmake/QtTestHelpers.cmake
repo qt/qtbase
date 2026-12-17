@@ -37,10 +37,14 @@ function(qt_internal_add_benchmark target)
         message(WARNING "Benchmarks won't be batched - unsupported (yet)")
     endif()
 
+    set(optional_args ${__qt_internal_add_executable_optional_args} BUILTIN_TESTDATA)
+    set(single_args ${__qt_internal_add_executable_single_args})
+    set(multi_args ${__qt_internal_add_executable_multi_args} TESTDATA)
+
     cmake_parse_arguments(PARSE_ARGV 1 arg
-        "${__qt_internal_add_executable_optional_args}"
-        "${__qt_internal_add_executable_single_args}"
-        "${__qt_internal_add_executable_multi_args}"
+        "${optional_args}"
+        "${single_args}"
+        "${multi_args}"
     )
     _qt_internal_validate_all_args_are_parsed(arg)
     _qt_internal_validate_no_unity_build(arg)
@@ -50,10 +54,12 @@ function(qt_internal_add_benchmark target)
             ${target}
             OUTPUT_DIRECTORY
             INSTALL_DIRECTORY
+            BUILTIN_TESTDATA
+            TESTDATA
         ALL_ARGS
-            "${__qt_internal_add_executable_optional_args}"
-            "${__qt_internal_add_executable_single_args}"
-            "${__qt_internal_add_executable_multi_args}"
+            "${optional_args}"
+            "${single_args}"
+            "${multi_args}"
         ARGS
             ${ARGV}
     )
@@ -112,9 +118,43 @@ function(qt_internal_add_benchmark target)
         add_dependencies("benchmark" "${target}_benchmark")
     endif()
 
+    set(test_data_directory "${CMAKE_CURRENT_SOURCE_DIR}/data")
+    _qt_internal_uses_builtin_testdata(builtin_testdata "${arg_BUILTIN_TESTDATA}")
+    if(builtin_testdata)
+        set(test_data_directory ":/data")
+        _qt_internal_add_builtin_testdata("${target}"
+            RESOURCE_NAME "${target}_testdata_builtin"
+            TESTDATA ${arg_TESTDATA})
+    endif()
+
     qt_internal_add_test_finalizers("${target}"
-        RESOURCE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/data"
+        RESOURCE_DIRECTORY "${test_data_directory}"
     )
+endfunction()
+
+# Platforms without the source tree at run time get test data from resources.
+function(_qt_internal_uses_builtin_testdata out_var builtin_testdata)
+    if(ANDROID OR IOS OR WASM OR INTEGRITY OR OHOS OR builtin_testdata OR QT_FORCE_BUILTIN_TESTDATA)
+        set(${out_var} TRUE PARENT_SCOPE)
+    else()
+        set(${out_var} FALSE PARENT_SCOPE)
+    endif()
+endfunction()
+
+# Embeds the files as resources, skipping Qt quick compiler for them.
+function(_qt_internal_add_builtin_testdata target)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "RESOURCE_NAME" "TESTDATA")
+    _qt_internal_validate_all_args_are_parsed(arg)
+    target_compile_definitions("${target}" PRIVATE BUILTIN_TESTDATA)
+    if(NOT arg_TESTDATA)
+        return()
+    endif()
+
+    set_source_files_properties(${arg_TESTDATA} PROPERTIES QT_SKIP_QUICKCOMPILER TRUE)
+    qt_internal_add_resource(${target} "${arg_RESOURCE_NAME}"
+        PREFIX "/"
+        FILES ${arg_TESTDATA}
+        BASE ${CMAKE_CURRENT_SOURCE_DIR})
 endfunction()
 
 function(qt_internal_add_test_dependencies target)
@@ -1031,10 +1071,7 @@ function(qt_internal_add_test name)
         endif()
     endif()
 
-    if(ANDROID OR IOS OR WASM OR INTEGRITY OR OHOS OR arg_BUILTIN_TESTDATA
-            OR QT_FORCE_BUILTIN_TESTDATA)
-        set(builtin_testdata TRUE)
-    endif()
+    _qt_internal_uses_builtin_testdata(builtin_testdata "${arg_BUILTIN_TESTDATA}")
 
     set(test_data_directory "${CMAKE_CURRENT_SOURCE_DIR}/data")
     if(builtin_testdata)
@@ -1044,16 +1081,7 @@ function(qt_internal_add_test name)
     if(builtin_testdata)
         # Safe guard against qml only tests, no source files == no target
         if (TARGET "${name}")
-            target_compile_definitions("${name}" PRIVATE BUILTIN_TESTDATA)
-
-            foreach(testdata IN LISTS arg_TESTDATA)
-                list(APPEND builtin_files ${testdata})
-            endforeach()
-            foreach(file IN LISTS builtin_files)
-                set_source_files_properties(${file}
-                    PROPERTIES QT_SKIP_QUICKCOMPILER TRUE
-                )
-            endforeach()
+            set(builtin_files ${arg_TESTDATA})
 
             if(batch_current_test)
                 set(blacklist_path "BLACKLIST")
@@ -1075,20 +1103,9 @@ function(qt_internal_add_test name)
             endif()
 
             list(REMOVE_DUPLICATES builtin_files)
-
-            # Skip Qt quick compiler when embedding test resources
-            foreach(file IN LISTS builtin_files)
-                set_source_files_properties(${file}
-                    PROPERTIES QT_SKIP_QUICKCOMPILER TRUE
-                )
-            endforeach()
-
-            if(builtin_files)
-                qt_internal_add_resource(${name} "${testname}_testdata_builtin"
-                    PREFIX "/"
-                    FILES ${builtin_files}
-                    BASE ${CMAKE_CURRENT_SOURCE_DIR})
-            endif()
+            _qt_internal_add_builtin_testdata(${name}
+                RESOURCE_NAME "${testname}_testdata_builtin"
+                TESTDATA ${builtin_files})
         endif()
     else()
         # Install test data, when tests are built in-tree or as standalone tests, but not as a
