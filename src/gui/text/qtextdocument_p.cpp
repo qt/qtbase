@@ -206,20 +206,6 @@ void QTextDocumentPrivate::clear()
 {
     Q_Q(QTextDocument);
 
-    QVarLengthArray<QTextCursor, 4> changedCursors;
-    const auto resetCursors = [&] {
-        for (QTextCursorPrivate *curs : std::as_const(cursors)) {
-            if (!editBlock && curs->position != 0)
-                changedCursors.append(QTextCursor(curs));
-            curs->position = 0;
-            curs->currentCharFormat = -1;
-            curs->anchor = 0;
-            curs->adjusted_anchor = 0;
-        }
-    };
-    // Signal handlers called while the document is torn down see the cursors at 0
-    resetCursors();
-
     QMap<int, QTextObject *>::Iterator objectIt = objects.begin();
     while (objectIt != objects.end()) {
         if (*objectIt != rtFrame) {
@@ -246,8 +232,18 @@ void QTextDocumentPrivate::clear()
     cachedResources.clear();
     delete rtFrame;
     rtFrame = nullptr;
-    // Signal handlers and destructors above may have created or moved cursors
-    resetCursors();
+
+    // Reset the cursors after the signal handlers and destructors above,
+    // as they may have created or moved cursors
+    QVarLengthArray<QTextCursor, 4> changedCursors;
+    for (QTextCursorPrivate *curs : std::as_const(cursors)) {
+        if (!editBlock && curs->position != 0)
+            changedCursors.append(QTextCursor(curs));
+        curs->position = 0;
+        curs->currentCharFormat = -1;
+        curs->anchor = 0;
+        curs->adjusted_anchor = 0;
+    }
     init();
     {
         QScopedValueRollback<bool> bg(inContentsChange, true);
