@@ -33,6 +33,7 @@ qt_internal_add_test(tst_qmakelib
         ../../../../qmake/library
     LIBRARIES
         Qt::CorePrivate
+    DISABLE_TESTCASE_DISCOVERY # Functions share a fixed output directory in the source tree
 )
 
 ## Scopes:

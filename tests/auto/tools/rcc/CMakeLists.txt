@@ -14,6 +14,7 @@ endif()
 qt_internal_add_test(tst_rcc
     SOURCES
         tst_rcc.cpp
+    DISABLE_TESTCASE_DISCOVERY
 )
 
 # Resources:
