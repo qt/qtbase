@@ -17,4 +17,5 @@ qt_internal_add_benchmark(jpeg
     LIBRARIES
         Qt::Gui
         Qt::Test
+    TESTDATA n900.jpeg
 )

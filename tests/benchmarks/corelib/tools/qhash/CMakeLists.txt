@@ -21,4 +21,5 @@ qt_internal_add_benchmark(tst_bench_qhash
         .
     LIBRARIES
         Qt::Test
+    TESTDATA paths_small_data.txt
 )

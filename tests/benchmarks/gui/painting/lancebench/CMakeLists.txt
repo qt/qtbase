@@ -11,6 +11,9 @@ if(NOT QT_BUILD_STANDALONE_TESTS AND NOT QT_BUILDING_QT)
     find_package(Qt6BuildInternals REQUIRED COMPONENTS STANDALONE_TEST)
 endif()
 
+file(GLOB qps_scripts RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../../baseline/painting/scripts/*.qps")
+
 qt_internal_add_benchmark(tst_bench_lancebench
     SOURCES
         ../../../../baseline/shared/paintcommands.cpp ../../../../baseline/shared/paintcommands.h
@@ -21,6 +24,7 @@ qt_internal_add_benchmark(tst_bench_lancebench
         Qt::Gui
         Qt::GuiPrivate
         Qt::Test
+    TESTDATA ${qps_scripts}
 )
 
 # Resources:
