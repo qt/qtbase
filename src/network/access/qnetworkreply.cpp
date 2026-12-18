@@ -62,6 +62,15 @@ QNetworkReplyPrivate::QNetworkReplyPrivate()
     \note Do not delete the object in the slot connected to the
     errorOccurred() or finished() signal. Use deleteLater().
 
+    \note Avoid processing events in slots connected to the reply's
+    signals; see \l{QEventLoop#Nested Event Loops}{Nested Event Loops}.
+    The exceptions are signals that pause the transfer until the slot
+    returns, and that are often handled with a dialog: sslErrors(),
+    preSharedKeyAuthenticationRequired(),
+    QNetworkAccessManager::authenticationRequired(), and
+    QNetworkAccessManager::proxyAuthenticationRequired(). While such a
+    slot runs, other requests on the same QNetworkAccessManager wait too.
+
     \sa QNetworkRequest, QNetworkAccessManager
 */
 
