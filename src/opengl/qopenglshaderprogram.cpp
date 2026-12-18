@@ -1806,6 +1806,8 @@ void QOpenGLShaderProgram::setAttributeValue
     on the \a location.  Otherwise the value specified with
     setAttributeValue() for \a location will be used.
 
+    \include qopenglshaderprogram-bound-buffer.qdocinc
+
     \sa setAttributeValue(), setUniformValue(), enableAttributeArray()
     \sa disableAttributeArray()
 */
@@ -1829,6 +1831,8 @@ void QOpenGLShaderProgram::setAttributeArray
     The array will become active when enableAttributeArray() is called
     on the \a location.  Otherwise the value specified with
     setAttributeValue() for \a location will be used.
+
+    \include qopenglshaderprogram-bound-buffer.qdocinc
 
     \sa setAttributeValue(), setUniformValue(), enableAttributeArray()
     \sa disableAttributeArray()
@@ -1854,6 +1858,8 @@ void QOpenGLShaderProgram::setAttributeArray
     on the \a location.  Otherwise the value specified with
     setAttributeValue() for \a location will be used.
 
+    \include qopenglshaderprogram-bound-buffer.qdocinc
+
     \sa setAttributeValue(), setUniformValue(), enableAttributeArray()
     \sa disableAttributeArray()
 */
@@ -1877,6 +1883,8 @@ void QOpenGLShaderProgram::setAttributeArray
     The array will become active when enableAttributeArray() is called
     on the \a location.  Otherwise the value specified with
     setAttributeValue() for \a location will be used.
+
+    \include qopenglshaderprogram-bound-buffer.qdocinc
 
     \sa setAttributeValue(), setUniformValue(), enableAttributeArray()
     \sa disableAttributeArray()
@@ -1912,6 +1920,8 @@ void QOpenGLShaderProgram::setAttributeArray
     \note Normalization will be enabled. If this is not desired, call
     glVertexAttribPointer directly through QOpenGLFunctions.
 
+    \include qopenglshaderprogram-bound-buffer.qdocinc
+
     \sa setAttributeValue(), setUniformValue(), enableAttributeArray()
     \sa disableAttributeArray(), setAttributeBuffer()
 */
@@ -1939,6 +1949,8 @@ void QOpenGLShaderProgram::setAttributeArray
     on \a name.  Otherwise the value specified with setAttributeValue()
     for \a name will be used.
 
+    \include qopenglshaderprogram-bound-buffer.qdocinc
+
     \sa setAttributeValue(), setUniformValue(), enableAttributeArray()
     \sa disableAttributeArray()
 */
@@ -1959,6 +1971,8 @@ void QOpenGLShaderProgram::setAttributeArray
     The array will become active when enableAttributeArray() is called
     on \a name.  Otherwise the value specified with setAttributeValue()
     for \a name will be used.
+
+    \include qopenglshaderprogram-bound-buffer.qdocinc
 
     \sa setAttributeValue(), setUniformValue(), enableAttributeArray()
     \sa disableAttributeArray()
@@ -1981,6 +1995,8 @@ void QOpenGLShaderProgram::setAttributeArray
     on \a name.  Otherwise the value specified with setAttributeValue()
     for \a name will be used.
 
+    \include qopenglshaderprogram-bound-buffer.qdocinc
+
     \sa setAttributeValue(), setUniformValue(), enableAttributeArray()
     \sa disableAttributeArray()
 */
@@ -2001,6 +2017,8 @@ void QOpenGLShaderProgram::setAttributeArray
     The array will become active when enableAttributeArray() is called
     on \a name.  Otherwise the value specified with setAttributeValue()
     for \a name will be used.
+
+    \include qopenglshaderprogram-bound-buffer.qdocinc
 
     \sa setAttributeValue(), setUniformValue(), enableAttributeArray()
     \sa disableAttributeArray()
@@ -2029,6 +2047,8 @@ void QOpenGLShaderProgram::setAttributeArray
 
     The setAttributeBuffer() function can be used to set the attribute
     array to an offset within a vertex buffer.
+
+    \include qopenglshaderprogram-bound-buffer.qdocinc
 
     \sa setAttributeValue(), setUniformValue(), enableAttributeArray()
     \sa disableAttributeArray(), setAttributeBuffer()
