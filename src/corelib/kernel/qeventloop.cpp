@@ -31,6 +31,17 @@ QEventLoopPrivate::~QEventLoopPrivate()
     on it to start a local event loop. From within the event loop,
     calling exit() will force exec() to return.
 
+    \section1 Nested Event Loops
+
+    Calling exec() while another event loop is running in the same thread
+    starts a nested event loop. Avoid this where you can. The code that
+    called exec() is suspended until the nested loop exits, while events
+    and queued signals continue to be delivered. Slots can be called again
+    before they have returned, and objects that the suspended code uses can
+    change or be deleted. QCoreApplication::processEvents() has the same
+    effect. Prefer asynchronous APIs that report their results with
+    signals, and move long-running work to another thread.
+
     \sa QAbstractEventDispatcher
 */
 
