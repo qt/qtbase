@@ -2299,17 +2299,17 @@ void QRasterPaintEngine::drawImage(const QRectF &r, const QImage &img, const QRe
     if (s->matrix.type() > QTransform::TxTranslate || stretch_sr) {
 
         QRectF targetBounds = s->matrix.mapRect(r);
-        bool exceedsPrecision = r.width() > 0x7fff
-                             || r.height() > 0x7fff
-                             || targetBounds.left() < -0x7fff
-                             || targetBounds.top() < -0x7fff
-                             || targetBounds.right() > 0x7fff
-                             || targetBounds.bottom() > 0x7fff
-                             || targetBounds.width() > 0x7fff
-                             || targetBounds.height() > 0x7fff
-                             || s->matrix.m11() >= 512
-                             || s->matrix.m22() >= 512;
-        if (!exceedsPrecision && d->canUseFastImageBlending(d->rasterBuffer->compositionMode, img)) {
+        const bool withinPrecision = r.width() <= 0x7fff
+                                  && r.height() <= 0x7fff
+                                  && targetBounds.left() >= -0x7fff
+                                  && targetBounds.top() >= -0x7fff
+                                  && targetBounds.right() <= 0x7fff
+                                  && targetBounds.bottom() <= 0x7fff
+                                  && targetBounds.width() <= 0x7fff
+                                  && targetBounds.height() <= 0x7fff
+                                  && s->matrix.m11() < 512
+                                  && s->matrix.m22() < 512;
+        if (withinPrecision && d->canUseFastImageBlending(d->rasterBuffer->compositionMode, img)) {
             if (s->matrix.type() > QTransform::TxScale) {
                 SrcOverTransformFunc func = qTransformFunctions[d->rasterBuffer->format][img.format()];
                 // The fast transform methods doesn't really work on small targets, see QTBUG-93475
