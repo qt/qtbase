@@ -98,9 +98,11 @@ using namespace Qt::StringLiterals;
     only add text to the clipboard when an explicit copy or cut is
     made.
 
-    \li Windows and \macos does not have the concept of ownership;
-    the clipboard is a fully global resource so all applications are
-    notified of changes.
+    \li On Windows and \macos, the clipboard is a fully global resource,
+    and changes are visible to all applications, not only to the owner
+    and the previous owner as on X11. On Windows, ownsClipboard()
+    returns \c true while the clipboard holds the data that this
+    application set. On \macos, ownsClipboard() always returns \c false.
 
     \endlist
 
@@ -488,6 +490,8 @@ bool QClipboard::supportsFindBuffer() const
 /*!
     Returns \c true if this clipboard object owns the clipboard data;
     otherwise returns \c false.
+
+    \note On \macos, this function always returns \c false.
 */
 bool QClipboard::ownsClipboard() const
 {
