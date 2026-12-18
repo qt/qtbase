@@ -739,8 +739,7 @@ QGuiApplication::~QGuiApplication()
 
 QGuiApplicationPrivate::QGuiApplicationPrivate(int &argc, char **argv)
     : QCoreApplicationPrivate(argc, argv),
-      inputMethod(nullptr),
-      lastTouchType(QEvent::TouchEnd)
+      inputMethod(nullptr)
 {
     // Note: Not same as QCoreApplication::self
     QT_IGNORE_DEPRECATIONS(QGuiApplicationPrivate::self = this;)
@@ -3201,17 +3200,8 @@ void QGuiApplicationPrivate::processTouchEvent(QWindowSystemInterfacePrivate::To
             guiAppPrivate->synthesizedMousePoints.clear();
         }
 
-        guiAppPrivate->lastTouchType = e->touchType;
         devPriv->activePoints.clear();
         return;
-    }
-
-    if (!isQuery) {
-        // Prevent sending ill-formed event sequences: Cancel can only be followed by a Begin.
-        if (guiAppPrivate->lastTouchType == QEvent::TouchCancel && e->touchType != QEvent::TouchBegin)
-            return;
-
-        guiAppPrivate->lastTouchType = e->touchType;
     }
 
     QPointer<QWindow> window = e->window;  // the platform hopefully tells us which window received the event
@@ -3222,6 +3212,12 @@ void QGuiApplicationPrivate::processTouchEvent(QWindowSystemInterfacePrivate::To
     // - determine which window to deliver it to
     // - add it to the QTouchEvent instance for that window (QMutableTouchEvent::target() will be QWindow*, for now)
     for (auto &tempPt : e->points) {
+        // A point that is not active, e.g. because its sequence was cancelled,
+        // can only start a new sequence by being pressed.
+        if (!isQuery && tempPt.state() != QEventPoint::State::Pressed
+                && !devPriv->queryPointById(tempPt.id()))
+            continue;
+
         // Update state, unless this is a query, which should not affect the device's active points
         auto &ep = isQuery ? tempPt : devPriv->pointById(tempPt.id())->eventPoint;
         ep.setAccepted(false);

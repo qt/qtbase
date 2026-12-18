@@ -284,6 +284,7 @@ private slots:
     void touchBeginWithGraphicsWidget();
     void testQGuiAppDelivery();
     void touchCancel();
+    void touchCancelDoesNotBlockOtherDevices();
     void touchQueryAcceptedByDefault();
     void touchQueryDoesNotActivatePoints();
     void touchQueryWidgets_data();
@@ -1953,6 +1954,45 @@ void tst_QTouchEvent::touchCancel()
     QCOMPARE(filter.d.value(touchScreenDevice).lastSeenType, QEvent::TouchCancel);
     // and the cancelled points must not linger in the device's active points.
     QCOMPARE(devPriv->activePoints.count(), 0);
+}
+
+void tst_QTouchEvent::touchCancelDoesNotBlockOtherDevices()
+{
+    QWindow w;
+    w.setGeometry(100, 100, 100, 100);
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+
+    WindowTouchEventFilter filter;
+    w.installEventFilter(&filter);
+
+    auto *devPriv = QPointingDevicePrivate::get(touchScreenDevice);
+    auto *secondaryDevPriv = QPointingDevicePrivate::get(secondaryTouchScreenDevice);
+    devPriv->activePoints.clear(); // in case other tests left dangling state
+    secondaryDevPriv->activePoints.clear();
+
+    auto seq = QTest::touchEvent(&w, touchScreenDevice, false);
+    auto secondarySeq = QTest::touchEvent(&w, secondaryTouchScreenDevice, false);
+
+    // Both devices start a touch sequence
+    seq.press(0, QPoint(20, 20)).commit();
+    secondarySeq.press(0, QPoint(60, 60)).commit();
+    QCOMPARE(filter.d.value(touchScreenDevice).lastSeenType, QEvent::TouchBegin);
+    QCOMPARE(filter.d.value(secondaryTouchScreenDevice).lastSeenType, QEvent::TouchBegin);
+
+    // Only the first device's sequence is cancelled
+    seq.cancel();
+    QCOMPARE(filter.d.value(touchScreenDevice).lastSeenType, QEvent::TouchCancel);
+    QCOMPARE(devPriv->activePoints.count(), 0);
+    QCOMPARE(secondaryDevPriv->activePoints.count(), 1);
+
+    // The second device's ongoing sequence must continue unaffected
+    secondarySeq.move(0, QPoint(65, 65)).commit();
+    QCOMPARE(filter.d.value(secondaryTouchScreenDevice).lastSeenType, QEvent::TouchUpdate);
+
+    secondarySeq.release(0, QPoint(65, 65)).commit();
+    QCOMPARE(filter.d.value(secondaryTouchScreenDevice).lastSeenType, QEvent::TouchEnd);
+    QCOMPARE(secondaryDevPriv->activePoints.count(), 0);
 }
 
 struct TouchQueryWindow : public QWindow

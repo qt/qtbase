@@ -307,7 +307,6 @@ public:
     void saveState();
 #endif
 
-    QEvent::Type lastTouchType;
     struct SynthesizedMouseData {
         SynthesizedMouseData(const QPointF &p, const QPointF &sp, QWindow *w)
             : pos(p), screenPos(sp), window(w) { }
