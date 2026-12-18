@@ -285,6 +285,7 @@ private slots:
     void testQGuiAppDelivery();
     void touchCancel();
     void touchCancelDoesNotBlockOtherDevices();
+    void touchCancelDoesNotReleaseOtherDevicesSynthesizedMouse();
     void touchQueryAcceptedByDefault();
     void touchQueryDoesNotActivatePoints();
     void touchQueryWidgets_data();
@@ -1993,6 +1994,62 @@ void tst_QTouchEvent::touchCancelDoesNotBlockOtherDevices()
     secondarySeq.release(0, QPoint(65, 65)).commit();
     QCOMPARE(filter.d.value(secondaryTouchScreenDevice).lastSeenType, QEvent::TouchEnd);
     QCOMPARE(secondaryDevPriv->activePoints.count(), 0);
+}
+
+struct MouseCountingWindow : public QWindow
+{
+    int mousePressCount = 0;
+    int mouseReleaseCount = 0;
+
+    void mousePressEvent(QMouseEvent *) override
+    {
+        ++mousePressCount;
+    }
+    void mouseReleaseEvent(QMouseEvent *) override
+    {
+        ++mouseReleaseCount;
+    }
+};
+
+void tst_QTouchEvent::touchCancelDoesNotReleaseOtherDevicesSynthesizedMouse()
+{
+    const bool synthMouse = QCoreApplication::testAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents);
+    QCoreApplication::setAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents, true);
+    const auto restoreSynthMouse = qScopeGuard([synthMouse] {
+        QCoreApplication::setAttribute(Qt::AA_SynthesizeMouseForUnhandledTouchEvents, synthMouse);
+    });
+
+    MouseCountingWindow w1;
+    w1.setGeometry(100, 100, 100, 100);
+    w1.show();
+    MouseCountingWindow w2;
+    w2.setGeometry(300, 100, 100, 100);
+    w2.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w1));
+    QVERIFY(QTest::qWaitForWindowExposed(&w2));
+
+    // in case other tests left dangling state
+    QPointingDevicePrivate::get(touchScreenDevice)->activePoints.clear();
+    QPointingDevicePrivate::get(secondaryTouchScreenDevice)->activePoints.clear();
+
+    auto seq = QTest::touchEvent(&w1, touchScreenDevice, false);
+    auto secondarySeq = QTest::touchEvent(&w2, secondaryTouchScreenDevice, false);
+
+    // Unhandled touches from both devices synthesize a mouse press in each window
+    seq.press(0, QPoint(20, 20)).commit();
+    secondarySeq.press(0, QPoint(20, 20)).commit();
+    QCOMPARE(w1.mousePressCount, 1);
+    QCOMPARE(w2.mousePressCount, 1);
+
+    // Cancelling the first device releases the mouse synthesized from its touch,
+    seq.cancel();
+    QCOMPARE(w1.mouseReleaseCount, 1);
+    // but not the one synthesized from the second device's ongoing touch,
+    QCOMPARE(w2.mouseReleaseCount, 0);
+
+    // which is released when that touch ends.
+    secondarySeq.release(0, QPoint(20, 20)).commit();
+    QCOMPARE(w2.mouseReleaseCount, 1);
 }
 
 struct TouchQueryWindow : public QWindow

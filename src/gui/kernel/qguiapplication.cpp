@@ -3176,28 +3176,23 @@ void QGuiApplicationPrivate::processTouchEvent(QWindowSystemInterfacePrivate::To
         for (QWindow *w : windowsNeedingCancel) {
             QGuiApplication::sendSpontaneousEvent(w, &touchEvent);
             e->eventAccepted |= touchEvent.isAccepted();
-        }
 
-        if (!guiAppPrivate->synthesizedMousePoints.isEmpty() && !e->synthetic()) {
-            for (QHash<QWindow *, SynthesizedMouseData>::const_iterator synthIt = guiAppPrivate->synthesizedMousePoints.constBegin(),
-                 synthItEnd = guiAppPrivate->synthesizedMousePoints.constEnd(); synthIt != synthItEnd; ++synthIt) {
-                if (!synthIt->window)
+            // Release the mouse we synthesized from the canceled touch points
+            auto &synthesizedMousePoints = guiAppPrivate->synthesizedMousePoints;
+            if (const auto synthIt = synthesizedMousePoints.constFind(w);
+                    !e->synthetic() && synthIt != synthesizedMousePoints.constEnd()) {
+                const SynthesizedMouseData synthData = *synthIt;
+                synthesizedMousePoints.erase(synthIt);
+                if (!synthData.window)
                     continue;
-                QWindowSystemInterfacePrivate::MouseEvent fake(synthIt->window.data(),
-                                                               e->timestamp,
-                                                               synthIt->pos,
-                                                               synthIt->screenPos,
-                                                               Qt::NoButton,
-                                                               e->modifiers,
-                                                               Qt::LeftButton,
-                                                               QEvent::MouseButtonRelease,
-                                                               Qt::MouseEventNotSynthesized,
-                                                               false,
-                                                               device);
-                fake.flags |= QWindowSystemInterfacePrivate::WindowSystemEvent::Synthetic;
-                processMouseEvent(&fake);
+                QWindowSystemInterfacePrivate::MouseEvent mouseRelease(synthData.window,
+                    e->timestamp, synthData.pos, synthData.screenPos,
+                    Qt::NoButton, e->modifiers,
+                    Qt::LeftButton, QEvent::MouseButtonRelease,
+                    Qt::MouseEventNotSynthesized, false, device);
+                mouseRelease.flags |= QWindowSystemInterfacePrivate::WindowSystemEvent::Synthetic;
+                processMouseEvent(&mouseRelease);
             }
-            guiAppPrivate->synthesizedMousePoints.clear();
         }
 
         devPriv->activePoints.clear();
@@ -3388,7 +3383,7 @@ void QGuiApplicationPrivate::processTouchEvent(QWindowSystemInterfacePrivate::To
                     }
                 }
                 if (eventType == QEvent::TouchEnd)
-                    guiAppPrivate->synthesizedMousePoints.clear();
+                    guiAppPrivate->synthesizedMousePoints.remove(window);
             }
         }
     }
