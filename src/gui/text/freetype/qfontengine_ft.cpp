@@ -2413,7 +2413,7 @@ void QFontEngineFT::addOutlineToPath(qreal x, qreal y, const QGlyphLayout &glyph
         getGlyphPositions(glyphs, matrix, flags, positioned_glyphs, positions);
 
         FT_Face face = lockFace(Unscaled);
-        for (int gl = 0; gl < glyphs.numGlyphs; gl++) {
+        for (qsizetype gl = 0; gl < positioned_glyphs.size(); gl++) {
             FT_UInt glyph = positioned_glyphs[gl];
             FT_Load_Glyph(face, glyph, FT_LOAD_TARGET_MONO);
             QFreetypeFace::addBitmapToPath(face->glyph, positions[gl], path);
