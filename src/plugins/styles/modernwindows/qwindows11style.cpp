@@ -2520,7 +2520,7 @@ QSize QWindows11Style::sizeFromContents(ContentsType type, const QStyleOption *o
                 const int height = prx->pixelMetric(pmHeight, buttonOpt, widget);
                 int margins = 2 * contentItemHMargin;
                 if (!buttonOpt->icon.isNull() || !buttonOpt->text.isEmpty())
-                    margins = 4 + prx->pixelMetric(pmSpacing, buttonOpt, widget);
+                    margins += prx->pixelMetric(pmSpacing, buttonOpt, widget);
 
                 contentSize += QSize(width + margins, 4);
                 contentSize.setHeight(qMax(size.height(), height + 2 * contentItemHMargin));
