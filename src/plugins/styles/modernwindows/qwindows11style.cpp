@@ -3285,7 +3285,7 @@ QPen QWindows11Style::borderPenControlAlt(const QStyleOption *option) const
 {
     using namespace StyleOptionHelper;
     if (isChecked(option))
-        return Qt::NoPen;   // same color as fill color, so no pen needed
+        return calculateAccentColor(option);
     if (highContrastTheme)
         return option->palette.buttonText().color();
     if (isDisabled(option) || isPressed(option))
