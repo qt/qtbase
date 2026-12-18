@@ -333,7 +333,7 @@ class QSpan
 public:
     // constants and types
     using value_type = std::remove_cv_t<T>;
-#ifdef QT_COMPILER_HAS_LWG3346
+#ifdef QT_COMPILER_HAS_LWG3446
     using iterator_concept = std::contiguous_iterator_tag;
     using element_type = T;
 #endif

@@ -152,7 +152,7 @@ public:
     public:
         using difference_type = qsizetype;
         using value_type = T;
-#ifdef QT_COMPILER_HAS_LWG3346
+#ifdef QT_COMPILER_HAS_LWG3446
         using iterator_concept = std::contiguous_iterator_tag;
 #endif
         using element_type = value_type;
@@ -227,7 +227,7 @@ public:
     public:
         using difference_type = qsizetype;
         using value_type = T;
-#ifdef QT_COMPILER_HAS_LWG3346
+#ifdef QT_COMPILER_HAS_LWG3446
         using iterator_concept = std::contiguous_iterator_tag;
 #endif
         using element_type = const value_type;
