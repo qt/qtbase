@@ -12,6 +12,7 @@ if(NOT APPLE)
 endif()
 
 qt_internal_add_test(tst_qaccessibilitymac
+    RUN_SERIAL
     SOURCES
         tst_qaccessibilitymac.mm
     LIBRARIES
