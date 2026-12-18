@@ -1285,6 +1285,8 @@ int QLayout::indexOf(const QLayoutItem *layoutItem) const
     \value SetDefaultConstraint
            In the constrained orientation(s), the widget’s minimum extent
            is set to \l minimumSize(), unless a minimum size has already been set.
+           This applies only when the widget is a window. For any other widget,
+           the layout sets no minimum extent of its own.
 
     \value SetFixedSize
            In the constrained orientation(s), the widget’s extent is set to
