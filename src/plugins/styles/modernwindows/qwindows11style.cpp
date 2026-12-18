@@ -611,6 +611,7 @@ void QWindows11Style::drawComplexControl(ComplexControl control, const QStyleOpt
         if (const QStyleOptionSlider *scrollbar = qstyleoption_cast<const QStyleOptionSlider *>(option)) {
             const bool vertical = scrollbar->orientation == Qt::Vertical;
             const bool isMouseOver = state & State_MouseOver;
+            const bool isRtl = option->direction == Qt::RightToLeft;
             const auto prx = proxy();
 
             QPainterStateGuard psg(painter);
@@ -621,7 +622,6 @@ void QWindows11Style::drawComplexControl(ComplexControl control, const QStyleOpt
                 widthFactor = anim->currentValue();
 
             if (widthFactor > 0.6) {
-                const bool isRtl = option->direction == Qt::RightToLeft;
 
                 painter->setFont(d->assetFont(6));
                 painter->setPen(winUI3Color(controlStrongFill));
@@ -647,15 +647,15 @@ void QWindows11Style::drawComplexControl(ComplexControl control, const QStyleOpt
                     auto w = rect.width() / 2. * widthFactor;
                     if (w < 2)
                         w = 2;
-                    const auto ofs = rect.width() / 2 - w;
+                    const auto ofs = (rect.width() / 2 - w) / 2;
                     rect.setWidth(w);
-                    rect.moveCenter(QPointF(center.x() + ofs, center.y()));
+                    rect.moveCenter(QPointF(center.x() + (isRtl ? -ofs : ofs), center.y()));
                 }
                 else {
                     auto h = rect.height() / 2. * widthFactor;
                     if (h < 2)
                         h = 2;
-                    const auto ofs = rect.height() / 2 - h;
+                    const auto ofs = (rect.height() / 2 - h) / 2;
                     rect.setHeight(h);
                     rect.moveCenter(QPointF(center.x(), center.y() + ofs));
                 }
