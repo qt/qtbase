@@ -1322,7 +1322,8 @@ bool QCoreApplication::closingDown()
     Use of this function is discouraged. Instead, prefer to move long
     operations out of the GUI thread into an auxiliary one and to completely
     avoid nested event loop processing. If event processing is really
-    necessary, consider using \l QEventLoop instead.
+    necessary, consider using \l QEventLoop instead, and see
+    \l{QEventLoop#Nested Event Loops}{Nested Event Loops} for the risks.
 
     In the event that you are running a local loop which calls this function
     continuously, without an event loop, the
@@ -1379,7 +1380,8 @@ void QCoreApplication::processEvents(QEventLoop::ProcessEventsFlags flags, int m
     Use of this function is discouraged. Instead, prefer to move long
     operations out of the GUI thread into an auxiliary one and to completely
     avoid nested event loop processing. If event processing is really
-    necessary, consider using \l QEventLoop instead.
+    necessary, consider using \l QEventLoop instead, and see
+    \l{QEventLoop#Nested Event Loops}{Nested Event Loops} for the risks.
 
     Calling this function processes events only for the calling thread.
 
