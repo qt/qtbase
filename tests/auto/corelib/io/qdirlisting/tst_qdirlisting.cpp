@@ -626,6 +626,13 @@ void tst_QDirListing::iterateRelativeDirectory_data()
             << QStringList("*")
             << QStringList();
 
+    QTest::newRow("empty-path")
+        << u""_s << QDirListing::IteratorFlags{F::IncludeHidden}
+        << QStringList{} << QStringList{};
+    QTest::newRow("missing-shortcut")
+        << u"entrylist/missing.lnk"_s << QDirListing::IteratorFlags{F::IncludeHidden}
+        << QStringList{} << QStringList{};
+
     QTest::newRow("Recursive-nameFilter")
         << u"entrylist"_s
         << QDirListing::IteratorFlags(F::Recursive)

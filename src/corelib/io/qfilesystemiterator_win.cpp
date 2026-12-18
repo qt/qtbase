@@ -29,6 +29,11 @@ QFileSystemIterator::QFileSystemIterator(const QFileSystemEntry &entry)
         QFileSystemEntry link = QFileSystemEngine::getLinkTarget(entry, metaData);
         nativePath = link.nativeFilePath();
     }
+
+    // With no path, "\*" would enumerate the root of the current drive.
+    if (nativePath.isEmpty())
+        return;
+
     if (!nativePath.endsWith(u'\\'))
         nativePath.append(u'\\');
     nativePath.append(u'*');
@@ -59,6 +64,9 @@ QFileSystemIterator::~QFileSystemIterator()
 
 std::optional<QDirEntryInfo> QFileSystemIterator::advance()
 {
+    if (nativePath.isEmpty())
+        return std::nullopt;
+
     bool haveData = false;
     WIN32_FIND_DATA findData;
 
