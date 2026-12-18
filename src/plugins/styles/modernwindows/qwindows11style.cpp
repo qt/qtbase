@@ -846,12 +846,16 @@ void QWindows11Style::drawPrimitive(PrimitiveElement element, const QStyleOption
         if (state & State_Enabled) {
             switch (element) {
             case PE_IndicatorRadioButton: {
-                const State is = state & (State_Sunken | State_MouseOver | State_On);
-                const State was = oldState & (State_Sunken | State_MouseOver | State_On);
+                const State is = state & (State_Sunken | State_MouseOver | State_On | State_Off);
+                const State was =
+                        oldState & (State_Sunken | State_MouseOver | State_On | State_Off);
                 if (is != was) {
                     const qreal outerRadius =
                             proxy()->pixelMetric(PM_IndicatorHeight, option, widget) / 2. - 0.5;
                     QNumberStyleAnimation *t = new QNumberStyleAnimation(styleObject);
+                    if (is.testFlags(State_Off | State_MouseOver | State_Sunken)
+                        && !was.testFlags(State_Sunken))
+                        option->styleObject->setProperty("_q_inner_radius", 0);
                     t->setStartValue(styleObject->property("_q_inner_radius").toFloat());
                     t->setEndValue(radioButtonInnerRadius(state, outerRadius));
                     styleObject->setProperty("_q_end_radius", t->endValue());
@@ -1051,7 +1055,7 @@ void QWindows11Style::drawPrimitive(PrimitiveElement element, const QStyleOption
                 option->styleObject->setProperty("_q_inner_radius", innerRadius);
             painter->setPen(borderPenControlAlt(option));
             painter->setBrush(controlFillBrush(option, ControlType::ControlAlt));
-            if (option->state.testFlag(State_On)) {
+            if (option->state.testFlag(State_On) || option->state.testFlags(State_Sunken|State_Off)) {
                 QPainterPath path;
                 path.addEllipse(center, outerRadius, outerRadius);
                 path.addEllipse(center, innerRadius, innerRadius);
