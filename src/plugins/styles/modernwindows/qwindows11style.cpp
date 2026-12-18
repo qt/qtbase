@@ -209,16 +209,13 @@ static constexpr QColor shellCaptionCloseTextFillColorSecondary(0xFF,0xFF,0xFF,0
 
 static inline qreal radioButtonInnerRadius(QStyle::State state, qreal outerRadius)
 {
-    qreal factor = 7;
+    // the figma style is using 8/6/10 instead 10/8/12
+    qreal percent = 10 / 20.;
     if (state & QStyle::State_Sunken)
-        factor = 4;
-    else if (state & QStyle::State_MouseOver && !(state & QStyle::State_On))
-        factor = 7;
-    else if (state & QStyle::State_MouseOver && (state & QStyle::State_On))
-        factor = 5;
-    else if (state & QStyle::State_On)
-        factor = 4;
-    return outerRadius / 8 * factor;
+        percent = 8 / 20.;
+    else if (state & QStyle::State_MouseOver)
+        percent = 12 / 20.;
+    return outerRadius * percent;
 }
 
 static qreal sliderInnerRadius(QStyle::State state, bool insideHandle)
