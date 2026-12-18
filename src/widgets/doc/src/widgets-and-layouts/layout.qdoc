@@ -172,6 +172,19 @@
             their determining factor.)
     \endlist
 
+    If the layout has less space than the sum of its widgets' minimum sizes,
+    it can't give every widget its minimum size. Instead, it takes space from
+    the largest widgets first and gives them less than their minimum. A widget
+    with an explicit minimum size, such as one set with
+    QWidget::setFixedSize(), keeps that size and overlaps its neighbor. A
+    widget that only has a minimum size hint is made smaller than the hint.
+
+    By default, a layout prevents this for a window by setting the window's
+    minimum size to the layout's minimum size (see QLayout::SizeConstraint).
+    It can still happen when you set a smaller minimum size on the window, or
+    when you resize a child widget that holds a layout but isn't itself in
+    one.
+
 
     \section2 Stretch Factors
     \target stretch factor
