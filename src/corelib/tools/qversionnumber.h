@@ -240,7 +240,7 @@ class QVersionNumber
 
         using iterator_category = std::random_access_iterator_tag;
         using value_type = int;
-#ifdef QT_COMPILER_HAS_LWG3346
+#ifdef QT_COMPILER_HAS_LWG3446
         using element_type = const int;
 #endif
         using difference_type = qptrdiff; // difference to container requirements
