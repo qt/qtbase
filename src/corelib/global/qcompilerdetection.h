@@ -1519,9 +1519,10 @@ QT_WARNING_DISABLE_MSVC(4530) /* C++ exception handler used, but unwind semantic
 #  endif
 #endif
 
-// libstdc++ shipped with gcc < 11 does not have a fix for defect LWG 3346
+// libstdc++ shipped with gcc < 11 does not have a fix for defect LWG 3446
 #if __cplusplus >= 202002L && (!defined(_GLIBCXX_RELEASE) || _GLIBCXX_RELEASE >= 11)
-#  define QT_COMPILER_HAS_LWG3346
+#  define QT_COMPILER_HAS_LWG3446
+#  define QT_COMPILER_HAS_LWG3346 // old, wrong name, kept for compat
 #endif
 
 #if defined(__cplusplus) && __cplusplus >= 202002L // P0846 doesn't have a feature macro :/

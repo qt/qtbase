@@ -18,7 +18,7 @@
 #include <cstdio>
 #include <QtCore/q20memory.h>
 
-#ifdef QT_COMPILER_HAS_LWG3346
+#ifdef QT_COMPILER_HAS_LWG3446
 #  if __has_include(<concepts>)
 #    include <concepts>
 #    if defined(__cpp_lib_concepts) && __cpp_lib_concepts >= 202002L
