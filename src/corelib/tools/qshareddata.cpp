@@ -111,12 +111,13 @@ QT_BEGIN_NAMESPACE
     \codeline
     \snippet sharedemployee/employee.h 2
 
-    Note that class \c Employee also has a trivial copy constructor
-    defined, which is not strictly required in this case.
+    Class \c Employee also declares its copy constructor, copy assignment
+    operator, move constructor, move assignment operator, and destructor,
+    and defaults them all.
 
     \snippet sharedemployee/employee.h 7
 
-    The copy constructor is not strictly required here, because class \c
+    These declarations are not strictly required here, because class \c
     EmployeeData is included in the same file as class \c Employee
     (\c{employee.h}). However, including the private subclass of
     QSharedData in the same file as the public class containing the
@@ -130,9 +131,14 @@ QT_BEGIN_NAMESPACE
 
     \snippet code/src_corelib_tools_qshareddata.cpp 0
 
-    If we had done it that way here, the copy constructor shown would be
-    required. Since the copy constructor is trivial, you might as well
-    just always include it.
+    In that case, \c Employee must declare these members in \c{employee.h}
+    and define them in the source file, where \c EmployeeData is a complete
+    type, just like its other member functions. Defining them with
+    \c{= default} in the source file is enough. They can't be defaulted in
+    the header, because each of them needs the complete \c EmployeeData
+    type. Declaring only the copy constructor isn't enough either: the
+    compiler then generates the copy assignment operator in the header,
+    and that fails to compile.
 
     Behind the scenes, QSharedDataPointer automatically increments the
     reference count whenever an \c Employee object is copied, assigned,
