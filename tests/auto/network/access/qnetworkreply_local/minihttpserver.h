@@ -56,6 +56,12 @@ public:
 
     void setDataToTransmit(QByteArray data) { dataToTransmit = std::move(data); }
 
+    void sendMoreData(const QByteArray &data)
+    {
+        Q_ASSERT(clientStates.size() == 1);
+        clientStates.cbegin().key()->write(data);
+    }
+
     void clearServerState()
     {
         auto copy = std::exchange(clientStates, {});
