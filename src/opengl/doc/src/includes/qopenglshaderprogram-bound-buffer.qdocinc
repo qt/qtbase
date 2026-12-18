@@ -1,0 +1,6 @@
+\note If a buffer is bound to \c GL_ARRAY_BUFFER, such as a QOpenGLBuffer of
+type QOpenGLBuffer::VertexBuffer, OpenGL treats \a values as a byte offset into
+that buffer instead of a pointer to client memory. Call QOpenGLBuffer::release()
+first, or use setAttributeBuffer() to read the values from the buffer. Core
+profile contexts don't support client-side vertex arrays, so use
+setAttributeBuffer() with them.
