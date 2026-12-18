@@ -459,8 +459,11 @@ bool QWindowsPointerHandler::translateTouchEvent(QWindow *window, HWND hwnd,
         return false;
 
     if (msg.message == WM_POINTERCAPTURECHANGED) {
+        // The message is about a single pointer losing capture in this
+        // window, but we don't track which window each touch point belongs
+        // to, so we cancel the sequence for the device as a whole.
         const auto *keyMapper = QWindowsContext::instance()->keyMapper();
-        QWindowSystemInterface::handleTouchCancelEvent(window, msg.time, m_touchDevice.data(),
+        QWindowSystemInterface::handleTouchCancelEvent(nullptr, msg.time, m_touchDevice.data(),
                                                        keyMapper->queryKeyboardModifiers());
         m_lastTouchPoints.clear();
         return true;
