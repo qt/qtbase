@@ -11,6 +11,7 @@
 #include <QtNetwork/qnetworkaccessmanager.h>
 
 #include <QtCore/qbuffer.h>
+#include <QtCore/qcoreapplication.h>
 #include <QtCore/qstandardpaths.h>
 
 #include "minihttpserver.h"
@@ -35,6 +36,10 @@ private slots:
     void initTestCase_data();
 
     void get();
+    void nonRecursiveReadyRead_data();
+    void nonRecursiveReadyRead();
+    void finishDuringReadyRead_data();
+    void finishDuringReadyRead();
     void requestWithPayload_data();
     void requestWithPayload();
     void emptyDeviceUpload_data();
@@ -104,6 +109,112 @@ void tst_QNetworkReply_local::get()
 
     QCOMPARE(reply->readAll(), QByteArray("Hello World!"));
     QCOMPARE(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), 200);
+}
+
+void tst_QNetworkReply_local::nonRecursiveReadyRead_data()
+{
+    QTest::addColumn<int>("maximumDownloadBufferSize");
+    QTest::addColumn<bool>("drainInSlot");
+    QTest::newRow("streaming") << 0 << false;
+    QTest::newRow("zero-copy") << 3 << false;
+    QTest::newRow("drain-in-slot") << 0 << true;
+}
+
+void tst_QNetworkReply_local::nonRecursiveReadyRead()
+{
+    QFETCH(int, maximumDownloadBufferSize);
+    QFETCH(bool, drainInSlot);
+    auto server = getServerForCurrentScheme();
+    server->doClose = false;
+    server->setDataToTransmit("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\na"_ba);
+
+    QNetworkRequest request(getUrlForCurrentScheme(server.get()));
+    request.setAttribute(QNetworkRequest::MaximumDownloadBufferSizeAttribute,
+                         maximumDownloadBufferSize);
+    QNetworkAccessManager manager;
+    std::unique_ptr<QNetworkReply> reply(manager.get(request));
+    QByteArray received;
+    QStringList events;
+    bool secondByteArrived = false;
+    connect(reply.get(), &QNetworkReply::readyRead, this, [&] {
+        events.append("enter"_L1);
+        received += reply->readAll();
+        if (events.size() == 1) {
+            // Process the second byte while the first readyRead() is still on the stack.
+            server->sendMoreData("b"_ba);
+            secondByteArrived = QTest::qWaitFor([&] {
+                return reply->bytesAvailable() > 0 || received.size() == 2;
+            });
+            if (drainInSlot)
+                received += reply->readAll();
+        }
+        events.append("leave"_L1);
+    });
+    connect(reply.get(), &QNetworkReply::finished, this, [&] { events.append("finished"_L1); });
+
+    // Keep the reply open until the second byte has been delivered.
+    QTRY_VERIFY(secondByteArrived);
+    QCOMPARE(received, "ab"_ba);
+    QStringList expected = { "enter"_L1, "leave"_L1 };
+    if (!drainInSlot)
+        expected += { "enter"_L1, "leave"_L1 };
+    QCOMPARE(events, expected);
+
+    server->sendMoreData("c"_ba);
+    QTRY_VERIFY(reply->isFinished());
+    QCOMPARE(reply->error(), QNetworkReply::NoError);
+    QCOMPARE(received, "abc"_ba);
+    expected += { "enter"_L1, "leave"_L1, "finished"_L1 };
+    QCOMPARE(events, expected);
+}
+
+void tst_QNetworkReply_local::finishDuringReadyRead_data()
+{
+    QTest::addColumn<QByteArray>("status");
+    QTest::addColumn<QNetworkReply::NetworkError>("expectedError");
+    QTest::newRow("success") << "200 OK"_ba << QNetworkReply::NoError;
+    QTest::newRow("error") << "404 Not Found"_ba << QNetworkReply::ContentNotFoundError;
+}
+
+void tst_QNetworkReply_local::finishDuringReadyRead()
+{
+    QFETCH(QByteArray, status);
+    QFETCH(QNetworkReply::NetworkError, expectedError);
+    auto server = getServerForCurrentScheme();
+    server->doClose = false;
+    server->setDataToTransmit("HTTP/1.1 "_ba + status + "\r\nContent-Length: 2\r\n\r\na"_ba);
+
+    QNetworkAccessManager manager;
+    QNetworkRequest request(getUrlForCurrentScheme(server.get()));
+    std::unique_ptr<QNetworkReply> reply(manager.get(request));
+    QStringList events;
+    QByteArray received;
+    bool lastByteArrived = false;
+    connect(reply.get(), &QNetworkReply::readyRead, this, [&] {
+        events.append("enter"_L1);
+        received += reply->readAll();
+        if (events.size() == 1) {
+            server->sendMoreData("b"_ba);
+            lastByteArrived = QTest::qWaitFor([&] {
+                return reply->bytesAvailable() > 0 && reply->error() == expectedError;
+            });
+            // Deliver the completion queued by the HTTP thread before leaving the slot.
+            QCoreApplication::sendPostedEvents(reply.get(), QEvent::MetaCall);
+        }
+        events.append("leave"_L1);
+    });
+    connect(reply.get(), &QNetworkReply::errorOccurred, this, [&] { events.append("error"_L1); });
+    connect(reply.get(), &QNetworkReply::finished, this, [&] { events.append("finished"_L1); });
+
+    QTRY_VERIFY(reply->isFinished());
+    QVERIFY(lastByteArrived);
+    QCOMPARE(reply->error(), expectedError);
+    QCOMPARE(received, "ab"_ba);
+    QStringList expected = { "enter"_L1 };
+    if (expectedError != QNetworkReply::NoError)
+        expected.append("error"_L1);
+    expected += { "leave"_L1, "enter"_L1, "leave"_L1, "finished"_L1 };
+    QCOMPARE(events, expected);
 }
 
 void tst_QNetworkReply_local::requestWithPayload_data()

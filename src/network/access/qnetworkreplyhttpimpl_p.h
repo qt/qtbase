@@ -145,6 +145,7 @@ public:
 
     void _q_finished();
 
+    void emitReadyRead();
     void finished();
     void error(QNetworkReply::NetworkError code, const QString &errorString);
     void _q_error(QNetworkReply::NetworkError code, const QString &errorString);
@@ -208,6 +209,9 @@ public:
     // when we deal with signal compression (delaying emission) + decompressing
     // data (potentially receiving bytes that don't end up in the final output):
     qint64 lastReadyReadEmittedSize = 0;
+    bool emittingReadyRead = false;
+    bool readyReadPending = false;
+    bool finishPending = false;
 
     QTimer *transferTimeout;
 

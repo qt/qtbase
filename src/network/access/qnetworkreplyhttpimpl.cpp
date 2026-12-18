@@ -15,6 +15,7 @@
 #include "qnetworkcookie_p.h"
 #include "QtCore/qdatetime.h"
 #include "QtCore/qelapsedtimer.h"
+#include "QtCore/qscopedvaluerollback.h"
 #include "QtNetwork/qsslconfiguration.h"
 #include "qhttpthreaddelegate_p.h"
 #include "qhsts_p.h"
@@ -29,6 +30,7 @@
 #include "qnetworkreplyimpl_p.h"
 
 #include <string.h>             // for strchr
+#include <utility>
 
 QT_BEGIN_NAMESPACE
 
@@ -1143,6 +1145,25 @@ void QNetworkReplyHttpImplPrivate::initCacheSaveDevice()
     }
 }
 
+void QNetworkReplyHttpImplPrivate::emitReadyRead()
+{
+    Q_Q(QNetworkReplyHttpImpl);
+    if (emittingReadyRead) {
+        readyReadPending = true;
+        return;
+    }
+
+    // A slot that processes events may also read the newly arrived data.
+    do {
+        QScopedValueRollback emitGuard(emittingReadyRead, true);
+        readyReadPending = false;
+        emit q->readyRead();
+    } while (readyReadPending && q->isOpen() && q->bytesAvailable() > 0);
+
+    if (std::exchange(finishPending, false))
+        finished();
+}
+
 void QNetworkReplyHttpImplPrivate::replyDownloadData(QByteArray d)
 {
     Q_Q(QNetworkReplyHttpImpl);
@@ -1249,7 +1270,7 @@ void QNetworkReplyHttpImplPrivate::replyDownloadData(QByteArray d)
     const auto totalSizeOpt = QNetworkHeadersPrivate::toInt(
             headers().value(QHttpHeaders::WellKnownHeader::ContentLength));
 
-    emit q->readyRead();
+    emitReadyRead();
     // emit readyRead before downloadProgress in case this will cause events to be
     // processed and we get into a recursive call (as in QProgressDialog).
     if (downloadProgressSignalChoke.isValid() &&
@@ -1595,7 +1616,7 @@ void QNetworkReplyHttpImplPrivate::replyDownloadProgressSlot(qint64 bytesReceive
     // emit readyRead before downloadProgress in case this will cause events to be
     // processed and we get into a recursive call (as in QProgressDialog).
     if (bytesDownloaded > 0)
-        emit q->readyRead();
+        emitReadyRead();
     if (downloadProgressSignalChoke.isValid() &&
         downloadProgressSignalChoke.elapsed() >= progressSignalInterval) {
         downloadProgressSignalChoke.start();
@@ -2032,7 +2053,7 @@ void QNetworkReplyHttpImplPrivate::_q_cacheLoadReadyRead()
 
     if (!(isHttpRedirectResponse())) {
         // This readyRead() goes to the user. The user then may or may not read() anything.
-        emit q->readyRead();
+        emitReadyRead();
 
         if (downloadProgressSignalChoke.isValid() &&
             downloadProgressSignalChoke.elapsed() >= progressSignalInterval) {
@@ -2041,9 +2062,8 @@ void QNetworkReplyHttpImplPrivate::_q_cacheLoadReadyRead()
         }
     }
 
-    // A signal we've emitted might be handled by a slot that aborts,
-    // so we need to check for that and bail out if it's happened:
-    if (!q->isOpen())
+    // A nested event loop may have drained the cache device or aborted the reply.
+    if (!cacheLoadDevice || !q->isOpen())
         return;
 
     // If there are still bytes available in the cacheLoadDevice then the user did not read
@@ -2144,7 +2164,9 @@ void QNetworkReplyHttpImplPrivate::_q_bufferOutgoingData()
 void QNetworkReplyHttpImplPrivate::_q_transferTimedOut()
 {
     Q_Q(QNetworkReplyHttpImpl);
-    q->abortImpl(QNetworkReply::TimeoutError);
+    // A queued timeout can outlive the transfer while readyRead() is active.
+    if (!finishPending)
+        q->abortImpl(QNetworkReply::TimeoutError);
 }
 
 void QNetworkReplyHttpImplPrivate::setupTransferTimeout()
@@ -2222,6 +2244,13 @@ void QNetworkReplyHttpImplPrivate::finished()
     if (state == Finished || state == Aborted)
         return;
 
+    // Deliver the last readyRead() before finishing. Explicit close() and abort()
+    // have already closed the device and must still finish synchronously.
+    if (emittingReadyRead && q->isOpen()) {
+        finishPending = true;
+        return;
+    }
+
     const auto totalSizeOpt = QNetworkHeadersPrivate::toInt(
             headers().value(QHttpHeaders::WellKnownHeader::ContentLength));
     const qint64 totalSize = totalSizeOpt.value_or(-1);
@@ -2240,6 +2269,8 @@ void QNetworkReplyHttpImplPrivate::finished()
 
     state = Finished;
     q->setFinished(true);
+    // A suspended download handler must not report progress after finished().
+    downloadProgressSignalChoke.invalidate();
 
     if (totalSize == -1) {
         emit q->downloadProgress(bytesDownloaded, bytesDownloaded);
