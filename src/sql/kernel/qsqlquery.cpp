@@ -391,6 +391,7 @@ bool QSqlQuery::exec(const QString& query)
     QElapsedTimer t;
     t.start();
 #endif
+    Q_ASSERT(driver());
     if (!driver()) {
         qCWarning(lcSqlQuery, "QSqlQuery::exec: called before driver has been set up");
         return false;
@@ -794,7 +795,9 @@ bool QSqlQuery::last()
 */
 int QSqlQuery::size() const
 {
-    if (isActive() && d->sqlResult->driver()->hasFeature(QSqlDriver::QuerySize))
+    auto drv = d->sqlResult ? d->sqlResult->driver() : nullptr;
+    Q_ASSERT(drv);
+    if (isActive() && drv && drv->hasFeature(QSqlDriver::QuerySize))
         return d->sqlResult->size();
     return -1;
 }
@@ -959,6 +962,10 @@ QSqlRecord QSqlQuery::record() const
 */
 void QSqlQuery::clear()
 {
+    auto drv = driver();
+    Q_ASSERT(drv);
+    if (!drv)
+        return;
     *this = QSqlQuery(driver()->createResult());
 }
 
@@ -990,17 +997,7 @@ void QSqlQuery::clear()
 */
 bool QSqlQuery::prepare(const QString& query)
 {
-    if (d->ref.loadRelaxed() != 1) {
-        bool fo = isForwardOnly();
-        *this = QSqlQuery(driver()->createResult());
-        setForwardOnly(fo);
-        d->sqlResult->setNumericalPrecisionPolicy(d->sqlResult->numericalPrecisionPolicy());
-    } else {
-        d->sqlResult->setActive(false);
-        d->sqlResult->setLastError(QSqlError());
-        d->sqlResult->setAt(QSql::BeforeFirstRow);
-        d->sqlResult->setNumericalPrecisionPolicy(d->sqlResult->numericalPrecisionPolicy());
-    }
+    Q_ASSERT(driver() && driver()->isOpen());
     if (!driver()) {
         qCWarning(lcSqlQuery, "QSqlQuery::prepare: no driver");
         return false;
@@ -1012,6 +1009,17 @@ bool QSqlQuery::prepare(const QString& query)
     if (query.isEmpty()) {
         qCWarning(lcSqlQuery, "QSqlQuery::prepare: empty query");
         return false;
+    }
+    if (d->ref.loadRelaxed() != 1) {
+        bool fo = isForwardOnly();
+        *this = QSqlQuery(driver()->createResult());
+        setForwardOnly(fo);
+        d->sqlResult->setNumericalPrecisionPolicy(d->sqlResult->numericalPrecisionPolicy());
+    } else {
+        d->sqlResult->setActive(false);
+        d->sqlResult->setLastError(QSqlError());
+        d->sqlResult->setAt(QSql::BeforeFirstRow);
+        d->sqlResult->setNumericalPrecisionPolicy(d->sqlResult->numericalPrecisionPolicy());
     }
 #ifdef QT_DEBUG_SQL
     qCDebug(lcSqlQuery, "\n QSqlQuery::prepare: %ls", qUtf16Printable(query));
