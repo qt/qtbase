@@ -118,10 +118,11 @@ void QCollatorPrivate::init()
     // The strength attribute in ICU is rather badly documented. Basically UCOL_PRIMARY
     // ignores differences between base characters and accented characters as well as case.
     // So A and A-umlaut would compare equal.
-    // UCOL_SECONDARY ignores case differences. UCOL_TERTIARY is the default in most languages
+    // UCOL_SECONDARY ignores case differences. UCOL_TERTIARY is the default strength
     // and does case sensitive comparison.
-    // UCOL_QUATERNARY is used as default in a few languages such as Japanese to take care of some
-    // additional differences in those languages.
+    // UCOL_QUATERNARY also compares differences that a language places on the fourth level,
+    // such as Hiragana versus Katakana in Japanese. It is not the default strength, not even
+    // for Japanese, so strings that differ only on that level compare equal.
     if (options.testFlag(Opt::DiacriticInsensitive)) {
         // UCOL_PRIMARY ignores both diacritics and case
         status = U_ZERO_ERROR;
