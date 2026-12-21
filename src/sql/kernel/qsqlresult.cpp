@@ -287,7 +287,8 @@ bool QSqlResult::isValid() const
 bool QSqlResult::isActive() const
 {
     Q_D(const QSqlResult);
-    return d->active;
+    Q_ASSERT(d->sqldriver);
+    return d->sqldriver && d->active;
 }
 
 /*!

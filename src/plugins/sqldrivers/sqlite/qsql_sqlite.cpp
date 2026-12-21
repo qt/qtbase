@@ -603,7 +603,7 @@ int QSQLiteResult::numRowsAffected()
 QVariant QSQLiteResult::lastInsertId() const
 {
     Q_D(const QSQLiteResult);
-    if (isActive()) {
+    if (isActive() && d->drv_d_func()) {
         qint64 id = sqlite3_last_insert_rowid(d->drv_d_func()->access);
         if (id)
             return id;
