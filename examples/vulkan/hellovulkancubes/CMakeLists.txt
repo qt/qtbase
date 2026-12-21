@@ -40,7 +40,7 @@ set(hellovulkancubes_resource_files
     "color_vert.spv"
 )
 
-qt6_add_resources(hellovulkancubes "hellovulkancubes"
+qt_add_resources(hellovulkancubes "hellovulkancubes"
     PREFIX
         "/"
     FILES

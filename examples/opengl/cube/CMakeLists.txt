@@ -33,7 +33,7 @@ set(shaders_resource_files
     "vshader.glsl"
 )
 
-qt6_add_resources(cube "shaders"
+qt_add_resources(cube "shaders"
     PREFIX
         "/"
     FILES
@@ -44,7 +44,7 @@ set(textures_resource_files
     "cube.png"
 )
 
-qt6_add_resources(cube "textures"
+qt_add_resources(cube "textures"
     PREFIX
         "/"
     FILES
