@@ -75,6 +75,21 @@ Q_GLOBAL_STATIC(GenerationalCollatorHolder, defaultCollator)
     In addition to the locale, several optional flags can be set that influence
     the result of the collation.
 
+    \section1 Strings that compare as equal
+
+    When compare() returns zero, the two strings are equivalent according to
+    the collation rules. They are not necessarily identical. Which differences
+    the rules ignore depends on the locale, on the options that are set and on
+    the backend that Qt uses on the platform. For example, in a Japanese
+    locale, the ICU backend treats two strings as equal if they differ only in
+    being written in Hiragana or in Katakana, whereas the native Windows
+    backend tells them apart.
+
+    Sorting algorithms such as std::sort() leave the relative order of such
+    strings unspecified. If the order has to be fully determined, use another
+    comparison, such as QString::compare(), to break the tie when compare()
+    returns zero.
+
     \section1 POSIX fallback implementation
 
     On Unix systems, Qt is normally compiled to use ICU (except for \macos,
@@ -510,6 +525,8 @@ QCollator::CollationOptions QCollator::options() const
 
     Returns a negative integer if \a s1 is less than \a s2, a positive integer
     if it is greater than \a s2, and zero if they are equal.
+
+    \sa {Strings that compare as equal}
 */
 
 /*!
