@@ -4,9 +4,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(stereoqopenglwidget LANGUAGES CXX)
 
-set(CMAKE_AUTOMOC ON)
-
 find_package(Qt6 REQUIRED COMPONENTS Core Gui OpenGL OpenGLWidgets Widgets)
+
+qt_standard_project_setup()
 
 qt_add_executable(stereoqopenglwidget
     glwidget.cpp glwidget.h
@@ -19,14 +19,13 @@ set_target_properties(stereoqopenglwidget PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-target_link_libraries(stereoqopenglwidget PUBLIC
+target_link_libraries(stereoqopenglwidget PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::OpenGL
     Qt6::OpenGLWidgets
     Qt6::Widgets
 )
-
 
 install(TARGETS stereoqopenglwidget
     BUNDLE  DESTINATION .

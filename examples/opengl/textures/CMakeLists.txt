@@ -37,7 +37,7 @@ set(textures_resource_files
     "images/side6.png"
 )
 
-qt6_add_resources(textures "textures"
+qt_add_resources(textures "textures"
     PREFIX
         "/"
     FILES
