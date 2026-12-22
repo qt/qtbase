@@ -2997,11 +2997,12 @@ QStyleOptionTitleBar::QStyleOptionTitleBar(int version)
 
 /*!
     \variable QStyleOptionViewItem::widget
-    \brief the parent widget of the item
+    \brief the widget that displays the item
 
-    This member contains the parent widget (itemview) of the item to
-    be able to e.g. access some properties within the QStyledItemDelegate
-    methods.
+    An item view sets this to itself. When QComboBox uses its item
+    delegate to draw the current item, it sets this to the combo box.
+    A delegate can read properties of the widget, such as its style.
+    The default value is \nullptr.
 */
 
 /*!
