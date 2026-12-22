@@ -7486,6 +7486,11 @@ void tst_QWidget::setToolTip()
     if (!QGuiApplicationPrivate::platformIntegration()->hasCapability(QPlatformIntegration::MouseCursorPositioning))
         QSKIP("Platform does not support cursor positioning");
 
+    // A cursor left inside the widget by an earlier test causes a late native
+    // leave and mouse move that reach the popup below and stop the tooltip.
+    QCursor::setPos(m_safeCursorPos);
+    QTRY_COMPARE(QCursor::pos(), m_safeCursorPos);
+
     QWidget widget;
     widget.resize(200, 200);
     // Showing the widget is not required for the tooltip event count test
