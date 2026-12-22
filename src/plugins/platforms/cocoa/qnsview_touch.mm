@@ -237,7 +237,7 @@ Q_CONSTRUCTOR_FUNCTION(optInToThirdPartyTouchToMouseEmulation);
     // query we reflect what happens if the window declines, which is that
     // AppKit will emulate mouse, unless the app claims to be touch native.
 
-    static const bool appClaimsToBeTouchNative = [&]{
+    static const bool appClaimsToBeTouchNative = [&]() -> bool {
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         if ([defaults objectForKey:@"NS3PToolKitIsTouchNative"])
             return [defaults boolForKey:@"NS3PToolKitIsTouchNative"];
