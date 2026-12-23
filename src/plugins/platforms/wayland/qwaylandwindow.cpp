@@ -487,7 +487,7 @@ void QWaylandWindow::setGeometry_helper(const QRect &rect)
         mSubSurfaceWindow->set_position(rect.x(), rect.y());
 
         QWaylandWindow *parentWindow = mSubSurfaceWindow->parent();
-        if (parentWindow)
+        if (parentWindow && parentWindow->isExposed())
             parentWindow->requestForcedUpdate();
     }
 }
@@ -1111,7 +1111,9 @@ void QWaylandWindow::updateNeedsDecoration()
     mWindowDecorationHandler->updateNeedsDecoration();
     const bool hasDecoration = mWindowDecorationHandler->decoration() != nullptr;
     if (hadDecoration != hasDecoration) {
-        requestForcedUpdate();
+        // Not before the first expose: a GL window would attach to an unconfigured xdg_surface
+        if (isExposed())
+            requestForcedUpdate();
         propagateSizeHints();
     }
 }
