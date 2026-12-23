@@ -9,6 +9,7 @@ add_library(gui_snippets_code OBJECT
     src_gui_image_qpixmap.cpp
     src_gui_image_qpixmapcache.cpp
     src_gui_kernel_qguiapplication_x11.cpp
+    src_gui_math3d_qmatrix4x4.cpp
     src_gui_math3d_qquaternion.cpp
     src_gui_painting_qbrush.cpp
     src_gui_painting_qcolor.cpp
