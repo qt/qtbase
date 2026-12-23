@@ -36,6 +36,27 @@ QT_BEGIN_NAMESPACE
     \li constData()
     \endlist
 
+    \section1 Combining transformations
+
+    The functions that apply a transformation, such as translate(), rotate(),
+    scale(), ortho(), perspective(), and lookAt(), multiply this matrix on the
+    right by the matrix of that transformation. After \c{m.translate(v)},
+    \c m holds \c{m * T}, where \c T is the matrix that translates by \c v.
+
+    When you map a vector with the result, the transformation of the most
+    recent call applies first. In the following example, map() rotates the
+    vector (1, 0, 0) to (0, 1, 0) first, and then translates it to
+    (10, 1, 0):
+
+    \snippet code/src_gui_math3d_qmatrix4x4.cpp 0
+
+    The result is the same as multiplying the individual matrices in the
+    order of the calls:
+
+    \snippet code/src_gui_math3d_qmatrix4x4.cpp 1
+
+    QTransform combines transformations in the same order.
+
     \sa QVector3D, QGenericMatrix
 */
 
@@ -807,7 +828,7 @@ bool qFuzzyCompare(const QMatrix4x4& m1, const QMatrix4x4& m2) noexcept
 #ifndef QT_NO_VECTOR3D
 
 /*!
-    Multiplies this matrix by another that scales coordinates by
+    Multiplies this matrix on the right by another that scales coordinates by
     the components of \a vector.
 
     \sa translate(), rotate()
@@ -853,8 +874,8 @@ void QMatrix4x4::scale(const QVector3D& vector)
 /*!
     \overload
 
-    Multiplies this matrix by another that scales coordinates by the
-    components \a x, and \a y.
+    Multiplies this matrix on the right by another that scales coordinates by
+    the components \a x, and \a y.
 
     \sa translate(), rotate()
 */
@@ -887,8 +908,8 @@ void QMatrix4x4::scale(float x, float y)
 /*!
     \overload
 
-    Multiplies this matrix by another that scales coordinates by the
-    components \a x, \a y, and \a z.
+    Multiplies this matrix on the right by another that scales coordinates by
+    the components \a x, \a y, and \a z.
 
     \sa translate(), rotate()
 */
@@ -928,8 +949,8 @@ void QMatrix4x4::scale(float x, float y, float z)
 /*!
     \overload
 
-    Multiplies this matrix by another that scales coordinates by the
-    given \a factor.
+    Multiplies this matrix on the right by another that scales coordinates by
+    the given \a factor.
 
     \sa translate(), rotate()
 */
@@ -968,8 +989,8 @@ void QMatrix4x4::scale(float factor)
 
 #ifndef QT_NO_VECTOR3D
 /*!
-    Multiplies this matrix by another that translates coordinates by
-    the components of \a vector.
+    Multiplies this matrix on the right by another that translates coordinates
+    by the components of \a vector.
 
     \sa scale(), rotate()
 */
@@ -983,7 +1004,7 @@ void QMatrix4x4::translate(const QVector3D& vector)
 /*!
     \overload
 
-    Multiplies this matrix by another that translates coordinates
+    Multiplies this matrix on the right by another that translates coordinates
     by the components \a x, and \a y.
 
     \sa scale(), rotate()
@@ -1017,7 +1038,7 @@ void QMatrix4x4::translate(float x, float y)
 /*!
     \overload
 
-    Multiplies this matrix by another that translates coordinates
+    Multiplies this matrix on the right by another that translates coordinates
     by the components \a x, \a y, and \a z.
 
     \sa scale(), rotate()
@@ -1055,8 +1076,8 @@ void QMatrix4x4::translate(float x, float y, float z)
 
 #ifndef QT_NO_VECTOR3D
 /*!
-    Multiples this matrix by another that rotates coordinates through
-    \a angle degrees about \a vector.
+    Multiplies this matrix on the right by another that rotates coordinates
+    through \a angle degrees about \a vector.
 
     \sa scale(), translate()
 */
@@ -1071,8 +1092,8 @@ void QMatrix4x4::rotate(float angle, const QVector3D& vector)
 /*!
     \overload
 
-    Multiplies this matrix by another that rotates coordinates through
-    \a angle degrees about the vector (\a x, \a y, \a z).
+    Multiplies this matrix on the right by another that rotates coordinates
+    through \a angle degrees about the vector (\a x, \a y, \a z).
 
     \sa scale(), translate()
 */
@@ -1315,9 +1336,9 @@ void QMatrix4x4::projectedRotate(float angle, float x, float y, float z)
 #ifndef QT_NO_QUATERNION
 
 /*!
-    Multiples this matrix by another that rotates coordinates according
-    to a specified \a quaternion.  The \a quaternion is assumed to have
-    been normalized.
+    Multiplies this matrix on the right by another that rotates coordinates
+    according to a specified \a quaternion.  The \a quaternion is assumed to
+    have been normalized.
 
     \sa scale(), translate(), QQuaternion
 */
@@ -1367,7 +1388,7 @@ void QMatrix4x4::rotate(const QQuaternion& quaternion)
 /*!
     \overload
 
-    Multiplies this matrix by another that applies an orthographic
+    Multiplies this matrix on the right by another that applies an orthographic
     projection for a window with boundaries specified by \a rect.
     The near and far clipping planes will be -1 and 1 respectively.
 
@@ -1385,7 +1406,7 @@ void QMatrix4x4::ortho(const QRect& rect)
 /*!
     \overload
 
-    Multiplies this matrix by another that applies an orthographic
+    Multiplies this matrix on the right by another that applies an orthographic
     projection for a window with boundaries specified by \a rect.
     The near and far clipping planes will be -1 and 1 respectively.
 
@@ -1397,7 +1418,7 @@ void QMatrix4x4::ortho(const QRectF& rect)
 }
 
 /*!
-    Multiplies this matrix by another that applies an orthographic
+    Multiplies this matrix on the right by another that applies an orthographic
     projection for a window with lower-left corner (\a left, \a bottom),
     upper-right corner (\a right, \a top), and the specified \a nearPlane
     and \a farPlane clipping planes.
@@ -1439,7 +1460,7 @@ void QMatrix4x4::ortho(float left, float right, float bottom, float top, float n
 }
 
 /*!
-    Multiplies this matrix by another that applies a perspective
+    Multiplies this matrix on the right by another that applies a perspective
     frustum projection for a window with lower-left corner (\a left, \a bottom),
     upper-right corner (\a right, \a top), and the specified \a nearPlane
     and \a farPlane clipping planes.
@@ -1481,7 +1502,7 @@ void QMatrix4x4::frustum(float left, float right, float bottom, float top, float
 }
 
 /*!
-    Multiplies this matrix by another that applies a perspective
+    Multiplies this matrix on the right by another that applies a perspective
     projection. The vertical field of view will be \a verticalAngle degrees
     within a window with a given \a aspectRatio that determines the horizontal
     field of view.
@@ -1530,7 +1551,7 @@ void QMatrix4x4::perspective(float verticalAngle, float aspectRatio, float nearP
 #ifndef QT_NO_VECTOR3D
 
 /*!
-    Multiplies this matrix by a viewing matrix derived from an eye
+    Multiplies this matrix on the right by a viewing matrix derived from an eye
     point. The \a center value indicates the center of the view that
     the \a eye is looking at.  The \a up value indicates which direction
     should be considered up with respect to the \a eye.
@@ -1583,8 +1604,8 @@ void QMatrix4x4::lookAt(const QVector3D& eye, const QVector3D& center, const QVe
 */
 
 /*!
-    Multiplies this matrix by another that performs the scale and bias
-    transformation used by OpenGL to transform from normalized device
+    Multiplies this matrix on the right by another that performs the scale and
+    bias transformation used by OpenGL to transform from normalized device
     coordinates (NDC) to viewport (window) coordinates. That is it maps
     points from the cube ranging over [-1, 1] in each dimension to the
     viewport with it's near-lower-left corner at (\a left, \a bottom, \a nearPlane)
