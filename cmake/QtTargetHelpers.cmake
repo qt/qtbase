@@ -1108,7 +1108,7 @@ endif()\n")
         set(write_location TRUE)
 
         if(target_type STREQUAL "SHARED_LIBRARY")
-            if(WIN32)
+            if(WIN32 OR CYGWIN)
                 set(write_implib TRUE)
             elseif(WASM)
                 # Keep write_soname at FALSE
