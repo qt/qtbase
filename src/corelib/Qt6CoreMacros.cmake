@@ -4223,7 +4223,7 @@ macro(qt6_standard_project_setup)
         # platforms should have this included so that we know the
         # CMAKE_INSTALL_xxxDIR variables will be set.
         include(GNUInstallDirs)
-        if(WIN32)
+        if(WIN32 OR CYGWIN)
             # Windows has no RPATH support, so we need all non-plugin DLLs in
             # the same directory as application executables if we want to be
             # able to run them without having to augment the PATH environment
