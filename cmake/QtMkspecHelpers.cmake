@@ -113,6 +113,8 @@ macro(qt_internal_setup_platform_definitions_and_mkspec)
         endif()
     elseif(HURD)
         set(QT_DEFAULT_MKSPEC hurd-g++)
+    elseif(CYGWIN)
+        set(QT_DEFAULT_MKSPEC cygwin-g++)
     endif()
 
     if(NOT QT_QMAKE_TARGET_MKSPEC)
