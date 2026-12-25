@@ -367,7 +367,7 @@ set_target_properties(PlatformCommonInternal
         _qt_internal_clang_msvc_frontend "${_qt_internal_clang_msvc_frontend}"
 )
 
-if(MINGW)
+if(MINGW OR CYGWIN)
     target_compile_options(PlatformCommonInternal INTERFACE -Wa,-mbig-obj)
 endif()
 
