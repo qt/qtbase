@@ -175,8 +175,9 @@ QDebug operator<<(QDebug debug, const QMainWindowLayout *layout)
 #if 0
 static void dumpItemLists(const QMainWindowLayout *layout, const char *function, const char *comment)
 {
-    for (int i = 0; i < QInternal::DockCount; ++i) {
-        const auto &list = layout->layoutState.dockAreaLayout.docks[i].item_list;
+    const auto &docks = layout->layoutState.dockAreaLayout.docks;
+    for (size_t i = 0; i < docks.size(); ++i) {
+        const auto &list = docks[i].item_list;
         if (list.isEmpty())
             continue;
         qDebug() << function << comment << "Dock" << i << list;
@@ -1493,44 +1494,39 @@ bool QMainWindowLayoutState::restoreState(QDataStream &_stream,
 
 #if QT_CONFIG(toolbar)
 
-static constexpr Qt::ToolBarArea validateToolBarArea(Qt::ToolBarArea area)
+static inline QInternal::DockPosition toDockPos(Qt::ToolBarArea area)
 {
     switch (area) {
     case Qt::LeftToolBarArea:
+        return QInternal::LeftDock;
     case Qt::RightToolBarArea:
+        return QInternal::RightDock;
     case Qt::TopToolBarArea:
+        return QInternal::TopDock;
     case Qt::BottomToolBarArea:
-        return area;
-    default:
-        break;
+        return QInternal::BottomDock;
+    case Qt::AllToolBarAreas:
+    case Qt::NoToolBarArea:
+        return QInternal::TopDock;
     }
-    return Qt::TopToolBarArea;
+    Q_UNREACHABLE_RETURN(QInternal::TopDock);
 }
 
-static QInternal::DockPosition toDockPos(Qt::ToolBarArea area)
-{
-    switch (area) {
-        case Qt::LeftToolBarArea: return QInternal::LeftDock;
-        case Qt::RightToolBarArea: return QInternal::RightDock;
-        case Qt::TopToolBarArea: return QInternal::TopDock;
-        case Qt::BottomToolBarArea: return QInternal::BottomDock;
-        default:
-            break;
-    }
-
-    return QInternal::DockCount;
-}
-
-static Qt::ToolBarArea toToolBarArea(QInternal::DockPosition pos)
+static inline Qt::ToolBarArea toToolBarArea(QInternal::DockPosition pos)
 {
     switch (pos) {
-        case QInternal::LeftDock:   return Qt::LeftToolBarArea;
-        case QInternal::RightDock:  return Qt::RightToolBarArea;
-        case QInternal::TopDock:    return Qt::TopToolBarArea;
-        case QInternal::BottomDock: return Qt::BottomToolBarArea;
-        default: break;
+    case QInternal::LeftDock:
+        return Qt::LeftToolBarArea;
+    case QInternal::RightDock:
+        return Qt::RightToolBarArea;
+    case QInternal::TopDock:
+        return Qt::TopToolBarArea;
+    case QInternal::BottomDock:
+        return Qt::BottomToolBarArea;
+    case QInternal::DockCount:
+        Q_UNREACHABLE();
     }
-    return Qt::NoToolBarArea;
+    Q_UNREACHABLE_RETURN(Qt::NoToolBarArea);
 }
 
 static inline Qt::ToolBarArea toToolBarArea(int pos)
@@ -1540,11 +1536,10 @@ static inline Qt::ToolBarArea toToolBarArea(int pos)
 
 void QMainWindowLayout::addToolBarBreak(Qt::ToolBarArea area)
 {
-    area = validateToolBarArea(area);
-
-    layoutState.toolBarAreaLayout.addToolBarBreak(toDockPos(area));
+    const auto dockPosition = toDockPos(area);
+    layoutState.toolBarAreaLayout.addToolBarBreak(dockPosition);
     if (savedState.isValid())
-        savedState.toolBarAreaLayout.addToolBarBreak(toDockPos(area));
+        savedState.toolBarAreaLayout.addToolBarBreak(dockPosition);
 
     invalidate();
 }
@@ -1600,13 +1595,13 @@ void QMainWindowLayout::addToolBar(Qt::ToolBarArea area,
                                    QToolBar *toolbar,
                                    bool)
 {
-    area = validateToolBarArea(area);
+    const auto dockPosition = toDockPos(area);
     // let's add the toolbar to the layout
     addChildWidget(toolbar);
-    QLayoutItem *item = layoutState.toolBarAreaLayout.addToolBar(toDockPos(area), toolbar);
+    QLayoutItem *item = layoutState.toolBarAreaLayout.addToolBar(dockPosition, toolbar);
     if (savedState.isValid() && item) {
         // copy the toolbar also in the saved state
-        savedState.toolBarAreaLayout.insertItem(toDockPos(area), item);
+        savedState.toolBarAreaLayout.insertItem(dockPosition, item);
     }
     invalidate();
 
@@ -1985,8 +1980,9 @@ void QMainWindowLayout::setTabPosition(Qt::DockWidgetAreas areas, QTabWidget::Ta
         QInternal::BottomDock,
         QInternal::RightDock
     };
+    static_assert(std::size(dockWidgetAreas) == std::size(dockPositions));
 
-    for (int i = 0; i < QInternal::DockCount; ++i)
+    for (size_t i = 0; i < std::size(dockWidgetAreas); ++i)
         if (areas & dockWidgetAreas[i])
             tabPositions[dockPositions[i]] = tabPosition;
 
@@ -2024,8 +2020,9 @@ void QMainWindowLayout::updateTabBarShapes()
 #endif
 
     QDockAreaLayout &layout = layoutState.dockAreaLayout;
+    static_assert(std::size(vertical) == std::tuple_size_v<decltype(layout.docks)>);
 
-    for (int i = 0; i < QInternal::DockCount; ++i) {
+    for (size_t i = 0; i < std::size(vertical); ++i) {
 #if QT_CONFIG(tabwidget)
         QTabWidget::TabPosition pos = verticalTabsEnabled ? vertical[i] : tabPositions[i];
         QTabBar::Shape shape = _q_tb_tabBarShapeFrom(_tabShape, pos);
@@ -2892,6 +2889,7 @@ QMainWindowLayout::QMainWindowLayout(QMainWindow *mainwindow, QLayout *parentLay
     , _documentMode(false)
     , verticalTabsEnabled(false)
 #if QT_CONFIG(tabwidget)
+    , tabPositions{ QTabWidget::South, QTabWidget::South, QTabWidget::South, QTabWidget::South }
     , _tabShape(QTabWidget::Rounded)
 #endif
 #endif
@@ -2907,10 +2905,6 @@ QMainWindowLayout::QMainWindowLayout(QMainWindow *mainwindow, QLayout *parentLay
     sep = mainwindow->style()->pixelMetric(QStyle::PM_DockWidgetSeparatorExtent, nullptr, mainwindow);
 #endif
 
-#if QT_CONFIG(tabwidget)
-    for (int i = 0; i < QInternal::DockCount; ++i)
-        tabPositions[i] = QTabWidget::South;
-#endif
 #endif // QT_CONFIG(dockwidget)
     pluggingWidget = nullptr;
 
@@ -3385,8 +3379,8 @@ void QMainWindowLayout::applyState(QMainWindowLayoutState &newState, bool animat
             delete sepWidget;
     }
 
-    for (int i = 0; i < QInternal::DockCount; ++i)
-        newState.dockAreaLayout.docks[i].reparentWidgets(parentWidget());
+    for (auto &dock : newState.dockAreaLayout.docks)
+        dock.reparentWidgets(parentWidget());
 
 #endif // QT_CONFIG(dockwidget) && QT_CONFIG(tabwidget)
     const auto rule = animate ? toAnimationRule(dockOptions) : QWidgetAnimator::AnimationRule::Stop;
