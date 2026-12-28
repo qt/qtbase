@@ -2372,7 +2372,7 @@ void tst_QPainter::clippedText()
         // away. For example for 'O'
         // just call /some/ function to prevent the compiler from optimizing
         // foundPixel away
-        QString::number(foundPixel);
+        (void)QString::number(foundPixel);
 
         //image.save(QString("debug") + ch + ".xpm");
     }
