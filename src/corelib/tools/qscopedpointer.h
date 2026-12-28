@@ -120,7 +120,7 @@ public:
         return !d;
     }
 
-    void reset(T *other = nullptr) noexcept(noexcept(Cleanup::cleanup(std::declval<T *>())))
+    void reset(T *other = nullptr) noexcept
     {
         if (d == other)
             return;

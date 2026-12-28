@@ -8,6 +8,20 @@
 
 #include <cstdlib>
 
+namespace NonNoexceptDeleterTest {
+class Private;
+
+class Deleter
+{
+public:
+    static void cleanup(Private *);
+};
+
+// reset() is always noexcept, even if cleanup() isn't
+static_assert(!noexcept(Deleter::cleanup(nullptr)));
+static_assert(noexcept(std::declval<QScopedPointer<Private, Deleter> &>().reset()));
+} // namespace NonNoexceptDeleterTest
+
 /*!
  \class tst_QScopedPointer
  \internal
