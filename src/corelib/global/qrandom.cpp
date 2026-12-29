@@ -70,21 +70,24 @@ QBasicAtomicInteger<uint> qt_randomdevice_control = Q_BASIC_ATOMIC_INITIALIZER(0
 struct QRandomGenerator::SystemGenerator
 {
 #if QT_CONFIG(getentropy)
+    static void call_getentropy(void *buffer, qsizetype count)
+    {
+        // getentropy can't fail under normal circumstances
+        int ret = getentropy(buffer, count);
+        if (Q_UNLIKELY(ret < 0))
+            qFatal("getentropy() failed (%ls). Cannot continue.", qUtf16Printable(qt_error_string(-1)));
+    }
+
     static qsizetype fillBuffer(void *buffer, qsizetype count) noexcept
     {
         // getentropy can read at most 256 bytes, so break the reading
         qsizetype read = 0;
         while (count - read > 256) {
-            // getentropy can't fail under normal circumstances
-            int ret = getentropy(reinterpret_cast<uchar *>(buffer) + read, 256);
-            Q_ASSERT(ret == 0);
-            Q_UNUSED(ret);
+            call_getentropy(reinterpret_cast<uchar *>(buffer) + read, 256);
             read += 256;
         }
 
-        int ret = getentropy(reinterpret_cast<uchar *>(buffer) + read, count - read);
-        Q_ASSERT(ret == 0);
-        Q_UNUSED(ret);
+        call_getentropy(reinterpret_cast<uchar *>(buffer) + read, count - read);
         return count;
     }
 
