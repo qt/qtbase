@@ -1015,7 +1015,7 @@
 
     \section3 Supported Data Types
 
-    In addition to the standard SQL types, the driver maps the Firebird 4 types:
+    In addition to the standard SQL types, the driver maps the following types:
 
     \table
     \header \li Firebird type \li Qt type \li Notes
@@ -1030,15 +1030,25 @@
     \row \li \c{DECFLOAT(16)} / \c{DECFLOAT(34)} \li QString
          \li IEEE 754 decimal floating point, surfaced as an exact decimal string.
     \row \li \c NUMERIC / \c DECIMAL \li policy-dependent
-         \li Honors \l{QSqlQuery::setNumericalPrecisionPolicy()}; values wider
-            than 64 bits are INT128-backed and surfaced as strings. Under
-            \c LowPrecisionInt32/\c Int64 a value whose integer part does not
+         \li Columns with a non-zero scale honor
+            \l{QSqlQuery::setNumericalPrecisionPolicy()}. The default,
+            \c LowPrecisionDouble, returns a \c double, which can lose digits;
+            use \c HighPrecision to get an exact decimal string. Under
+            \c LowPrecisionInt32 / \c LowPrecisionInt64 a value whose integer part does not
             fit the target type is returned as a \c double rather than wrapped
-            (INT128 columns log a \c{qt.sql.firebird} warning).
+            (INT128 columns log a \c{qt.sql.firebird} warning). Columns with
+            scale 0 are returned as integers, or as an exact decimal string if
+            they are INT128-backed.
     \row \li \c{TIMESTAMP WITH TIME ZONE} \li QDateTime \li The time zone is preserved.
     \row \li \c{TIME WITH TIME ZONE} \li QDateTime
-         \li Surfaced as a QDateTime carrying the stored time and zone.
-    \row \li \c ARRAY \li QVariantList \li Read and write of array columns.
+         \li Surfaced as a QDateTime carrying the stored time and zone; the
+            date part is always 1970-01-01.
+    \row \li \c ARRAY \li QVariantList
+         \li Read and write of array columns. The numerical precision policy
+            does not apply to the elements: \c NUMERIC / \c DECIMAL elements
+            with a non-zero scale are returned as \c double, INT128-backed ones
+            as exact decimal strings. \c DECFLOAT and
+            \c{TIME WITH TIME ZONE} elements are not supported.
     \endtable
 
     \section3 Timestamp Support
