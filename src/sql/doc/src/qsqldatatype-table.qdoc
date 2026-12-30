@@ -148,6 +148,95 @@
         \li Mapped to QDateTime
   \endtable
 
+  \section2 Firebird Data Types
+
+  These are the data types for the QFIREBIRD driver. For details, see
+  \l{QFIREBIRD for Firebird}.
+
+  \table 90%
+    \header
+        \li Firebird data type
+        \li SQL type description
+        \li Recommended input (C++ or Qt data type)
+    \row
+        \li BOOLEAN
+        \li Boolean
+        \li bool
+    \row
+        \li SMALLINT
+        \li 16-bit signed integer
+        \li typedef qint16
+    \row
+        \li INTEGER
+        \li 32-bit signed integer
+        \li typedef qint32
+    \row
+        \li BIGINT
+        \li 64-bit signed integer
+        \li typedef qint64
+    \row
+        \li INT128
+        \li 128-bit signed integer
+        \li Mapped to QString
+    \row
+        \li NUMERIC(p,s) DECIMAL(p,s)
+        \li Exact decimal with up to 38 digits precision
+        \li Mapped to QString for high precision, otherwise qreal
+    \row
+        \li DECFLOAT(16) DECFLOAT(34)
+        \li Decimal floating point with 16 or 34 digits precision
+        \li Mapped to QString
+    \row
+        \li FLOAT REAL
+        \li 32-bit Single-precision floating point
+        \li typedef qreal
+    \row
+        \li DOUBLE PRECISION
+        \li 64-bit Double-precision floating point
+        \li typedef qreal
+    \row
+        \li CHAR
+        \li Fixed-length character string
+        \li Mapped to QString
+    \row
+        \li VARCHAR
+        \li Variable-length character string
+        \li Mapped to QString
+    \row
+        \li BLOB SUB_TYPE TEXT
+        \li Character large object
+        \li Mapped to QString
+    \row
+        \li BLOB SUB_TYPE BINARY
+        \li Binary large object
+        \li Mapped to QByteArray
+    \row
+        \li DATE
+        \li Date without time
+        \li Mapped to QDate
+    \row
+        \li TIME
+        \li Time without time zone
+        \li Mapped to QTime
+    \row
+        \li TIME WITH TIME ZONE
+        \li Time with time zone
+        \li Mapped to QDateTime
+    \row
+        \li TIMESTAMP
+        \li Date and time without time zone
+        \li Mapped to QDateTime
+    \row
+        \li TIMESTAMP WITH TIME ZONE
+        \li Date and time with time zone
+        \li Mapped to QDateTime
+    \row
+        \li ARRAY
+        \li Array of one of the other types, except BLOB,
+            DECFLOAT, and TIME WITH TIME ZONE
+        \li Mapped to QVariantList
+  \endtable
+
   \section2 MySQL Data Types
 
   \table 90%

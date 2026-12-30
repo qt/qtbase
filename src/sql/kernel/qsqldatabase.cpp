@@ -575,6 +575,7 @@ QStringList QSqlDatabase::connectionNames()
     \header \li Driver Type \li Description
     \row \li QDB2     \li IBM DB2
     \row \li QIBASE   \li Borland InterBase Driver
+    \row \li QFIREBIRD \li Firebird Driver (version 4.0 and above)
     \row \li QMYSQL   \li MySQL Driver
     \row \li QOCI     \li Oracle Call Interface Driver
     \row \li QODBC    \li ODBC Driver (includes Microsoft SQL Server)
