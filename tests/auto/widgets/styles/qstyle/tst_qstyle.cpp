@@ -18,6 +18,7 @@
 #include <qtoolbar.h>
 
 #include <qcommonstyle.h>
+#include <qdrawutil.h>
 #include <qproxystyle.h>
 #include <qstylefactory.h>
 
@@ -80,6 +81,10 @@ private slots:
     void sliderPositionFromValue();
     void sliderValueFromPosition_data();
     void sliderValueFromPosition();
+
+    void drawPlainRectDevicePixelRatio_data();
+    void drawPlainRectDevicePixelRatio();
+    void drawPlainRectWithoutLine();
 private:
     bool testAllFunctions(QStyle *);
     bool testScrollBarSubControls(const QStyle *style);
@@ -902,6 +907,68 @@ void tst_QStyle::sliderValueFromPosition()
     QFETCH(int, value);
 
     QCOMPARE(QStyle::sliderValueFromPosition(min, max, position, span, upsideDown), value);
+}
+
+void tst_QStyle::drawPlainRectDevicePixelRatio_data()
+{
+    QTest::addColumn<qreal>("dpr");
+    QTest::addColumn<bool>("rounded");
+
+    for (qreal dpr : {1.0, 1.25, 1.5, 1.75, 2.0}) {
+        QTest::addRow("%.2f", dpr) << dpr << false;
+        QTest::addRow("%.2f, rounded", dpr) << dpr << true;
+    }
+}
+
+void tst_QStyle::drawPlainRectDevicePixelRatio()
+{
+    QFETCH(qreal, dpr);
+    QFETCH(bool, rounded);
+
+    for (int size = 20; size < 24; ++size) {
+        QImage image(60, 60, QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(dpr);
+        image.fill(Qt::white);
+        {
+            QPainter p(&image);
+            const QRect rect(1, 1, size, size);
+            if (rounded)
+                qDrawPlainRoundedRect(&p, rect, 3, 3, Qt::black, 1);
+            else
+                qDrawPlainRect(&p, rect, Qt::black, 1);
+        }
+
+        // Count the black pixels of each side
+        const int middle = qRound((1 + size / 2) * dpr);
+        int left = 0, right = 0, top = 0, bottom = 0;
+        for (int i = 0; i < image.width(); ++i) {
+            if (image.pixelColor(i, middle) == Qt::black)
+                ++(i < middle ? left : right);
+            if (image.pixelColor(middle, i) == Qt::black)
+                ++(i < middle ? top : bottom);
+        }
+
+        const int lineWidth = qRound(dpr);
+        QCOMPARE(left, lineWidth);
+        QCOMPARE(right, lineWidth);
+        QCOMPARE(top, lineWidth);
+        QCOMPARE(bottom, lineWidth);
+    }
+}
+
+void tst_QStyle::drawPlainRectWithoutLine()
+{
+    QImage image(20, 20, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::white);
+    const QImage expected = image;
+    const QBrush fill(Qt::white);
+    {
+        QPainter p(&image);
+        p.setPen(Qt::black); // must not be used
+        qDrawPlainRect(&p, QRect(2, 2, 10, 10), Qt::black, 0, &fill);
+        qDrawPlainRoundedRect(&p, QRect(4, 4, 10, 10), 3, 3, Qt::black, 0, &fill);
+    }
+    QCOMPARE(image, expected);
 }
 
 QTEST_MAIN(tst_QStyle)

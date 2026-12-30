@@ -508,6 +508,19 @@ void qDrawWinPanel(QPainter *p, int x, int y, int w, int h,
                        pal.dark().color(), fill);
 }
 
+// Scales the painter to device pixels, so that the pen is a whole number of pixels wide.
+// Returns the rectangle to draw with that pen to get a frame inside of rect.
+static QRectF scaleFrameToDevice(QPainter *p, const QRectF &rect, int *lineWidth)
+{
+    const qreal devicePixelRatio = QStyleHelper::getDpr(p);
+    const qreal inverseScale = qreal(1) / devicePixelRatio;
+    p->scale(inverseScale, inverseScale);
+    *lineWidth = qRound(devicePixelRatio * *lineWidth);
+    const qreal lw2 = *lineWidth / 2.;
+    return QRectF(rect.topLeft() * devicePixelRatio, rect.size() * devicePixelRatio)
+            .marginsRemoved(QMarginsF(lw2, lw2, lw2, lw2));
+}
+
 /*!
     \fn void qDrawPlainRect(QPainter *painter, int x, int y, int width, int height, const QColor &lineColor,
                      int lineWidth, const QBrush *fill)
@@ -543,13 +556,16 @@ void qDrawPlainRect(QPainter *p, int x, int y, int w, int h, const QColor &c,
     QPainterStateGuard painterGuard(p);
     if (lineWidth == 0 && !fill)
         return;
-    if (lineWidth > 0)
+
+    QRectF r(x, y, w, h);
+    if (lineWidth > 0) {
+        r = scaleFrameToDevice(p, r, &lineWidth);
         p->setPen(QPen(c, lineWidth, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+    } else {
+        p->setPen(Qt::NoPen);
+    }
     p->setBrush(fill ? *fill : Qt::NoBrush);
-    const QRectF r(x, y, w, h);
-    const auto lw2 = lineWidth / 2.;
-    const QRectF rect = r.marginsRemoved(QMarginsF(lw2, lw2, lw2, lw2));
-    p->drawRect(rect);
+    p->drawRect(r);
 }
 
 /*!
@@ -594,13 +610,19 @@ void qDrawPlainRoundedRect(QPainter *p, int x, int y, int w, int h,
     QPainterStateGuard painterGuard(p);
     if (lineWidth == 0 && !fill)
         return;
-    if (lineWidth > 0)
+
+    QRectF r(x, y, w, h);
+    if (lineWidth > 0) {
+        const qreal devicePixelRatio = QStyleHelper::getDpr(p);
+        rx *= devicePixelRatio;
+        ry *= devicePixelRatio;
+        r = scaleFrameToDevice(p, r, &lineWidth);
         p->setPen(QPen(c, lineWidth));
+    } else {
+        p->setPen(Qt::NoPen);
+    }
     p->setBrush(fill ? *fill : Qt::NoBrush);
-    const QRectF r(x, y, w, h);
-    const auto lw2 = lineWidth / 2.;
-    const QRectF rect = r.marginsRemoved(QMarginsF(lw2, lw2, lw2, lw2));
-    p->drawRoundedRect(rect, rx, ry);
+    p->drawRoundedRect(r, rx, ry);
 }
 
 /*****************************************************************************
