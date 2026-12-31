@@ -247,6 +247,14 @@ public:
         return m_handle;
     }
 
+    template <typename T = Type>
+    [[nodiscard]] std::enable_if_t<std::is_pointer_v<T> && !std::is_void_v<std::remove_pointer_t<T>>, T>
+    operator->() const noexcept
+    {
+        Q_ASSERT(isValid());
+        return get();
+    }
+
     [[nodiscard]] Deleter& deleter() noexcept
     {
         return Storage::object();

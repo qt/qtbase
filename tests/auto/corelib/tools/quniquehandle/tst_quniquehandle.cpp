@@ -89,6 +89,12 @@ struct TestTraits
 
 using Handle = QUniqueHandle<TestTraits>;
 
+template <typename H, typename = void>
+struct HasArrow : std::false_type {};
+
+template <typename H>
+struct HasArrow<H, std::void_t<decltype(std::declval<const H &>().operator->())>> : std::true_type {};
+
 class tst_QUniqueHandle : public QObject
 {
     Q_OBJECT
@@ -393,6 +399,74 @@ QT_WARNING_POP
         QCOMPARE_EQ(Handle{ lhs } >= Handle{ rhs },  lhs >= rhs);
 
         QCOMPARE_EQ(Handle{ }, Handle{ });
+    }
+
+    void operatorArrow_dereferencesHandle_whenHandleTypeIsPointer() const
+    {
+        struct Point
+        {
+            int x;
+        };
+
+        struct PointPtrTraits
+        {
+            using Type = Point *;
+
+            static bool close(Type)
+            {
+                return true;
+            }
+
+            static Type invalidValue() noexcept
+            {
+                return nullptr;
+            }
+        };
+
+        using Handle = QUniqueHandle<PointPtrTraits>;
+        static_assert(HasArrow<Handle>::value);
+
+        Point p{ 42 };
+        Handle h{ &p };
+
+        QCOMPARE_EQ(h->x, 42);
+        QCOMPARE_EQ(h.operator->(), &p);
+    }
+
+    void operatorArrow_isUnavailable_whenHandleTypeIsNotPointer() const
+    {
+        struct IntTraits
+        {
+            using Type = int;
+
+            static bool close(Type)
+            {
+                return true;
+            }
+
+            static Type invalidValue() noexcept
+            {
+                return -1;
+            }
+        };
+
+        struct VoidPtrTraits
+        {
+            using Type = void *;
+
+            static bool close(Type)
+            {
+                return true;
+            }
+
+            static Type invalidValue() noexcept
+            {
+                return nullptr;
+            }
+        };
+
+        static_assert(!HasArrow<QUniqueHandle<IntTraits>>::value);
+        static_assert(!HasArrow<QUniqueHandle<VoidPtrTraits>>::value);
     }
 
     void sort_sortsHandles() const
